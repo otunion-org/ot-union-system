@@ -43,10 +43,17 @@ Expected token claims:
 ## Membership API
 
 - `GET /api/v1/members` — requires `members:read`; returns at most 200 minimal records for the token tenant.
-- `POST /api/v1/members` — requires `members:write`; creates a pending membership record.
+- `POST /api/v1/members` — requires `members:write`; creates a pending membership record and an audit event.
 - Optional `circle_id` must refer to an active circle in the same tenant.
 
 Only membership number, status, circle, ID, and creation time are exposed. No names, contact details, health information, or payroll data are collected by these starter endpoints.
+
+## Circle and audit APIs
+
+- `GET /api/v1/circles` — requires `circles:read`; lists only the token tenant's circles.
+- `POST /api/v1/circles` — requires `circles:write`; creates a circle in the token tenant and records `circle.created`.
+- `GET /api/v1/audit-events?limit=100` — requires `audit:read`; returns up to 200 newest audit metadata records for the token tenant.
+- Member creation records `member.created`. Audit rows store actor subject, action, target type/id and timestamp; they do not copy member personal data.
 
 ## Current limitations — not production-ready
 
@@ -54,5 +61,5 @@ Only membership number, status, circle, ID, and creation time are exposed. No na
 - Token validation code is present but has not yet been integration-tested against a real provider.
 - Role assignment records are not yet connected to scope issuance or administration.
 - Tenant scoping is applied in membership queries, but database row-level security and full security review remain outstanding.
-- Audit events, rate limiting, operational monitoring, retention, and backup/restore tests remain to be implemented.
+- Audit event creation and a tenant-scoped read endpoint are implemented, but append-only database enforcement, rate limiting, operational monitoring, retention, and backup/restore tests remain outstanding.
 - Do not enter real member data or expose this API publicly.
