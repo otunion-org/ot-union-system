@@ -187,3 +187,21 @@ class GovernanceDecision(Base):
     status: Mapped[str] = mapped_column(String(24), default="recorded", nullable=False)
     decision_document_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class GovernanceAttendance(Base):
+    """Attendance metadata; it does not calculate quorum or voting eligibility."""
+
+    __tablename__ = "governance_attendance"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "meeting_id", "participant_subject", name="uq_governance_attendance_person"),
+        Index("ix_governance_attendance_meeting", "tenant_id", "meeting_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("governance_meetings.id"), nullable=False, index=True)
+    participant_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    participant_role: Mapped[str] = mapped_column(String(80), nullable=False)
+    attendance_status: Mapped[str] = mapped_column(String(24), default="present", nullable=False)
+    recorded_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
