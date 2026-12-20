@@ -198,3 +198,19 @@ class GovernanceDecisionRead(BaseModel):
     due_at: datetime | None
     status: str
     decision_document_ref: str | None
+
+
+class GovernanceAttendanceCreate(BaseModel):
+    participant_subject: str = Field(min_length=1, max_length=255)
+    participant_role: Literal["elected_leader", "circle_representative", "working_group_member", "secretary", "guest"]
+    attendance_status: Literal["present", "absent", "excused", "remote"] = "present"
+
+
+class GovernanceAttendanceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    meeting_id: uuid.UUID
+    participant_subject: str
+    participant_role: str
+    attendance_status: str
