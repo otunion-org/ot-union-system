@@ -11,7 +11,10 @@ from app.models import AuditEvent, DisputeCase, DisputeDeadlineEvent, DisputeHea
 from app.schemas import (
     DisputeCaseCreate,
     DisputeCaseRead,
-    DisputeCaseStatusUpdate,\n    DisputeDeadlineEventCreate,\n    DisputeDeadlineEventRead,\n    DisputeDeadlineFilingUpdate,
+    DisputeCaseStatusUpdate,
+    DisputeDeadlineEventCreate,
+    DisputeDeadlineEventRead,
+    DisputeDeadlineFilingUpdate,
     DisputeHearingCreate,
     DisputeHearingRead,
     DisputeHearingUpdate,
