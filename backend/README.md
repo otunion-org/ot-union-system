@@ -25,7 +25,7 @@ For PostgreSQL, configure `DATABASE_URL` privately. Never commit credentials.
 
 ## OIDC authentication
 
-Protected membership endpoints validate RS256 JWT access tokens against the configured JWKS endpoint and require matching issuer, audience, expiry, subject, tenant claim, and scopes.
+Protected API endpoints validate RS256 JWT access tokens against the configured JWKS endpoint and require matching issuer, audience, expiry, subject, tenant claim, and scopes.
 
 Configure these private environment variables only after selecting and setting up a real identity provider:
 
@@ -50,16 +50,17 @@ Expected token claims:
 
 ## Dispute commission API (DRC)
 
-All endpoints are tenant-scoped and require OIDC scopes. Case documents are referenced by opaque secure-document IDs; do not place case narratives, employee names, health data, or evidence contents in public source code or audit metadata.
+All endpoints are tenant-scoped and require OIDC scopes. Case narratives, employee names, health data, and evidence contents must remain in an approved secure document store; API fields accept only opaque document references.
 
 - `GET /api/v1/disputes` — requires `disputes:read`; lists up to 200 cases for the token tenant.
 - `POST /api/v1/disputes` — requires `disputes:write`; creates a case and audit event.
 - `GET /api/v1/disputes/{case_id}` — requires `disputes:read`; retrieves one same-tenant case.
-- `PATCH /api/v1/disputes/{case_id}/status` — requires `disputes:write`; records a status change.
+- `PATCH /api/v1/disputes/{case_id}/status` — requires `disputes:write`; enforces the configured workflow transitions and records a status change.
 - `POST /api/v1/disputes/{case_id}/hearings` — requires `disputes:hearings:write`; schedules a hearing and records an audit event.
 - `GET /api/v1/disputes/{case_id}/hearings` — requires `disputes:read`; lists hearings for that same-tenant case.
+- `PATCH /api/v1/disputes/{case_id}/hearings/{hearing_id}` — requires `disputes:hearings:write`; updates hearing status and secure references to minutes/decisions.
 
-Case statuses are workflow tracking labels only. They do not determine legal jurisdiction, statutory deadlines, admissibility, quorum, or the legal effect of a commission decision. Those rules must be configured only after review of the commission's establishing instrument and current Mongolian law.
+Workflow status labels are internal tracking states only. They do not decide legal jurisdiction, statutory deadlines, admissibility, quorum, or the legal effect of a commission decision. The commission's establishing instrument and current Mongolian law must be reviewed before production use.
 
 ## Circle and audit APIs
 
