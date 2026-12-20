@@ -101,3 +101,17 @@ Endpoints (all tenant-scoped and OIDC-protected):
 Each decision records its decision type, authority/source reference, effect scope, responsible person, due date, and secure document reference. The system does not infer a body's legal authority, quorum, voting threshold, or binding effect from the meeting type. Those matters must be checked against the current applicable union charter, valid resolutions, delegated powers, and relevant Mongolian law before enabling formal use. Attendance records are not a quorum calculator.
 
 Do not use the governance meeting module to register employer dispute commission hearings or memorandum implementation meetings; those remain in their separate modules.
+
+
+### Statutory dispute deadline events
+
+The DRC module tracks two legally distinct events separately:
+- `unresolved_to_tripartite_10d` — the ten-working-day period after receipt of the commission record stating the dispute could not be resolved, under Labour Law 154.5–154.6 and Commission Rules 3.16.
+- `resolved_record_court_confirmation_5d` — the five-working-day period to request court confirmation of a commission's pre-resolved record, under Labour Law 154.11 and Commission Rules 3.15.
+
+Endpoints:
+- `GET /api/v1/disputes/{case_id}/deadlines` — requires `disputes:read`.
+- `POST /api/v1/disputes/{case_id}/deadlines` — requires `disputes:deadlines:write`; registers one event type, its receipt timestamp, a due date verified by an authorized reviewer, and the verification reference.
+- `PATCH /api/v1/disputes/{case_id}/deadlines/{deadline_id}/filed` — requires `disputes:deadlines:write`; records filing timestamp and secure proof reference.
+
+The two event types have separate records and completion states. Completing one does not close the other. The API intentionally does not calculate statutory due dates from weekends alone: official holidays, transferred working days, the exact receipt evidence, and applicable time-counting rules must be checked by an authorized reviewer. The verified due date and reviewer are mandatory. These are legal rights/periods and must not be treated as merely internal service targets.
