@@ -7,9 +7,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, GovernanceDecision, GovernanceMeeting
+from app.models import AuditEvent, GovernanceAttendance, GovernanceDecision, GovernanceMeeting
 from app.schemas import (
-    GovernanceDecisionCreate,
+    GovernanceAttendanceCreate,\n    GovernanceAttendanceRead,\n    GovernanceDecisionCreate,
     GovernanceDecisionRead,
     GovernanceDecisionStatusUpdate,
     GovernanceMeetingCreate,
@@ -201,3 +201,59 @@ def update_decision_status(
     db.commit()
     db.refresh(item)
     return item
+
+
+
+@router.post(
+    "/{meeting_id}/attendance",
+    response_model=GovernanceAttendanceRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_meeting_attendance(
+    meeting_id: uuid.UUID,
+    payload: GovernanceAttendanceCreate,
+    principal: Principal = Depends(require_scope("governance:write")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    meeting = _meeting(db, meeting_id, tenant_id)
+    if meeting.status == "cancelled":
+        raise HTTPException(status_code=409, detail="Cannot add attendance to a cancelled meeting")
+    item = GovernanceAttendance(
+        tenant_id=tenant_id,
+        meeting_id=meeting.id,
+        participant_subject=payload.participant_subject,
+        participant_role=payload.participant_role,
+        attendance_status=payload.attendance_status,
+        recorded_by_subject=principal.subject,
+    )
+    db.add(item)
+    try:
+        db.flush()
+        db.add(AuditEvent(
+            tenant_id=tenant_id, actor_subject=principal.subject,
+            action="governance.attendance_recorded", target_type="governance_attendance",
+            target_id=str(item.id),
+        ))
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Attendance already recorded for this participant") from exc
+    db.refresh(item)
+    return item
+
+
+@router.get("/{meeting_id}/attendance", response_model=list[GovernanceAttendanceRead])
+def list_meeting_attendance(
+    meeting_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("governance:read")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _meeting(db, meeting_id, tenant_id)
+    return list(db.scalars(
+        select(GovernanceAttendance).where(
+            GovernanceAttendance.meeting_id == meeting_id,
+            GovernanceAttendance.tenant_id == tenant_id,
+        ).order_by(GovernanceAttendance.participant_role, GovernanceAttendance.participant_subject)
+    ).all())
