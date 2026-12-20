@@ -7,11 +7,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, DisputeCase, DisputeHearing
+from app.models import AuditEvent, DisputeCase, DisputeDeadlineEvent, DisputeHearing
 from app.schemas import (
     DisputeCaseCreate,
     DisputeCaseRead,
-    DisputeCaseStatusUpdate,
+    DisputeCaseStatusUpdate,\n    DisputeDeadlineEventCreate,\n    DisputeDeadlineEventRead,\n    DisputeDeadlineFilingUpdate,
     DisputeHearingCreate,
     DisputeHearingRead,
     DisputeHearingUpdate,
@@ -245,3 +245,117 @@ def update_dispute_hearing(
         db.commit()
         db.refresh(hearing)
     return hearing
+
+
+
+@router.get(
+    "/{case_id}/deadlines",
+    response_model=list[DisputeDeadlineEventRead],
+)
+def list_dispute_deadlines(
+    case_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("disputes:read")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _case_for_tenant(db, case_id, tenant_id)
+    return list(db.scalars(
+        select(DisputeDeadlineEvent).where(
+            DisputeDeadlineEvent.case_id == case_id,
+            DisputeDeadlineEvent.tenant_id == tenant_id,
+        ).order_by(DisputeDeadlineEvent.trigger_received_at)
+    ).all())
+
+
+@router.post(
+    "/{case_id}/deadlines",
+    response_model=DisputeDeadlineEventRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_dispute_deadline_event(
+    case_id: uuid.UUID,
+    payload: DisputeDeadlineEventCreate,
+    principal: Principal = Depends(require_scope("disputes:deadlines:write")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    case = _case_for_tenant(db, case_id, tenant_id)
+    if payload.due_at <= payload.trigger_received_at:
+        raise HTTPException(status_code=422, detail="Due date must be after the received timestamp")
+
+    legal_basis = (
+        "Хөдөлмөрийн тухай хуулийн 154.6; Засгийн газрын 2022 оны 153 дугаар тогтоолын хавсралтын 3.16"
+        if payload.event_type == "unresolved_to_tripartite_10d"
+        else
+        "Хөдөлмөрийн тухай хуулийн 154.11; Засгийн газрын 2022 оны 153 дугаар тогтоолын хавсралтын 3.15"
+    )
+    event = DisputeDeadlineEvent(
+        tenant_id=tenant_id,
+        case_id=case.id,
+        event_type=payload.event_type,
+        legal_basis=legal_basis,
+        trigger_received_at=payload.trigger_received_at,
+        due_at=payload.due_at,
+        due_date_verified_by=payload.due_date_verified_by,
+        due_date_verification_ref=payload.due_date_verification_ref,
+        status="open",
+        created_by_subject=principal.subject,
+    )
+    db.add(event)
+    try:
+        db.flush()
+        db.add(AuditEvent(
+            tenant_id=tenant_id,
+            actor_subject=principal.subject,
+            action="dispute.deadline_event_created",
+            target_type="dispute_deadline_event",
+            target_id=str(event.id),
+        ))
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="This statutory deadline event type is already registered for the case",
+        ) from exc
+    db.refresh(event)
+    return event
+
+
+@router.patch(
+    "/{case_id}/deadlines/{deadline_id}/filed",
+    response_model=DisputeDeadlineEventRead,
+)
+def mark_dispute_deadline_filed(
+    case_id: uuid.UUID,
+    deadline_id: uuid.UUID,
+    payload: DisputeDeadlineFilingUpdate,
+    principal: Principal = Depends(require_scope("disputes:deadlines:write")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _case_for_tenant(db, case_id, tenant_id)
+    event = db.scalar(select(DisputeDeadlineEvent).where(
+        DisputeDeadlineEvent.id == deadline_id,
+        DisputeDeadlineEvent.case_id == case_id,
+        DisputeDeadlineEvent.tenant_id == tenant_id,
+    ))
+    if event is None:
+        raise HTTPException(status_code=404, detail="Deadline event not found")
+    if event.status != "open":
+        raise HTTPException(status_code=409, detail="Deadline event is already completed")
+    if payload.filed_at < event.trigger_received_at:
+        raise HTTPException(status_code=422, detail="Filing timestamp cannot precede the trigger timestamp")
+    event.filed_at = payload.filed_at
+    event.filing_document_ref = payload.filing_document_ref
+    event.status = "filed"
+    db.add(AuditEvent(
+        tenant_id=tenant_id,
+        actor_subject=principal.subject,
+        action="dispute.deadline_filed",
+        target_type="dispute_deadline_event",
+        target_id=str(event.id),
+    ))
+    db.commit()
+    db.refresh(event)
+    return event
