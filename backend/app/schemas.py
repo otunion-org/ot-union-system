@@ -5,6 +5,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
+_SECURE_REF_PATTERN = r"^[A-Za-z0-9._:-]+$"
+
+
 class MemberCreate(BaseModel):
     membership_number: str = Field(min_length=1, max_length=50, pattern=r"^[A-Za-z0-9._-]+$")
     circle_id: uuid.UUID | None = None
@@ -69,7 +72,9 @@ class DisputeCaseCreate(BaseModel):
     ]
     deadline_at: datetime | None = None
     assigned_to_subject: str | None = Field(default=None, max_length=255)
-    secure_record_ref: str | None = Field(default=None, max_length=255)
+    secure_record_ref: str | None = Field(
+        default=None, max_length=255, pattern=_SECURE_REF_PATTERN
+    )
 
 
 class DisputeCaseStatusUpdate(BaseModel):
@@ -102,13 +107,19 @@ class DisputeHearingCreate(BaseModel):
     scheduled_at: datetime
     location_code: str | None = Field(default=None, max_length=80)
     notice_sent_at: datetime | None = None
-    agenda_document_ref: str | None = Field(default=None, max_length=255)
+    agenda_document_ref: str | None = Field(
+        default=None, max_length=255, pattern=_SECURE_REF_PATTERN
+    )
 
 
 class DisputeHearingUpdate(BaseModel):
     status: Literal["held", "postponed", "cancelled"] | None = None
-    minutes_document_ref: str | None = Field(default=None, max_length=255)
-    decision_document_ref: str | None = Field(default=None, max_length=255)
+    minutes_document_ref: str | None = Field(
+        default=None, max_length=255, pattern=_SECURE_REF_PATTERN
+    )
+    decision_document_ref: str | None = Field(
+        default=None, max_length=255, pattern=_SECURE_REF_PATTERN
+    )
 
 
 class DisputeHearingRead(BaseModel):
