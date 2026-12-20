@@ -38,18 +38,28 @@ If these settings are missing, protected endpoints fail closed with HTTP 503. No
 Expected token claims:
 - `sub`: identity-provider subject
 - `tenant_id`: tenant UUID
-- `scope`: space-separated scopes, including `members:read` or `members:write`
+- `scope`: space-separated scopes, including the endpoint-specific read/write scopes
 
 ## Membership API
 
 - `GET /api/v1/members` — requires `members:read`; returns at most 200 minimal records for the token tenant.
 - `GET /api/v1/members/{member_id}` — requires `members:read`; returns one minimal record only when it belongs to the token tenant.
 - `POST /api/v1/members` — requires `members:write`; creates a pending membership record and an audit event.
-- `PATCH /api/v1/members/{member_id}/status` — requires `members:write`; changes status to `pending`, `active`, `suspended`, or `resigned`, and records an audit event.
-- `PATCH /api/v1/members/{member_id}/circle` — requires `members:write`; assigns an active same-tenant circle, or clears the assignment with `circle_id: null`, and records an audit event.
-- Optional `circle_id` must refer to an active circle in the same tenant.
+- `PATCH /api/v1/members/{member_id}/status` — requires `members:write`; changes status and records an audit event.
+- `PATCH /api/v1/members/{member_id}/circle` — requires `members:write`; assigns an active same-tenant circle and records an audit event.
 
-Only membership number, status, circle, ID, and creation time are exposed. No names, contact details, health information, or payroll data are collected by these starter endpoints.
+## Dispute commission API (DRC)
+
+All endpoints are tenant-scoped and require OIDC scopes. Case documents are referenced by opaque secure-document IDs; do not place case narratives, employee names, health data, or evidence contents in public source code or audit metadata.
+
+- `GET /api/v1/disputes` — requires `disputes:read`; lists up to 200 cases for the token tenant.
+- `POST /api/v1/disputes` — requires `disputes:write`; creates a case and audit event.
+- `GET /api/v1/disputes/{case_id}` — requires `disputes:read`; retrieves one same-tenant case.
+- `PATCH /api/v1/disputes/{case_id}/status` — requires `disputes:write`; records a status change.
+- `POST /api/v1/disputes/{case_id}/hearings` — requires `disputes:hearings:write`; schedules a hearing and records an audit event.
+- `GET /api/v1/disputes/{case_id}/hearings` — requires `disputes:read`; lists hearings for that same-tenant case.
+
+Case statuses are workflow tracking labels only. They do not determine legal jurisdiction, statutory deadlines, admissibility, quorum, or the legal effect of a commission decision. Those rules must be configured only after review of the commission's establishing instrument and current Mongolian law.
 
 ## Circle and audit APIs
 
@@ -57,13 +67,12 @@ Only membership number, status, circle, ID, and creation time are exposed. No na
 - `POST /api/v1/circles` — requires `circles:write`; creates a circle in the token tenant and records `circle.created`.
 - `PATCH /api/v1/circles/{circle_id}` — requires `circles:write`; updates a circle or deactivates it with `is_active: false`; records `circle.updated`.
 - `GET /api/v1/audit-events?limit=100` — requires `audit:read`; returns up to 200 newest audit metadata records for the token tenant.
-- Member creation records `member.created`; status changes record `member.status_changed`. Audit rows store actor subject, action, target type/id and timestamp; they do not copy member personal data.
 
 ## Current limitations — not production-ready
 
 - No identity provider is provisioned; MFA is not configured or verified.
 - Token validation code is present but has not yet been integration-tested against a real provider.
 - Role assignment records are not yet connected to scope issuance or administration.
-- Tenant scoping is applied in membership queries, but database row-level security and full security review remain outstanding.
-- Audit event creation and a tenant-scoped read endpoint are implemented, but append-only database enforcement, rate limiting, operational monitoring, retention, and backup/restore tests remain outstanding.
-- Do not enter real member data or expose this API publicly.
+- Tenant scoping is applied in API queries, but database row-level security and full security review remain outstanding.
+- Secure document storage, encryption/key management, append-only audit enforcement, rate limiting, operational monitoring, retention, and backup/restore tests remain outstanding.
+- Do not enter real member data, real dispute narratives, health information, or evidence documents, and do not expose this API publicly.
