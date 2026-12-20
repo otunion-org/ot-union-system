@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Circle, Member
+from app.models import AuditEvent, Circle, Member
 from app.schemas import MemberCreate, MemberRead
 from app.security import Principal, require_scope
 
@@ -56,6 +56,16 @@ def create_member(
     )
     db.add(member)
     try:
+        db.flush()
+        db.add(
+            AuditEvent(
+                tenant_id=tenant_id,
+                actor_subject=principal.subject,
+                action="member.created",
+                target_type="member",
+                target_id=str(member.id),
+            )
+        )
         db.commit()
     except IntegrityError as exc:
         db.rollback()
