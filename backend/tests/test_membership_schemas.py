@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.schemas import CircleCreate, CircleUpdate, MemberStatusUpdate
+from app.schemas import CircleCreate, CircleUpdate, MemberCircleUpdate, MemberStatusUpdate
 
 
 def test_member_status_accepts_only_defined_lifecycle_values():
@@ -12,6 +12,13 @@ def test_member_status_accepts_only_defined_lifecycle_values():
 def test_member_status_rejects_unknown_value():
     with pytest.raises(ValidationError):
         MemberStatusUpdate(status="approved")
+
+
+def test_member_circle_can_be_assigned_or_cleared():
+    import uuid
+    circle_id = uuid.uuid4()
+    assert MemberCircleUpdate(circle_id=circle_id).circle_id == circle_id
+    assert MemberCircleUpdate(circle_id=None).circle_id is None
 
 
 def test_circle_code_is_required_and_constrained():
