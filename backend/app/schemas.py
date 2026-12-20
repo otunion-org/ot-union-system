@@ -135,3 +135,66 @@ class DisputeHearingRead(BaseModel):
     agenda_document_ref: str | None
     minutes_document_ref: str | None
     decision_document_ref: str | None
+
+
+class GovernanceMeetingCreate(BaseModel):
+    meeting_number: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-z0-9._/-]+$")
+    meeting_type: Literal["governing_body", "circle", "working_group"]
+    convening_body: str = Field(min_length=1, max_length=120)
+    title: str = Field(min_length=1, max_length=240)
+    scheduled_at: datetime
+    authority_basis_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+    agenda_document_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+
+class GovernanceMeetingStatusUpdate(BaseModel):
+    status: Literal["held", "postponed", "cancelled"]
+
+
+class GovernanceMeetingRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    meeting_number: str
+    meeting_type: str
+    convening_body: str
+    title: str
+    scheduled_at: datetime
+    held_at: datetime | None
+    status: str
+    authority_basis_ref: str | None
+    agenda_document_ref: str | None
+    minutes_document_ref: str | None
+
+
+class GovernanceDecisionCreate(BaseModel):
+    decision_number: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-z0-9._/-]+$")
+    decision_type: Literal["resolution", "recommendation", "assignment", "information"]
+    title: str = Field(min_length=1, max_length=240)
+    resolution_summary: str = Field(min_length=1, max_length=1200)
+    authority_basis_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+    effect_scope: Literal["committee", "circle", "working_group", "members", "external_party"]
+    responsible_subject: str | None = Field(default=None, max_length=255)
+    due_at: datetime | None = None
+    decision_document_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+
+class GovernanceDecisionStatusUpdate(BaseModel):
+    status: Literal["in_progress", "implemented", "overdue", "cancelled"]
+
+
+class GovernanceDecisionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    meeting_id: uuid.UUID
+    decision_number: str
+    decision_type: str
+    title: str
+    resolution_summary: str
+    authority_basis_ref: str | None
+    effect_scope: str
+    responsible_subject: str | None
+    due_at: datetime | None
+    status: str
+    decision_document_ref: str | None
