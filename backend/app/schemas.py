@@ -214,3 +214,33 @@ class GovernanceAttendanceRead(BaseModel):
     participant_subject: str
     participant_role: str
     attendance_status: str
+
+
+class DisputeDeadlineEventCreate(BaseModel):
+    event_type: Literal["unresolved_to_tripartite_10d", "resolved_record_court_confirmation_5d"]
+    trigger_received_at: datetime
+    due_at: datetime
+    due_date_verified_by: str = Field(min_length=1, max_length=255)
+    due_date_verification_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+
+class DisputeDeadlineFilingUpdate(BaseModel):
+    filed_at: datetime
+    filing_document_ref: str = Field(min_length=1, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+
+class DisputeDeadlineEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    case_id: uuid.UUID
+    event_type: str
+    legal_basis: str
+    trigger_received_at: datetime
+    due_at: datetime
+    due_date_verified_by: str
+    due_date_verification_ref: str | None
+    status: str
+    filed_at: datetime | None
+    filing_document_ref: str | None
+    created_at: datetime
