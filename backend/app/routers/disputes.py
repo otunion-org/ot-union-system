@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime, timezone
-from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -15,10 +14,30 @@ from app.schemas import (
     DisputeCaseStatusUpdate,
     DisputeHearingCreate,
     DisputeHearingRead,
+    DisputeHearingUpdate,
 )
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/disputes", tags=["dispute commission"])
+
+_CASE_TRANSITIONS = {
+    "received": {"jurisdiction_review", "withdrawn"},
+    "jurisdiction_review": {"accepted_for_review", "referred", "withdrawn"},
+    "accepted_for_review": {"hearing_scheduled", "under_review", "referred", "withdrawn"},
+    "hearing_scheduled": {"under_review", "decision_recorded", "referred", "withdrawn"},
+    "under_review": {"hearing_scheduled", "decision_recorded", "referred", "withdrawn"},
+    "decision_recorded": {"closed"},
+    "referred": {"closed"},
+    "withdrawn": {"closed"},
+    "closed": set(),
+}
+
+_HEARING_TRANSITIONS = {
+    "scheduled": {"held", "postponed", "cancelled"},
+    "postponed": {"scheduled", "cancelled"},
+    "held": set(),
+    "cancelled": set(),
+}
 
 
 def _case_for_tenant(db: Session, case_id: uuid.UUID, tenant_id: uuid.UUID) -> DisputeCase:
@@ -31,6 +50,21 @@ def _case_for_tenant(db: Session, case_id: uuid.UUID, tenant_id: uuid.UUID) -> D
     if case is None:
         raise HTTPException(status_code=404, detail="Dispute case not found")
     return case
+
+
+def _hearing_for_tenant(
+    db: Session, hearing_id: uuid.UUID, case_id: uuid.UUID, tenant_id: uuid.UUID
+) -> DisputeHearing:
+    hearing = db.scalar(
+        select(DisputeHearing).where(
+            DisputeHearing.id == hearing_id,
+            DisputeHearing.case_id == case_id,
+            DisputeHearing.tenant_id == tenant_id,
+        )
+    )
+    if hearing is None:
+        raise HTTPException(status_code=404, detail="Dispute hearing not found")
+    return hearing
 
 
 @router.get("", response_model=list[DisputeCaseRead])
@@ -106,6 +140,8 @@ def update_dispute_case_status(
     tenant_id = uuid.UUID(principal.tenant_id)
     case = _case_for_tenant(db, case_id, tenant_id)
     if case.status != payload.status:
+        if payload.status not in _CASE_TRANSITIONS.get(case.status, set()):
+            raise HTTPException(status_code=409, detail="Invalid dispute workflow transition")
         case.status = payload.status
         db.add(AuditEvent(
             tenant_id=tenant_id,
@@ -132,6 +168,8 @@ def create_dispute_hearing(
 ) -> DisputeHearing:
     tenant_id = uuid.UUID(principal.tenant_id)
     case = _case_for_tenant(db, case_id, tenant_id)
+    if case.status in {"decision_recorded", "referred", "withdrawn", "closed"}:
+        raise HTTPException(status_code=409, detail="Cannot schedule a hearing for a completed case")
     hearing = DisputeHearing(
         tenant_id=tenant_id,
         case_id=case.id,
@@ -175,3 +213,35 @@ def list_dispute_hearings(
             .order_by(DisputeHearing.scheduled_at.desc())
         ).all()
     )
+
+
+@router.patch("/{case_id}/hearings/{hearing_id}", response_model=DisputeHearingRead)
+def update_dispute_hearing(
+    case_id: uuid.UUID,
+    hearing_id: uuid.UUID,
+    payload: DisputeHearingUpdate,
+    principal: Principal = Depends(require_scope("disputes:hearings:write")),
+    db: Session = Depends(get_db),
+) -> DisputeHearing:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _case_for_tenant(db, case_id, tenant_id)
+    hearing = _hearing_for_tenant(db, hearing_id, case_id, tenant_id)
+    changes = payload.model_dump(exclude_unset=True)
+    new_status = changes.pop("status", None)
+    if new_status is not None and new_status != hearing.status:
+        if new_status not in _HEARING_TRANSITIONS.get(hearing.status, set()):
+            raise HTTPException(status_code=409, detail="Invalid hearing workflow transition")
+        hearing.status = new_status
+    for field, value in changes.items():
+        setattr(hearing, field, value)
+    if changes or new_status is not None:
+        db.add(AuditEvent(
+            tenant_id=tenant_id,
+            actor_subject=principal.subject,
+            action="dispute.hearing_updated",
+            target_type="dispute_hearing",
+            target_id=str(hearing.id),
+        ))
+        db.commit()
+        db.refresh(hearing)
+    return hearing
