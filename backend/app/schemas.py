@@ -14,6 +14,10 @@ class MemberStatusUpdate(BaseModel):
     status: Literal["pending", "active", "suspended", "resigned"]
 
 
+class MemberCircleUpdate(BaseModel):
+    circle_id: uuid.UUID | None
+
+
 class MemberRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
