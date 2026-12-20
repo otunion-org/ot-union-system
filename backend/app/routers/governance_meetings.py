@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import AuditEvent, GovernanceAttendance, GovernanceDecision, GovernanceMeeting
 from app.schemas import (
-    GovernanceAttendanceCreate,\n    GovernanceAttendanceRead,\n    GovernanceDecisionCreate,
+    GovernanceAttendanceCreate,
+    GovernanceAttendanceRead,
+    GovernanceDecisionCreate,
     GovernanceDecisionRead,
     GovernanceDecisionStatusUpdate,
     GovernanceMeetingCreate,
