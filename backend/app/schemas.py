@@ -1,0 +1,19 @@
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class MemberCreate(BaseModel):
+    membership_number: str = Field(min_length=1, max_length=50, pattern=r"^[A-Za-z0-9._-]+$")
+    circle_id: uuid.UUID | None = None
+
+
+class MemberRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    membership_number: str
+    status: str
+    circle_id: uuid.UUID | None
+    created_at: datetime
