@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
+import uuid
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -55,6 +56,7 @@ def get_current_principal(
             raise ValueError("Missing subject")
         if not isinstance(tenant_id, str) or not tenant_id:
             raise ValueError("Missing tenant_id")
+        tenant_id = str(uuid.UUID(tenant_id))
         scopes = frozenset(raw_scopes.split()) if isinstance(raw_scopes, str) else frozenset()
         return Principal(subject=subject, tenant_id=tenant_id, scopes=scopes)
     except (PyJWTError, ValueError, RuntimeError) as exc:
