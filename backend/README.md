@@ -77,3 +77,27 @@ Workflow status labels are internal tracking states only. They do not decide leg
 - Tenant scoping is applied in API queries, but database row-level security and full security review remain outstanding.
 - Secure document storage, encryption/key management, append-only audit enforcement, rate limiting, operational monitoring, retention, and backup/restore tests remain outstanding.
 - Do not enter real member data, real dispute narratives, health information, or evidence documents, and do not expose this API publicly.
+
+
+## Internal governance meetings and decisions
+
+The committee's internal governance meeting module is separate from the dispute commission and memorandum/settlement meeting processes.
+
+Meeting types:
+- `governing_body` — authorized governing body meetings.
+- `circle` — one of the union's circles.
+- `working_group` — a temporary or standing working group.
+
+Endpoints (all tenant-scoped and OIDC-protected):
+- `GET /api/v1/governance/meetings` — requires `governance:read`; optional `meeting_type` filter.
+- `POST /api/v1/governance/meetings` — requires `governance:write`; registers a planned meeting and authority/source references.
+- `PATCH /api/v1/governance/meetings/{meeting_id}/status` — requires `governance:write`; records meeting status.
+- `POST /api/v1/governance/meetings/{meeting_id}/attendance` — requires `governance:write`; records one participant's attendance.
+- `GET /api/v1/governance/meetings/{meeting_id}/attendance` — requires `governance:read`; lists attendance records.
+- `POST /api/v1/governance/meetings/{meeting_id}/decisions` — requires `governance:decisions:write`; registers a decision only after the meeting is marked held.
+- `GET /api/v1/governance/meetings/{meeting_id}/decisions` — requires `governance:read`; lists decisions.
+- `PATCH /api/v1/governance/meetings/decisions/{decision_id}/status` — requires `governance:decisions:write`; tracks implementation status.
+
+Each decision records its decision type, authority/source reference, effect scope, responsible person, due date, and secure document reference. The system does not infer a body's legal authority, quorum, voting threshold, or binding effect from the meeting type. Those matters must be checked against the current applicable union charter, valid resolutions, delegated powers, and relevant Mongolian law before enabling formal use. Attendance records are not a quorum calculator.
+
+Do not use the governance meeting module to register employer dispute commission hearings or memorandum implementation meetings; those remain in their separate modules.
