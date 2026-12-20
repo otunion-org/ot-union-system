@@ -66,7 +66,7 @@ def update_circle(
     circle = db.scalar(select(Circle).where(Circle.id == circle_id, Circle.tenant_id == tenant_id))
     if circle is None:
         raise HTTPException(status_code=404, detail="Circle not found")
-    changes = payload.model_dump(exclude_unset=True)
+    changes = payload.model_dump(exclude_unset=True, exclude_none=True)
     if not changes:
         raise HTTPException(status_code=422, detail="At least one field is required")
     for key, value in changes.items():
