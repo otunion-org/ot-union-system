@@ -1,0 +1,64 @@
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import Circle, Member
+from app.schemas import MemberCreate, MemberRead
+from app.security import Principal, require_scope
+
+router = APIRouter(prefix="/members", tags=["members"])
+
+
+@router.get("", response_model=list[MemberRead])
+def list_members(
+    principal: Principal = Depends(require_scope("members:read")),
+    db: Session = Depends(get_db),
+) -> list[Member]:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    return list(
+        db.scalars(
+            select(Member)
+            .where(Member.tenant_id == tenant_id)
+            .order_by(Member.created_at.desc())
+            .limit(200)
+        ).all()
+    )
+
+
+@router.post("", response_model=MemberRead, status_code=status.HTTP_201_CREATED)
+def create_member(
+    payload: MemberCreate,
+    principal: Principal = Depends(require_scope("members:write")),
+    db: Session = Depends(get_db),
+) -> Member:
+    tenant_id = uuid.UUID(principal.tenant_id)
+
+    if payload.circle_id is not None:
+        circle = db.scalar(
+            select(Circle).where(
+                Circle.id == payload.circle_id,
+                Circle.tenant_id == tenant_id,
+                Circle.is_active.is_(True),
+            )
+        )
+        if circle is None:
+            raise HTTPException(status_code=404, detail="Active circle not found")
+
+    member = Member(
+        tenant_id=tenant_id,
+        circle_id=payload.circle_id,
+        membership_number=payload.membership_number,
+        status="pending",
+    )
+    db.add(member)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Membership number already exists") from exc
+    db.refresh(member)
+    return member
