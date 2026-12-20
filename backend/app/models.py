@@ -205,3 +205,29 @@ class GovernanceAttendance(Base):
     participant_role: Mapped[str] = mapped_column(String(80), nullable=False)
     attendance_status: Mapped[str] = mapped_column(String(24), default="present", nullable=False)
     recorded_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class DisputeDeadlineEvent(Base):
+    """Separate statutory deadline trigger and completion record for a dispute case."""
+
+    __tablename__ = "dispute_deadline_events"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "case_id", "event_type", name="uq_dispute_case_deadline_event"),
+        Index("ix_dispute_deadline_tenant_due", "tenant_id", "due_at"),
+        Index("ix_dispute_deadline_tenant_status", "tenant_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("dispute_cases.id"), nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    legal_basis: Mapped[str] = mapped_column(String(120), nullable=False)
+    trigger_received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    due_date_verified_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    due_date_verification_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="open", nullable=False)
+    filed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    filing_document_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
