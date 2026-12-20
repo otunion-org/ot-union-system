@@ -105,6 +105,12 @@ class DisputeHearingCreate(BaseModel):
     agenda_document_ref: str | None = Field(default=None, max_length=255)
 
 
+class DisputeHearingUpdate(BaseModel):
+    status: Literal["held", "postponed", "cancelled"] | None = None
+    minutes_document_ref: str | None = Field(default=None, max_length=255)
+    decision_document_ref: str | None = Field(default=None, max_length=255)
+
+
 class DisputeHearingRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
