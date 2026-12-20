@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 _SECURE_REF_PATTERN = r"^[A-Za-z0-9._:-]+$"
@@ -222,6 +222,12 @@ class DisputeDeadlineEventCreate(BaseModel):
     due_at: datetime
     due_date_verified_by: str = Field(min_length=1, max_length=255)
     due_date_verification_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+    @model_validator(mode="after")
+    def validate_due_date_order(self):
+        if self.due_at <= self.trigger_received_at:
+            raise ValueError("due_at must be after trigger_received_at")
+        return self
 
 
 class DisputeDeadlineFilingUpdate(BaseModel):
