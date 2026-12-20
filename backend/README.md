@@ -15,27 +15,44 @@ Then open `http://127.0.0.1:8000/health` or `http://127.0.0.1:8000/docs`.
 
 ## Database setup
 
-The local default is SQLite. Install dependencies, then from the `backend` directory run:
+The local default is SQLite. From the `backend` directory run:
 
 ```bash
 alembic upgrade head
 ```
 
-For PostgreSQL, configure `DATABASE_URL` in your private local environment. Never commit real credentials. Migration configuration reads the URL from application settings.
+For PostgreSQL, configure `DATABASE_URL` privately. Never commit credentials.
 
-## Current data model
+## OIDC authentication
 
-- `Tenant`: organization boundary for future multi-tenant operation.
-- `Circle`: configurable union circle; number of circles is not hard-coded.
-- `Member`: minimal membership identifier, status, and optional circle assignment.
-- `UserAccount`: external OIDC issuer/subject reference; no passwords or tokens stored.
-- `RoleAssignment`: role grant record; authorization enforcement is not implemented yet.
+Protected membership endpoints validate RS256 JWT access tokens against the configured JWKS endpoint and require matching issuer, audience, expiry, subject, tenant claim, and scopes.
 
-## Security status — not production-ready
+Configure these private environment variables only after selecting and setting up a real identity provider:
 
-- Authentication and authorization enforcement are not implemented.
-- The role assignment table is a data model only; it does not grant or enforce permissions.
-- Tenant isolation is represented in the schema but is not yet enforced by database policies or API query guards.
-- Do not enter or upload real member data.
-- Do not store passwords, access tokens, medical details, or sensitive personal data.
-- Use a private repository before adding internal implementation details.
+- `OIDC_ISSUER`
+- `OIDC_AUDIENCE`
+- `OIDC_JWKS_URL`
+
+If these settings are missing, protected endpoints fail closed with HTTP 503. No local or hard-coded test identity is accepted.
+
+Expected token claims:
+- `sub`: identity-provider subject
+- `tenant_id`: tenant UUID
+- `scope`: space-separated scopes, including `members:read` or `members:write`
+
+## Membership API
+
+- `GET /api/v1/members` — requires `members:read`; returns at most 200 minimal records for the token tenant.
+- `POST /api/v1/members` — requires `members:write`; creates a pending membership record.
+- Optional `circle_id` must refer to an active circle in the same tenant.
+
+Only membership number, status, circle, ID, and creation time are exposed. No names, contact details, health information, or payroll data are collected by these starter endpoints.
+
+## Current limitations — not production-ready
+
+- No identity provider is provisioned; MFA is not configured or verified.
+- Token validation code is present but has not yet been integration-tested against a real provider.
+- Role assignment records are not yet connected to scope issuance or administration.
+- Tenant scoping is applied in membership queries, but database row-level security and full security review remain outstanding.
+- Audit events, rate limiting, operational monitoring, retention, and backup/restore tests remain to be implemented.
+- Do not enter real member data or expose this API publicly.
