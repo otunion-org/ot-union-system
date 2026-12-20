@@ -43,8 +43,10 @@ Expected token claims:
 ## Membership API
 
 - `GET /api/v1/members` — requires `members:read`; returns at most 200 minimal records for the token tenant.
+- `GET /api/v1/members/{member_id}` — requires `members:read`; returns one minimal record only when it belongs to the token tenant.
 - `POST /api/v1/members` — requires `members:write`; creates a pending membership record and an audit event.
 - `PATCH /api/v1/members/{member_id}/status` — requires `members:write`; changes status to `pending`, `active`, `suspended`, or `resigned`, and records an audit event.
+- `PATCH /api/v1/members/{member_id}/circle` — requires `members:write`; assigns an active same-tenant circle, or clears the assignment with `circle_id: null`, and records an audit event.
 - Optional `circle_id` must refer to an active circle in the same tenant.
 
 Only membership number, status, circle, ID, and creation time are exposed. No names, contact details, health information, or payroll data are collected by these starter endpoints.
