@@ -44,6 +44,7 @@ Expected token claims:
 
 - `GET /api/v1/members` — requires `members:read`; returns at most 200 minimal records for the token tenant.
 - `POST /api/v1/members` — requires `members:write`; creates a pending membership record and an audit event.
+- `PATCH /api/v1/members/{member_id}/status` — requires `members:write`; changes status to `pending`, `active`, `suspended`, or `resigned`, and records an audit event.
 - Optional `circle_id` must refer to an active circle in the same tenant.
 
 Only membership number, status, circle, ID, and creation time are exposed. No names, contact details, health information, or payroll data are collected by these starter endpoints.
@@ -52,8 +53,9 @@ Only membership number, status, circle, ID, and creation time are exposed. No na
 
 - `GET /api/v1/circles` — requires `circles:read`; lists only the token tenant's circles.
 - `POST /api/v1/circles` — requires `circles:write`; creates a circle in the token tenant and records `circle.created`.
+- `PATCH /api/v1/circles/{circle_id}` — requires `circles:write`; updates a circle or deactivates it with `is_active: false`; records `circle.updated`.
 - `GET /api/v1/audit-events?limit=100` — requires `audit:read`; returns up to 200 newest audit metadata records for the token tenant.
-- Member creation records `member.created`. Audit rows store actor subject, action, target type/id and timestamp; they do not copy member personal data.
+- Member creation records `member.created`; status changes record `member.status_changed`. Audit rows store actor subject, action, target type/id and timestamp; they do not copy member personal data.
 
 ## Current limitations — not production-ready
 
