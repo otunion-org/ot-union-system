@@ -58,3 +58,63 @@ class AuditEventRead(BaseModel):
     target_type: str
     target_id: str
     occurred_at: datetime
+
+
+class DisputeCaseCreate(BaseModel):
+    case_number: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-z0-9._/-]+$")
+    case_type: Literal["individual", "collective", "other"]
+    issue_category: Literal[
+        "dismissal", "wages", "working_conditions", "collective_agreement",
+        "disciplinary_action", "other"
+    ]
+    deadline_at: datetime | None = None
+    assigned_to_subject: str | None = Field(default=None, max_length=255)
+    secure_record_ref: str | None = Field(default=None, max_length=255)
+
+
+class DisputeCaseStatusUpdate(BaseModel):
+    status: Literal[
+        "received", "jurisdiction_review", "accepted_for_review",
+        "hearing_scheduled", "under_review", "decision_recorded",
+        "referred", "withdrawn", "closed"
+    ]
+
+
+class DisputeCaseRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    case_number: str
+    case_type: str
+    issue_category: str
+    status: str
+    received_at: datetime
+    deadline_at: datetime | None
+    assigned_to_subject: str | None
+    secure_record_ref: str | None
+
+
+class DisputeHearingCreate(BaseModel):
+    hearing_type: Literal[
+        "regular", "special", "evidence_review", "party_hearing",
+        "follow_up", "reporting"
+    ]
+    scheduled_at: datetime
+    location_code: str | None = Field(default=None, max_length=80)
+    notice_sent_at: datetime | None = None
+    agenda_document_ref: str | None = Field(default=None, max_length=255)
+
+
+class DisputeHearingRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    case_id: uuid.UUID
+    hearing_type: str
+    scheduled_at: datetime
+    location_code: str | None
+    status: str
+    notice_sent_at: datetime | None
+    agenda_document_ref: str | None
+    minutes_document_ref: str | None
+    decision_document_ref: str | None
