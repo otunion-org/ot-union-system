@@ -61,8 +61,30 @@ def upgrade() -> None:
     op.create_index("ix_governance_decisions_meeting_id", "governance_decisions", ["meeting_id"])
     op.create_index("ix_governance_decision_tenant_meeting", "governance_decisions", ["tenant_id", "meeting_id"])
 
+    op.create_table(
+        "governance_attendance",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=False),
+        sa.Column("meeting_id", sa.Uuid(), nullable=False),
+        sa.Column("participant_subject", sa.String(length=255), nullable=False),
+        sa.Column("participant_role", sa.String(length=80), nullable=False),
+        sa.Column("attendance_status", sa.String(length=24), nullable=False),
+        sa.Column("recorded_by_subject", sa.String(length=255), nullable=False),
+        sa.PrimaryKeyConstraint("id"),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.ForeignKeyConstraint(["meeting_id"], ["governance_meetings.id"]),
+        sa.UniqueConstraint("tenant_id", "meeting_id", "participant_subject", name="uq_governance_attendance_person"),
+    )
+    op.create_index("ix_governance_attendance_tenant_id", "governance_attendance", ["tenant_id"])
+    op.create_index("ix_governance_attendance_meeting_id", "governance_attendance", ["meeting_id"])
+    op.create_index("ix_governance_attendance_meeting", "governance_attendance", ["tenant_id", "meeting_id"])
+
 
 def downgrade() -> None:
+    op.drop_index("ix_governance_attendance_meeting", table_name="governance_attendance")
+    op.drop_index("ix_governance_attendance_meeting_id", table_name="governance_attendance")
+    op.drop_index("ix_governance_attendance_tenant_id", table_name="governance_attendance")
+    op.drop_table("governance_attendance")
     op.drop_index("ix_governance_decision_tenant_meeting", table_name="governance_decisions")
     op.drop_index("ix_governance_decisions_meeting_id", table_name="governance_decisions")
     op.drop_index("ix_governance_decisions_tenant_id", table_name="governance_decisions")
