@@ -85,6 +85,8 @@ async def ask_ai_team(
             {"role": "user", "content": payload.query},
         ],
         "temperature": 0.2,
+        # Bound provider output to keep response size and usage predictable.
+        "max_tokens": 1500,
     }
     headers = {
         "Authorization": f"Bearer {settings.ai_api_key}",
