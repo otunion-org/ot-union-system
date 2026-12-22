@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, JSON, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -111,7 +111,7 @@ class LegalRecord(Base):
     form_name: Mapped[str] = mapped_column(String(200), nullable=False)
     case_number: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
     status: Mapped[str] = mapped_column(String(40), default="new", nullable=False)
-    payload: Mapped[dict] = mapped_column(__import__("sqlalchemy").JSON, default=dict, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     due_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deadline_approval: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
     approved_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
