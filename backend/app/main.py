@@ -6,6 +6,7 @@ from app.routers.circles import router as circles_router
 from app.routers.documents import router as documents_router
 from app.routers.disputes import router as disputes_router
 from app.routers.governance_meetings import router as governance_meetings_router
+from app.routers.governance_tasks import router as governance_tasks_router
 from app.routers.members import router as members_router
 from app.settings import settings
 
@@ -21,6 +22,7 @@ app.include_router(documents_router, prefix=settings.api_prefix)
 app.include_router(audit_router, prefix=settings.api_prefix)
 app.include_router(disputes_router, prefix=settings.api_prefix)
 app.include_router(governance_meetings_router, prefix=settings.api_prefix)
+app.include_router(governance_tasks_router, prefix=settings.api_prefix)
 app.include_router(ai_router, prefix=settings.api_prefix)
 
 
