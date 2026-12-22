@@ -37,8 +37,14 @@ jobs:
       - name: Build mobile-first demo
         working-directory: frontend
         env:
-          VITE_BASE_PATH: /ot-union-system/
-        run: npm run build
+          VITE_BASE_PATH: ${{ vars.OT_UNION_CUSTOM_DOMAIN != '' && '/' || '/ot-union-system/' }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          OT_UNION_CUSTOM_DOMAIN: ${{ vars.OT_UNION_CUSTOM_DOMAIN }}
+        run: |
+          npm run build
+          if [ -n "$OT_UNION_CUSTOM_DOMAIN" ]; then
+            printf "%s\\n" "$OT_UNION_CUSTOM_DOMAIN" > dist/CNAME
+          fi
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
