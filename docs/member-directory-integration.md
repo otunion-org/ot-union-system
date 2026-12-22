@@ -60,3 +60,10 @@ The current read-only endpoint supports bounded query parameters:
 The maximum page size is 200. Results are always restricted to the authenticated principal's tenant. Search does not inspect names, phone numbers, email addresses, or other personal information. This is intentional until the external application's approved data contract and role-specific privacy policy are available.
 
 The endpoint returns a list for compatibility; clients should advance using `offset` and `limit`. A total-count endpoint and exports should be added only after query load, privacy, and audit requirements are specified.
+
+
+## Circle-level aggregate reporting
+
+The leadership system exposes `GET /api/v1/circles/summary` with the `circles:read` scope. It returns one aggregate row per circle: circle identity, active/inactive flag, total members, active members, and pending members. The query scopes both circles and joined member read-model rows to the authenticated tenant.
+
+This is a reporting endpoint only. It does not register members, change membership status, or assign members to circles. Those operations remain exclusively in the separate membership application. The current counts are only as current as the synchronized read model; live OT Union Hub synchronization is not yet enabled.
