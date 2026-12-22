@@ -56,6 +56,19 @@ def _require_document_permission(
         raise HTTPException(status_code=403, detail="Document permission required")
 
 
+
+def _grant_creator_permissions(db: Session, document: Document, subject: str) -> None:
+    """Give the authenticated creator the four initial permissions on a new document."""
+    for permission in ("read", "write", "approve", "download"):
+        db.add(DocumentPermission(
+            tenant_id=document.tenant_id,
+            document_id=document.id,
+            subject=subject,
+            permission=permission,
+            granted_by_subject=subject,
+        ))
+
+
 @router.get("/deadlines/summary", response_model=DocumentDeadlineSummary)
 def document_deadline_summary(
     principal: Principal = Depends(require_scope("documents:read")),
@@ -153,9 +166,17 @@ def create_document(
     db.add(item)
     try:
         db.flush()
+        _grant_creator_permissions(db, item, principal.subject)
         db.add(AuditEvent(
             tenant_id=tenant_id, actor_subject=principal.subject,
             action="document.created", target_type="document", target_id=str(item.id),
+        ))
+        db.add(AuditEvent(
+            tenant_id=tenant_id,
+            actor_subject=principal.subject,
+            action="document.creator_permissions_granted",
+            target_type="document",
+            target_id=str(item.id),
         ))
         db.commit()
     except IntegrityError as exc:
