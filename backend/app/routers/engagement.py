@@ -136,7 +136,9 @@ def review_engagement_event(
         raise HTTPException(status_code=404, detail="Engagement event not found")
     if event.status != "pending":
         raise HTTPException(status_code=409, detail="Engagement event has already been reviewed")
-    if event.created_by_subject == principal.subject:\n        raise HTTPException(status_code=403, detail="The submitter cannot review their own event")\n    event.status = payload.decision
+    if event.created_by_subject == principal.subject:
+        raise HTTPException(status_code=403, detail="The submitter cannot review their own event")
+    event.status = payload.decision
     event.points_awarded = 0
     event.reviewed_by_subject = principal.subject
     event.reviewed_at = datetime.now(timezone.utc)
