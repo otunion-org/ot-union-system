@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import pytest
 from pydantic import ValidationError
 
-from app.schemas import DocumentCreate, DocumentOwnerUpdate, DocumentStatusUpdate
+from app.schemas import DocumentCreate, DocumentDeadlineSummary, DocumentOwnerUpdate, DocumentStatusUpdate
 
 
 def test_document_create_accepts_supported_directions_and_fields():
@@ -41,3 +41,16 @@ def test_document_owner_update_accepts_subject_or_unassigned():
 def test_document_owner_update_rejects_empty_subject():
     with pytest.raises(ValidationError):
         DocumentOwnerUpdate(owner_subject="")
+
+
+
+def test_document_deadline_summary_schema():
+    summary = DocumentDeadlineSummary(
+        total_open=12,
+        overdue=2,
+        due_today=1,
+        due_within_7_days=4,
+        without_due_date=3,
+    )
+    assert summary.overdue == 2
+    assert summary.total_open == 12
