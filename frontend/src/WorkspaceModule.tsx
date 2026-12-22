@@ -55,7 +55,7 @@ export default function WorkspaceModule({ section, title }: Props) {
   };
   const cycle = (id: number) => setItems(prev => prev.map(x => x.id === id ? { ...x, status: x.status === "Ноорог" ? "Хийгдэж байна" : x.status === "Хийгдэж байна" ? "Дууссан" : "Ноорог" } : x));
   const exportCsv = () => {
-    const csv = ["Гарчиг,Тайлбар,Хариуцагч,Хугацаа,Төлөв", ...filtered.map(x => [x.title,x.detail,x.owner,x.date,x.status].map(v => '"' + v.replaceAll('"','""') + '"').join(","))].join("\n");
+    const csv = ["Гарчиг,Тайлбар,Хариуцагч,Хугацаа,Төлөв", ...filtered.map(x => [x.title,x.detail,x.owner,x.date,x.status].map(v => '"' + v.replace(/"/g, '""') + '"').join(","))].join("\n");
     const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = "ot-union-" + section + "-demo.csv"; a.click(); URL.revokeObjectURL(url);
   };
