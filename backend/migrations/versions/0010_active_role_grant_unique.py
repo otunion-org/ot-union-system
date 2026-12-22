@@ -27,8 +27,8 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_index("uq_active_tenant_user_role", table_name="role_assignments")
-    op.create_unique_constraint(
-        "uq_user_tenant_role",
-        "role_assignments",
-        ["tenant_id", "user_id", "role"],
-    )
+    with op.batch_alter_table("role_assignments") as batch_op:
+        batch_op.create_unique_constraint(
+            "uq_user_tenant_role",
+            ["tenant_id", "user_id", "role"],
+        )
