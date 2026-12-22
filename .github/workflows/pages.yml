@@ -2,7 +2,7 @@ name: Deploy OT UNION web preview
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/mobile-admin-web]
     paths:
       - "frontend/**"
       - ".github/workflows/pages.yml"
@@ -32,6 +32,6 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: frontend
-      - name: Deploy to GitHub Pages
+      - name: Deploy static web preview
         id: deployment
         uses: actions/deploy-pages@v4
