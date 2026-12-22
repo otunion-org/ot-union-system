@@ -28,7 +28,7 @@ def test_put_rejects_oversized_content_without_leaving_object(tmp_path):
     assert list(root.iterdir()) == []
 
 
-@pytest.mark.parametrize("key", ["../secret", "/etc/passwd", "not-a-uuid", "a" * 32])
+@pytest.mark.parametrize("key", ["../secret", "/etc/passwd", "not-a-uuid", "z" * 32])
 def test_open_rejects_untrusted_or_invalid_keys(tmp_path, key):
     storage = LocalPrivateStorage(tmp_path / "private")
     with pytest.raises(ValueError, match="storage key"):
