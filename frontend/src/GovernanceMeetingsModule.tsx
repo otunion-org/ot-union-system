@@ -1,88 +1,46 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { CalendarDays, Plus, RefreshCw, ShieldAlert, CheckCircle2, Clock3 } from "lucide-react";
+import { CalendarDays, Plus, RefreshCw, ShieldAlert, CheckCircle2, Clock3, Users, ClipboardList } from "lucide-react";
 
-type Meeting = {
-  id: string; meeting_number: string; meeting_type: string; convening_body: string;
-  title: string; scheduled_at: string; held_at: string | null; status: string;
-};
-const API = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
-const statusLabel: Record<string,string> = { planned:"Төлөвлөсөн", held:"Хуралдсан", postponed:"Хойшилсон", cancelled:"Цуцалсан" };
-const typeLabel: Record<string,string> = { governing_body:"Тэргүүлэгчдийн хурал", circle:"Тойргийн хурал", working_group:"Ажлын хэсэг" };
-
-export default function GovernanceMeetingsModule() {
-  const [token,setToken]=useState("");
-  const [rows,setRows]=useState<Meeting[]>([]);
-  const [loading,setLoading]=useState(false);
-  const [error,setError]=useState("");
-  const [notice,setNotice]=useState("");
-  const [show,setShow]=useState(false);
-  const [number,setNumber]=useState("");
-  const [kind,setKind]=useState("governing_body");
-  const [body,setBody]=useState("Оюу Толгой ХХК-ийн орон нутгийн ажилчдын ҮЭ-ийн хороо");
-  const [title,setTitle]=useState("");
-  const [scheduled,setScheduled]=useState("");
-
-  const request=useCallback(async(path:string,init:RequestInit={})=>{
-    if(!API) throw new Error("VITE_API_BASE_URL тохируулаагүй байна. Backend API хаягийг тохируулсны дараа холбогдоно.");
-    if(!token.trim()) throw new Error("Удирдлагын эрх бүхий access token оруулна уу.");
-    const response=await fetch(API+path,{...init,headers:{ "Content-Type":"application/json",Authorization:"Bearer "+token.trim(),...(init.headers||{}) }});
-    if(!response.ok){let detail="API хүсэлт амжилтгүй ("+response.status+")";try{const data=await response.json();detail=data.detail||detail;}catch{}throw new Error(detail);}
-    return response.status===204?null:response.json();
-  },[token]);
-
-  const load=useCallback(async()=>{
-    setLoading(true);setError("");setNotice("");
-    try{const data=await request("/governance/meetings?limit=100");setRows(Array.isArray(data)?data:[]);}
-    catch(e){setError(e instanceof Error?e.message:"Хурлын мэдээлэл татахад алдаа гарлаа.");}
-    finally{setLoading(false);}
-  },[request]);
-
-  useEffect(()=>{if(token.trim()) void load();},[token,load]);
-
-  async function create(e:FormEvent){
-    e.preventDefault();setLoading(true);setError("");setNotice("");
-    try{
-      await request("/governance/meetings",{method:"POST",body:JSON.stringify({
-        meeting_number:number.trim(),meeting_type:kind,convening_body:body.trim(),
-        title:title.trim(),scheduled_at:new Date(scheduled).toISOString()
-      })});
-      setNumber("");setTitle("");setShow(false);setNotice("Хурлын бүртгэл серверт амжилттай хадгалагдлаа.");await load();
-    }catch(err){setError(err instanceof Error?err.message:"Хурлын бүртгэл хадгалж чадсангүй.");}
-    finally{setLoading(false);}
-  }
-
-  async function updateStatus(id:string,status:"held"|"postponed"|"cancelled"){
-    setLoading(true);setError("");setNotice("");
-    try{await request("/governance/meetings/"+id+"/status",{method:"PATCH",body:JSON.stringify({status})});setNotice("Хурлын төлөв серверт шинэчлэгдлээ.");await load();}
-    catch(err){setError(err instanceof Error?err.message:"Төлөв шинэчилж чадсангүй.");}
-    finally{setLoading(false);}
-  }
-
-  return <section className="documents-view">
-    <div className="documents-heading"><div><div className="eyebrow">OT UNION · GOVERNANCE</div><h1>Тэргүүлэгчдийн хурал, уулзалт</h1><p>Хурлын хуваарь, бүртгэл, хуралдсан төлөвийг серверт хадгалж, байгууллагын аудитын мөртэй удирдана.</p></div><button className="primary-button" onClick={()=>setShow(v=>!v)} disabled={!API}>{show?"Хаах":<><Plus size={16}/> Шинэ хурал</>}</button></div>
-    <div className="demo-warning"><ShieldAlert size={18}/><span>Зөвхөн эрх бүхий удирдлагын хэрэглэгч ашиглана. Access token-ийг энэ төхөөрөмжид хадгалахгүй. Хурлын тэмдэглэл болон шийдвэрийг тусдаа баримтжуулж баталгаажуулна.</span></div>
-    <div className="document-form">
-      <h2>Аюулгүй API холболт</h2>
-      <div className="document-fields"><label className="wide">Удирдлагын access token<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)} placeholder="Bearer token"/></label></div>
-      <div className="document-form-actions"><button className="secondary-button" onClick={()=>void load()} disabled={loading||!token.trim()}><RefreshCw size={15}/> {loading?"Уншиж байна":"Серверээс татах"}</button></div>
-      {!API&&<p className="module-footnote">API base URL тохируулагдаагүй тул сервертэй холбогдох боломжгүй.</p>}
-    </div>
-    {error&&<div className="analytics-warning" role="alert">{error}</div>}
-    {notice&&<div className="document-success" role="status"><CheckCircle2 size={16}/>{notice}</div>}
-    {show&&<form className="document-form" onSubmit={create}><h2>Шинэ хурлын бүртгэл</h2><div className="document-fields">
-      <label>Хурлын дугаар<input required value={number} onChange={e=>setNumber(e.target.value)} placeholder="ТУЗ-2026/12"/></label>
-      <label>Хурлын төрөл<select value={kind} onChange={e=>setKind(e.target.value)}><option value="governing_body">Тэргүүлэгчдийн хурал</option><option value="circle">Тойргийн хурал</option><option value="working_group">Ажлын хэсэг</option></select></label>
-      <label className="wide">Зарлан хуралдуулагч<input required value={body} onChange={e=>setBody(e.target.value)}/></label>
-      <label className="wide">Хурлын нэр<input required value={title} onChange={e=>setTitle(e.target.value)} placeholder="Хэлэлцэх асуудлын товч нэр"/></label>
-      <label className="wide">Огноо, цаг<input required type="datetime-local" value={scheduled} onChange={e=>setScheduled(e.target.value)}/></label>
-    </div><div className="document-form-actions"><button className="primary-button" type="submit" disabled={loading||!token.trim()}>Серверт хадгалах</button></div></form>}
-    <div className="document-stats"><div><span>Нийт хурал</span><strong>{rows.length}</strong></div><div><span>Төлөвлөсөн</span><strong>{rows.filter(x=>x.status==="planned").length}</strong></div><div><span>Хуралдсан</span><strong>{rows.filter(x=>x.status==="held").length}</strong></div><div><span>Хойшилсон</span><strong>{rows.filter(x=>x.status==="postponed").length}</strong></div></div>
-    <div className="review-list">{rows.map(m=><article className="review-item" key={m.id}>
-      <div className="review-item-head"><strong><CalendarDays size={16}/> {m.title}</strong><span>{statusLabel[m.status]||m.status}</span></div>
-      <p>{m.meeting_number} · {typeLabel[m.meeting_type]||m.meeting_type}</p>
-      <small>{m.convening_body} · {new Date(m.scheduled_at).toLocaleString("mn-MN")}</small>
-      {m.status==="planned"&&<div className="form-actions"><button className="secondary-button" disabled={loading} onClick={()=>void updateStatus(m.id,"held")}><CheckCircle2 size={15}/> Хуралдсан</button><button className="secondary-button" disabled={loading} onClick={()=>void updateStatus(m.id,"postponed")}><Clock3 size={15}/> Хойшлуулах</button><button className="danger-button" disabled={loading} onClick={()=>void updateStatus(m.id,"cancelled")}>Цуцлах</button></div>}
-    </article>)}</div>
-    {!loading&&token.trim()&&rows.length===0&&!error&&<p className="empty-state">Серверт бүртгэлтэй хурал одоогоор алга.</p>}
-  </section>;
+type Meeting={id:string;meeting_number:string;meeting_type:string;convening_body:string;title:string;scheduled_at:string;held_at:string|null;status:string};
+type Decision={id:string;meeting_id:string;decision_number:string;decision_type:string;title:string;resolution_summary:string;effect_scope:string;responsible_subject:string|null;due_at:string|null;status:string};
+type Attendance={id:string;meeting_id:string;participant_subject:string;participant_role:string;attendance_status:string};
+type Task={id:string;decision_id:string;task_number:string;title:string;assigned_to_subject:string;due_at:string;progress_percent:number;status:string;completion_note:string|null};
+const API=(import.meta.env.VITE_API_BASE_URL||"").replace(/\/$/,"");
+const statusLabel:Record<string,string>={planned:"Төлөвлөсөн",held:"Хуралдсан",postponed:"Хойшилсон",cancelled:"Цуцалсан",recorded:"Бүртгэсэн",in_progress:"Хэрэгжиж байна",implemented:"Хэрэгжсэн",overdue:"Хугацаа хэтэрсэн",open:"Нээлттэй",blocked:"Саатсан",completed:"Дууссан"};
+const typeLabel:Record<string,string>={governing_body:"Тэргүүлэгчдийн хурал",circle:"Тойргийн хурал",working_group:"Ажлын хэсэг"};
+const attendanceLabel:Record<string,string>={present:"Ирсэн",absent:"Ирээгүй",excused:"Чөлөөтэй",remote:"Цахимаар"};
+export default function GovernanceMeetingsModule(){
+ const[token,setToken]=useState("");const[rows,setRows]=useState<Meeting[]>([]);const[loading,setLoading]=useState(false);const[error,setError]=useState("");const[notice,setNotice]=useState("");const[show,setShow]=useState(false);const[selected,setSelected]=useState("");const[decisions,setDecisions]=useState<Decision[]>([]);const[attendance,setAttendance]=useState<Attendance[]>([]);const[tasks,setTasks]=useState<Task[]>([]);
+ const[number,setNumber]=useState("");const[kind,setKind]=useState("governing_body");const[body,setBody]=useState("Оюу Толгой ХХК-ийн орон нутгийн ажилчдын ҮЭ-ийн хороо");const[title,setTitle]=useState("");const[scheduled,setScheduled]=useState("");
+ const[decisionNumber,setDecisionNumber]=useState("");const[decisionTitle,setDecisionTitle]=useState("");const[summary,setSummary]=useState("");const[scope,setScope]=useState("committee");const[responsible,setResponsible]=useState("");const[due,setDue]=useState("");
+ const[person,setPerson]=useState("");const[role,setRole]=useState("elected_leader");const[attStatus,setAttStatus]=useState("present");
+ const[taskDecision,setTaskDecision]=useState("");const[taskNumber,setTaskNumber]=useState("");const[taskTitle,setTaskTitle]=useState("");const[assignee,setAssignee]=useState("");const[taskDue,setTaskDue]=useState("");
+ const request=useCallback(async(path:string,init:RequestInit={})=>{if(!API)throw new Error("VITE_API_BASE_URL тохируулаагүй байна.");if(!token.trim())throw new Error("Эрх бүхий access token оруулна уу.");const response=await fetch(API+path,{...init,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token.trim(),...(init.headers||{})}});if(!response.ok){let detail="API хүсэлт амжилтгүй ("+response.status+")";try{const data=await response.json();detail=data.detail||detail;}catch{}throw new Error(detail);}return response.status===204?null:response.json();},[token]);
+ const load=useCallback(async()=>{setLoading(true);setError("");try{const data=await request("/governance/meetings?limit=100");setRows(Array.isArray(data)?data:[]);}catch(e){setError(e instanceof Error?e.message:"Хурлын мэдээлэл татахад алдаа гарлаа.");}finally{setLoading(false);}},[request]);
+ const loadDetail=useCallback(async(id:string)=>{setSelected(id);setError("");try{const[d,a]=await Promise.all([request("/governance/meetings/"+id+"/decisions"),request("/governance/meetings/"+id+"/attendance")]);setDecisions(Array.isArray(d)?d:[]);setAttendance(Array.isArray(a)?a:[]);const all:Task[]=[];for(const item of(Array.isArray(d)?d:[])){const ts=await request("/governance/tasks?decision_id="+item.id+"&limit=100");if(Array.isArray(ts))all.push(...ts);}setTasks(all);if(d.length)setTaskDecision(d[0].id);}catch(e){setError(e instanceof Error?e.message:"Хурлын дэлгэрэнгүй татахад алдаа гарлаа.");}},[request]);
+ useEffect(()=>{if(token.trim())void load();},[token,load]);
+ async function run(action:()=>Promise<unknown>,success:string){setLoading(true);setError("");setNotice("");try{await action();setNotice(success);await load();if(selected)await loadDetail(selected);}catch(e){setError(e instanceof Error?e.message:"Үйлдэл амжилтгүй.");}finally{setLoading(false);}}
+ async function createMeeting(e:FormEvent){e.preventDefault();await run(()=>request("/governance/meetings",{method:"POST",body:JSON.stringify({meeting_number:number.trim(),meeting_type:kind,convening_body:body.trim(),title:title.trim(),scheduled_at:new Date(scheduled).toISOString()})}),"Хурлын бүртгэл серверт хадгалагдлаа.");setNumber("");setTitle("");setShow(false);}
+ async function createDecision(e:FormEvent){e.preventDefault();if(!selected)return;await run(()=>request("/governance/meetings/"+selected+"/decisions",{method:"POST",body:JSON.stringify({decision_number:decisionNumber.trim(),decision_type:"assignment",title:decisionTitle.trim(),resolution_summary:summary.trim(),effect_scope:scope,responsible_subject:responsible.trim()||null,due_at:due?new Date(due).toISOString():null})}),"Шийдвэр серверт бүртгэгдлээ.");setDecisionNumber("");setDecisionTitle("");setSummary("");}
+ async function addAttendance(e:FormEvent){e.preventDefault();if(!selected)return;await run(()=>request("/governance/meetings/"+selected+"/attendance",{method:"POST",body:JSON.stringify({participant_subject:person.trim(),participant_role:role,attendance_status:attStatus})}),"Ирц серверт бүртгэгдлээ.");setPerson("");}
+ async function createTask(e:FormEvent){e.preventDefault();if(!taskDecision)return;await run(()=>request("/governance/tasks/decisions/"+taskDecision,{method:"POST",body:JSON.stringify({task_number:taskNumber.trim(),title:taskTitle.trim(),assigned_to_subject:assignee.trim(),due_at:new Date(taskDue).toISOString()})}),"Үүрэг даалгавар серверт бүртгэгдлээ.");setTaskNumber("");setTaskTitle("");}
+ async function changeMeeting(id:string,status:"held"|"postponed"|"cancelled"){await run(()=>request("/governance/meetings/"+id+"/status",{method:"PATCH",body:JSON.stringify({status})}),"Хурлын төлөв шинэчлэгдлээ.");}
+ async function changeTask(t:Task,status:"in_progress"|"blocked"|"completed"){const pct=status==="completed"?100:Math.min(t.progress_percent,99);await run(()=>request("/governance/tasks/"+t.id+"/progress",{method:"PATCH",body:JSON.stringify({progress_percent:pct,status})}),"Даалгаврын явц шинэчлэгдлээ.");}
+ return <section className="documents-view">
+ <div className="documents-heading"><div><div className="eyebrow">OT UNION · GOVERNANCE</div><h1>Тэргүүлэгчдийн хурал, уулзалт</h1><p>Хурлын бүртгэл, 15 тэргүүлэгчийн ирц, шийдвэр, хариуцах эзэн, хугацаа болон хэрэгжилтийг нэг урсгалаар удирдана.</p></div><button className="primary-button" onClick={()=>setShow(v=>!v)} disabled={!API}>{show?"Хаах":<><Plus size={16}/> Шинэ хурал</>}</button></div>
+ <div className="demo-warning"><ShieldAlert size={18}/><span>Эрх бүхий хэрэглэгчийн access token шаардлагатай. Token энэ төхөөрөмжид хадгалагдахгүй. Оролцогчдыг бодит subject ID-аар бүртгэнэ; нэр, эрхийг таамгаар үүсгэхгүй.</span></div>
+ <div className="document-form"><h2>Аюулгүй API холболт</h2><div className="document-fields"><label className="wide">Удирдлагын access token<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)} placeholder="Access token"/></label></div><div className="document-form-actions"><button className="secondary-button" onClick={()=>void load()} disabled={loading||!token.trim()}><RefreshCw size={15}/> {loading?"Уншиж байна":"Серверээс татах"}</button></div>{!API&&<p className="module-footnote">API base URL тохируулаагүй тул сервертэй холбогдох боломжгүй.</p>}</div>
+ {error&&<div className="analytics-warning" role="alert">{error}</div>}{notice&&<div className="document-success" role="status"><CheckCircle2 size={16}/>{notice}</div>}
+ {show&&<form className="document-form" onSubmit={createMeeting}><h2>Шинэ хурлын бүртгэл</h2><div className="document-fields"><label>Хурлын дугаар<input required value={number} onChange={e=>setNumber(e.target.value)} placeholder="ТУЗ-2026/12"/></label><label>Хурлын төрөл<select value={kind} onChange={e=>setKind(e.target.value)}><option value="governing_body">Тэргүүлэгчдийн хурал</option><option value="circle">Тойргийн хурал</option><option value="working_group">Ажлын хэсэг</option></select></label><label className="wide">Зарлан хуралдуулагч<input required value={body} onChange={e=>setBody(e.target.value)}/></label><label className="wide">Хурлын нэр<input required value={title} onChange={e=>setTitle(e.target.value)}/></label><label className="wide">Огноо, цаг<input required type="datetime-local" value={scheduled} onChange={e=>setScheduled(e.target.value)}/></label></div><div className="document-form-actions"><button className="primary-button" type="submit" disabled={loading||!token.trim()}>Серверт хадгалах</button></div></form>}
+ <div className="document-stats"><div><span>Нийт хурал</span><strong>{rows.length}</strong></div><div><span>Төлөвлөсөн</span><strong>{rows.filter(x=>x.status==="planned").length}</strong></div><div><span>Хуралдсан</span><strong>{rows.filter(x=>x.status==="held").length}</strong></div><div><span>Хойшилсон</span><strong>{rows.filter(x=>x.status==="postponed").length}</strong></div></div>
+ <div className="review-list">{rows.map(m=><article className="review-item" key={m.id}><div className="review-item-head"><strong><CalendarDays size={16}/> {m.title}</strong><span>{statusLabel[m.status]||m.status}</span></div><p>{m.meeting_number} · {typeLabel[m.meeting_type]||m.meeting_type}</p><small>{m.convening_body} · {new Date(m.scheduled_at).toLocaleString("mn-MN")}</small><div className="form-actions"><button className="secondary-button" onClick={()=>void loadDetail(m.id)} disabled={loading}>Дэлгэрэнгүй / ирц / шийдвэр</button>{m.status==="planned"&&<><button className="secondary-button" disabled={loading} onClick={()=>void changeMeeting(m.id,"held")}>Хуралдсан</button><button className="secondary-button" disabled={loading} onClick={()=>void changeMeeting(m.id,"postponed")}>Хойшлуулах</button><button className="danger-button" disabled={loading} onClick={()=>void changeMeeting(m.id,"cancelled")}>Цуцлах</button></>}</div></article>)}</div>
+ {selected&&<div className="document-form"><h2><Users size={18}/> Хурлын ирц, шийдвэр, даалгавар</h2><p className="module-footnote">Ирцийн бүртгэлд системийн хэрэглэгчийн subject ID-г ашиглана. Давхар ирц серверийн unique constraint-аар хаагдана.</p>
+ <form onSubmit={addAttendance}><h3>Оролцогчийн ирц</h3><div className="document-fields"><label>Хэрэглэгчийн subject ID<input required value={person} onChange={e=>setPerson(e.target.value)} placeholder="Системийн хэрэглэгчийн ID"/></label><label>Оролцогчийн үүрэг<select value={role} onChange={e=>setRole(e.target.value)}><option value="elected_leader">Тэргүүлэгч</option><option value="secretary">Нарийн бичгийн дарга</option><option value="circle_representative">Тойргийн төлөөлөгч</option><option value="working_group_member">Ажлын хэсгийн гишүүн</option><option value="guest">Зочин</option></select></label><label>Ирцийн төлөв<select value={attStatus} onChange={e=>setAttStatus(e.target.value)}><option value="present">Ирсэн</option><option value="remote">Цахимаар</option><option value="absent">Ирээгүй</option><option value="excused">Чөлөөтэй</option></select></label></div><div className="document-form-actions"><button className="secondary-button" disabled={loading}>Ирц бүртгэх</button></div></form>
+ <div className="review-list">{attendance.map(a=><div className="review-item" key={a.id}><strong>{a.participant_subject}</strong><small>{a.participant_role} · {attendanceLabel[a.attendance_status]||a.attendance_status}</small></div>)}</div>
+ <form onSubmit={createDecision}><h3>Хурлын шийдвэр бүртгэх</h3><p className="module-footnote">Зөвхөн хуралдсан төлөвтэй хурлын шийдвэрийг сервер хүлээн авна.</p><div className="document-fields"><label>Шийдвэрийн дугаар<input required value={decisionNumber} onChange={e=>setDecisionNumber(e.target.value)} placeholder="Ш-2026/01"/></label><label>Шийдвэрийн нэр<input required value={decisionTitle} onChange={e=>setDecisionTitle(e.target.value)}/></label><label className="wide">Тогтоол / шийдвэрийн агуулга<textarea required value={summary} onChange={e=>setSummary(e.target.value)}/></label><label>Үйлчлэх хүрээ<select value={scope} onChange={e=>setScope(e.target.value)}><option value="committee">Хороо</option><option value="circle">Тойрог</option><option value="working_group">Ажлын хэсэг</option><option value="members">Гишүүд</option><option value="external_party">Гадаад тал</option></select></label><label>Хариуцах subject ID<input value={responsible} onChange={e=>setResponsible(e.target.value)}/></label><label>Дуусах хугацаа<input type="datetime-local" value={due} onChange={e=>setDue(e.target.value)}/></label></div><div className="document-form-actions"><button className="secondary-button" disabled={loading}>Шийдвэр хадгалах</button></div></form>
+ <div className="review-list">{decisions.map(d=><article className="review-item" key={d.id}><strong>{d.decision_number} · {d.title}</strong><p>{d.resolution_summary}</p><small>{statusLabel[d.status]||d.status} · {d.responsible_subject||"Хариуцах эзэн заагаагүй"}</small></article>)}</div>
+ <form onSubmit={createTask}><h3><ClipboardList size={18}/> Шийдвэрээс үүрэг даалгавар үүсгэх</h3><div className="document-fields"><label className="wide">Холбогдох шийдвэр<select required value={taskDecision} onChange={e=>setTaskDecision(e.target.value)}><option value="">Шийдвэр сонгох</option>{decisions.map(d=><option key={d.id} value={d.id}>{d.decision_number} · {d.title}</option>)}</select></label><label>Даалгаврын дугаар<input required value={taskNumber} onChange={e=>setTaskNumber(e.target.value)}/></label><label>Даалгаврын нэр<input required value={taskTitle} onChange={e=>setTaskTitle(e.target.value)}/></label><label>Хариуцах subject ID<input required value={assignee} onChange={e=>setAssignee(e.target.value)}/></label><label>Хугацаа<input required type="datetime-local" value={taskDue} onChange={e=>setTaskDue(e.target.value)}/></label></div><div className="document-form-actions"><button className="secondary-button" disabled={loading||!decisions.length}>Даалгавар үүсгэх</button></div></form>
+ <div className="review-list">{tasks.map(t=><article className="review-item" key={t.id}><div className="review-item-head"><strong>{t.task_number} · {t.title}</strong><span>{t.progress_percent}% · {statusLabel[t.status]||t.status}</span></div><small>Хариуцагч: {t.assigned_to_subject} · Дуусах: {new Date(t.due_at).toLocaleString("mn-MN")}</small><div className="form-actions">{t.status!=="completed"&&t.status!=="cancelled"&&<><button className="secondary-button" disabled={loading} onClick={()=>void changeTask(t,"in_progress")}>Хэрэгжүүлж байна</button><button className="secondary-button" disabled={loading} onClick={()=>void changeTask(t,"blocked")}>Саатсан</button><button className="secondary-button" disabled={loading} onClick={()=>void changeTask(t,"completed")}>100% дуусгах</button></>}</div></article>)}</div>
+ </div>}
+ </section>;
 }
