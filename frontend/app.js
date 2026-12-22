@@ -1,0 +1,58 @@
+const pageInfo = {
+  overview: ["Ерөнхий самбар", "Үйлдвэрчний эвлэлийн үйл ажиллагааг нэг цонхноос удирдах орчин."],
+  members: ["Гишүүдийн бүртгэл", "Гишүүний бүртгэл, гишүүнчлэлийн төлөв болон баталгаажуулалтын модуль."],
+  circles: ["Тойргийн удирдлага", "9 тойргийн бүтэц, удирдлага, гишүүдийн хуваарилалт. Шинээр тойрог нэмэх боломжтой."],
+  finance: ["Санхүү, татвар", "Гишүүний татвар, орлого, зарлага, төсөв болон баталгаажуулалтын модуль."],
+  documents: ["Албан бичиг, архив", "Албан бичиг, хурлын тэмдэглэл, шийдвэр, гэрээ болон цахим архив."],
+  agreements: ["Хамтын гэрээ", "Хамтын гэрээний заалт, хэрэгжилтийн төлөв, нотлох баримтын хяналт."],
+  cases: ["Өргөдөл, гомдол", "Гишүүдийн хүсэлт, өргөдөл, гомдлын нууцлалтай бүртгэл, шийдвэрлэлтийн явц."],
+  safety: ["ХАБЭА мэдээлэл", "Аюултай нөхцөл, осол, зөрчлийн мэдээлэл болон арга хэмжээний хяналт."],
+  reports: ["Тайлан, шинжилгээ", "Үйл ажиллагаа, гишүүнчлэл, санхүүгийн нэгтгэсэн тайлан, үзүүлэлт."]
+};
+
+const navButtons = [...document.querySelectorAll("[data-view]")];
+const content = document.querySelector(".content");
+const initialContent = content.innerHTML;
+
+function openView(key) {
+  const info = pageInfo[key] || pageInfo.overview;
+  navButtons.forEach(button => button.classList.toggle("active", button.dataset.view === key));
+  document.getElementById("crumbTitle").textContent = info[0];
+  document.getElementById("pageTitle").textContent = info[0];
+  document.getElementById("pageDescription").textContent = info[1];
+
+  if (key === "overview") {
+    content.innerHTML = initialContent;
+    bindNavigation();
+    return;
+  }
+
+  const old = content.querySelector(".module-placeholder");
+  if (old) old.remove();
+  const section = document.createElement("section");
+  section.className = "module-placeholder";
+  const heading = document.createElement("h2");
+  heading.textContent = info[0];
+  const description = document.createElement("p");
+  description.textContent = info[1];
+  const state = document.createElement("span");
+  state.className = "module-state";
+  state.textContent = "Дараагийн хөгжүүлэлтийн шатанд API-тай холбогдоно";
+  section.append(heading, description, state);
+  content.append(section);
+  document.getElementById("sidebar").classList.remove("open");
+}
+
+function bindNavigation() {
+  document.querySelectorAll("[data-view]").forEach(button => {
+    button.addEventListener("click", () => openView(button.dataset.view));
+  });
+}
+bindNavigation();
+
+document.getElementById("menuToggle").addEventListener("click", () => {
+  document.getElementById("sidebar").classList.toggle("open");
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") document.getElementById("sidebar").classList.remove("open");
+});
