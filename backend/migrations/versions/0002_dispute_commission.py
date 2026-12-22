@@ -1,13 +1,13 @@
 """Add tenant-scoped dispute commission cases and hearings.
 
 Revision ID: 0002_dispute_commission
-Revises: 0001_initial_schema
+Revises: 0002_audit_events
 """
 from alembic import op
 import sqlalchemy as sa
 
 revision = "0002_dispute_commission"
-down_revision = "0001_initial_schema"
+down_revision = "0002_audit_events"
 branch_labels = None
 depends_on = None
 
