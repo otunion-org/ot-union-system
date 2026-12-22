@@ -8,7 +8,11 @@ import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jwt import PyJWKClient, PyJWTError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from app.database import get_db
+from app.models import Tenant, UserAccount
 from app.settings import settings
 
 bearer = HTTPBearer(auto_error=False)
@@ -29,10 +33,24 @@ def _jwks_client() -> PyJWKClient:
     return PyJWKClient(settings.oidc_jwks_url, cache_keys=True, timeout=5)
 
 
+def _ensure_active_account(db: Session, issuer: str, subject: str, tenant_id: uuid.UUID) -> None:
+    tenant = db.scalar(select(Tenant).where(Tenant.id == tenant_id))
+    if tenant is None or not tenant.is_active:
+        raise HTTPException(status_code=403, detail="Organization access is not active")
+    account = db.scalar(select(UserAccount).where(
+        UserAccount.tenant_id == tenant_id,
+        UserAccount.issuer == issuer,
+        UserAccount.subject == subject,
+    ))
+    if account is None or not account.is_active:
+        raise HTTPException(status_code=403, detail="User account is not active or not provisioned")
+
+
 def get_current_principal(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    db: Session = Depends(get_db),
 ) -> Principal:
-    """Validate an OIDC access token and fail closed when identity is not configured."""
+    """Validate OIDC token and require an active, provisioned tenant account."""
     if not settings.oidc_issuer or not settings.oidc_audience or not settings.oidc_jwks_url:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -62,7 +80,7 @@ def get_current_principal(
             raise ValueError("Invalid subject")
         if not isinstance(tenant_claim, str):
             raise ValueError("Missing tenant_id")
-        tenant_id = str(uuid.UUID(tenant_claim))
+        tenant_id = uuid.UUID(tenant_claim)
         if not isinstance(raw_scopes, str):
             raise ValueError("Invalid scope claim")
         scope_items = raw_scopes.split()
@@ -70,9 +88,11 @@ def get_current_principal(
             raise ValueError("Invalid scope value")
         if len(scope_items) != len(set(scope_items)):
             raise ValueError("Duplicate scope value")
-        return Principal(subject=subject, tenant_id=tenant_id, scopes=frozenset(scope_items))
     except (PyJWTError, ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=401, detail="Invalid access token") from exc
+
+    _ensure_active_account(db, settings.oidc_issuer, subject, tenant_id)
+    return Principal(subject=subject, tenant_id=str(tenant_id), scopes=frozenset(scope_items))
 
 
 def require_scope(required_scope: str):
