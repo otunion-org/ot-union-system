@@ -4,6 +4,7 @@ from app.routers.ai import router as ai_router
 from app.routers.audit import router as audit_router
 from app.routers.auth import router as auth_router
 from app.routers.circles import router as circles_router
+from app.routers.circle_assignments import router as circle_assignments_router
 from app.routers.documents import router as documents_router
 from app.routers.disputes import router as disputes_router
 from app.routers.governance_meetings import router as governance_meetings_router
@@ -23,6 +24,7 @@ app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(members_router, prefix=settings.api_prefix)
 app.include_router(role_assignments_router, prefix=settings.api_prefix)
 app.include_router(circles_router, prefix=settings.api_prefix)
+app.include_router(circle_assignments_router, prefix=settings.api_prefix)
 app.include_router(documents_router, prefix=settings.api_prefix)
 app.include_router(audit_router, prefix=settings.api_prefix)
 app.include_router(disputes_router, prefix=settings.api_prefix)
