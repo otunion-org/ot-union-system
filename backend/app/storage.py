@@ -72,6 +72,8 @@ class LocalPrivateStorage:
                         raise ValueError("File exceeds configured size limit")
                     digest.update(chunk)
                     target.write(chunk)
+                if size == 0:
+                    raise ValueError("Empty files are not allowed")
                 target.flush()
                 os.fsync(target.fileno())
             # Hard-link creation is atomic and fails rather than overwriting.
