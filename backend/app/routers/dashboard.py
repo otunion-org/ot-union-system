@@ -16,7 +16,7 @@ def dashboard_summary(
     principal: Principal = Depends(require_scope("dashboard:read")),
     db: Session = Depends(get_db),
 ) -> dict:
-    """Return tenant-scoped aggregate counts only; never expose member identities."""
+    """Return tenant-scoped aggregate counts from the local read model only; never expose member identities. Live sync is not configured yet."""
     tenant_id = uuid.UUID(principal.tenant_id)
 
     total_members = db.scalar(
