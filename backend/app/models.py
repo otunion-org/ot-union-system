@@ -605,3 +605,32 @@ class EngagementEvent(Base):
     review_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class SafetyIncident(Base):
+    """Tenant-scoped HSE record; evidence is stored separately behind secure storage ACLs."""
+
+    __tablename__ = "safety_incidents"
+    __table_args__ = (
+        CheckConstraint("category IN ('slip_trip_fall', 'vehicle', 'equipment', 'ergonomics', 'chemical', 'environment', 'near_miss', 'other')", name="ck_safety_incident_category"),
+        CheckConstraint("severity IN ('low', 'medium', 'high', 'critical')", name="ck_safety_incident_severity"),
+        CheckConstraint("confidentiality IN ('standard', 'restricted')", name="ck_safety_incident_confidentiality"),
+        CheckConstraint("status IN ('received', 'triage', 'action_pending', 'resolved', 'closed')", name="ck_safety_incident_status"),
+        Index("ix_safety_incident_tenant_time", "tenant_id", "occurred_at"),
+        Index("ix_safety_incident_tenant_status", "tenant_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    location: Mapped[str] = mapped_column(String(180), nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    severity: Mapped[str] = mapped_column(String(16), nullable=False)
+    description: Mapped[str] = mapped_column(String(2000), nullable=False)
+    secure_evidence_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    confidentiality: Mapped[str] = mapped_column(String(16), default="standard", nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="received", nullable=False)
+    reported_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    reviewed_by_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
