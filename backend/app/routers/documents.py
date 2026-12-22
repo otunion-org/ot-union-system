@@ -24,6 +24,33 @@ def _document_for_tenant(db: Session, document_uuid: uuid.UUID, tenant_id: uuid.
     return item
 
 
+@router.get("/deadlines/summary", response_model=DocumentDeadlineSummary)
+def document_deadline_summary(
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> DocumentDeadlineSummary:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    now = datetime.now(timezone.utc)
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    tomorrow = day_start + timedelta(days=1)
+    open_filter = Document.status != "closed"
+    statement = select(
+        func.count(Document.id).filter(open_filter),
+        func.count(Document.id).filter(open_filter, Document.due_at < now),
+        func.count(Document.id).filter(open_filter, Document.due_at >= now, Document.due_at < tomorrow),
+        func.count(Document.id).filter(open_filter, Document.due_at >= now, Document.due_at <= now + timedelta(days=7)),
+        func.count(Document.id).filter(open_filter, Document.due_at.is_(None)),
+    ).where(Document.tenant_id == tenant_id)
+    total_open, overdue, due_today, due_within_7_days, without_due_date = db.execute(statement).one()
+    return DocumentDeadlineSummary(
+        total_open=total_open,
+        overdue=overdue,
+        due_today=due_today,
+        due_within_7_days=due_within_7_days,
+        without_due_date=without_due_date,
+    )
+
+
 @router.get("", response_model=list[DocumentRead])
 def list_documents(
     q: str | None = Query(default=None, max_length=200),
