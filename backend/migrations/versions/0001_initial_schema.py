@@ -33,6 +33,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("tenant_id", "code", name="uq_circle_tenant_code"),
+        sa.UniqueConstraint("tenant_id", "id", name="uq_circle_tenant_id"),
     )
     op.create_index("ix_circles_tenant_id", "circles", ["tenant_id"])
     op.create_table(
@@ -43,7 +44,7 @@ def upgrade() -> None:
         sa.Column("membership_number", sa.String(length=50), nullable=False),
         sa.Column("status", sa.String(length=24), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(["circle_id"], ["circles.id"]),
+        sa.ForeignKeyConstraint(["tenant_id", "circle_id"], ["circles.tenant_id", "circles.id"], name="fk_member_circle_tenant"),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("tenant_id", "membership_number", name="uq_member_tenant_number"),
@@ -60,10 +61,11 @@ def upgrade() -> None:
         sa.Column("subject", sa.String(length=255), nullable=False),
         sa.Column("is_active", sa.Boolean(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.ForeignKeyConstraint(["member_id"], ["members.id"]),
+        sa.ForeignKeyConstraint(["tenant_id", "member_id"], ["members.tenant_id", "members.id"], name="fk_user_account_member_tenant"),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("tenant_id", "issuer", "subject", name="uq_user_external_identity"),
+        sa.UniqueConstraint("tenant_id", "id", name="uq_user_account_tenant_id"),
     )
     op.create_index("ix_user_accounts_tenant_id", "user_accounts", ["tenant_id"])
     op.create_index("ix_user_accounts_member_id", "user_accounts", ["member_id"])
@@ -75,7 +77,7 @@ def upgrade() -> None:
         sa.Column("role", sa.String(length=60), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
-        sa.ForeignKeyConstraint(["user_id"], ["user_accounts.id"]),
+        sa.ForeignKeyConstraint(["tenant_id", "user_id"], ["user_accounts.tenant_id", "user_accounts.id"], name="fk_role_assignment_user_tenant"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("tenant_id", "user_id", "role", name="uq_user_tenant_role"),
     )
