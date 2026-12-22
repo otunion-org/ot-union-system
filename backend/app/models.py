@@ -27,7 +27,7 @@ class Circle(Base):
     """Configurable union circle; circle count is intentionally not hard-coded."""
 
     __tablename__ = "circles"
-    __table_args__ = (UniqueConstraint("tenant_id", "code", name="uq_circle_tenant_code"),)
+    __table_args__ = (UniqueConstraint("tenant_id", "code", name="uq_circle_tenant_code"), UniqueConstraint("tenant_id", "id", name="uq_circle_tenant_id"))
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
@@ -43,12 +43,13 @@ class Member(Base):
     __tablename__ = "members"
     __table_args__ = (
         UniqueConstraint("tenant_id", "membership_number", name="uq_member_tenant_number"),
+        ForeignKeyConstraint(["tenant_id", "circle_id"], ["circles.tenant_id", "circles.id"], name="fk_member_circle_tenant"),
         Index("ix_member_tenant_status", "tenant_id", "status"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
-    circle_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("circles.id"), nullable=True, index=True)
+    circle_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True, index=True)
     membership_number: Mapped[str] = mapped_column(String(50), nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
@@ -58,11 +59,15 @@ class UserAccount(Base):
     """Authentication identity reference; passwords and tokens are never stored here."""
 
     __tablename__ = "user_accounts"
-    __table_args__ = (UniqueConstraint("tenant_id", "issuer", "subject", name="uq_user_external_identity"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "issuer", "subject", name="uq_user_external_identity"),
+        UniqueConstraint("tenant_id", "id", name="uq_user_account_tenant_id"),
+        ForeignKeyConstraint(["tenant_id", "member_id"], ["members.tenant_id", "members.id"], name="fk_user_account_member_tenant"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
-    member_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("members.id"), nullable=True, index=True)
+    member_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True, index=True)
     issuer: Mapped[str] = mapped_column(String(255), nullable=False)
     subject: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
@@ -73,11 +78,14 @@ class RoleAssignment(Base):
     """Role grant placeholder; authorization enforcement must precede protected APIs."""
 
     __tablename__ = "role_assignments"
-    __table_args__ = (UniqueConstraint("tenant_id", "user_id", "role", name="uq_user_tenant_role"),)
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "user_id", "role", name="uq_user_tenant_role"),
+        ForeignKeyConstraint(["tenant_id", "user_id"], ["user_accounts.tenant_id", "user_accounts.id"], name="fk_role_assignment_user_tenant"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
-    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("user_accounts.id"), nullable=False, index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     role: Mapped[str] = mapped_column(String(60), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
