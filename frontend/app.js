@@ -50,7 +50,8 @@ function openView(key) {
   if (key === "legal") {
     renderLegalWorkspace(section);
   }
-\n  if (key === "integration") {
+
+  if (key === "integration") {
     const details = document.createElement("div");
     details.className = "integration-details";
     const statusCard = document.createElement("div");
