@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -135,3 +135,38 @@ def update_task_progress(
     db.commit()
     db.refresh(item)
     return item
+
+
+@router.get("/summary", response_model=dict[str, int | float])
+def task_summary(
+    principal: Principal = Depends(require_scope("governance:read")),
+    db: Session = Depends(get_db),
+) -> dict[str, int | float]:
+    """Tenant-scoped operational summary; overdue is a workflow flag, not a legal finding."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    now = datetime.now(timezone.utc)
+    row = db.execute(
+        select(
+            func.count(GovernanceTask.id),
+            func.coalesce(func.sum(case((GovernanceTask.status == "open", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((GovernanceTask.status == "in_progress", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((GovernanceTask.status == "blocked", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((GovernanceTask.status == "completed", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((GovernanceTask.status == "cancelled", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((
+                (GovernanceTask.due_at < now)
+                & GovernanceTask.status.notin_([ "completed", "cancelled" ]), 1
+            ), else_=0)), 0),
+            func.coalesce(func.avg(GovernanceTask.progress_percent), 0.0),
+        ).where(GovernanceTask.tenant_id == tenant_id)
+    ).one()
+    return {
+        "total": int(row[0]),
+        "open": int(row[1]),
+        "in_progress": int(row[2]),
+        "blocked": int(row[3]),
+        "completed": int(row[4]),
+        "cancelled": int(row[5]),
+        "overdue": int(row[6]),
+        "average_progress_percent": round(float(row[7]), 1),
+    }
