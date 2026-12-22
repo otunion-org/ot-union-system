@@ -300,6 +300,22 @@ class DocumentRead(BaseModel):
     updated_at: datetime
 
 
+class DocumentVersionRead(BaseModel):
+    """Read-only metadata for an immutable stored document version."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_id: uuid.UUID
+    version_number: int
+    original_filename: str
+    content_type: str
+    byte_size: int
+    sha256: str
+    uploaded_by_subject: str
+    created_at: datetime
+
+
 class GovernanceTaskCreate(BaseModel):
     task_number: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-z0-9._/-]+$")
     title: str = Field(min_length=1, max_length=240)

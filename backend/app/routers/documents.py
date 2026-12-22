@@ -7,8 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, Document, DocumentPermission
-from app.schemas import AuditEventRead, DocumentCreate, DocumentDeadlineSummary, DocumentOwnerUpdate, DocumentRead, DocumentStatusUpdate, DocumentPermissionCreate, DocumentPermissionRead
+from app.models import AuditEvent, Document, DocumentPermission, DocumentVersion
+from app.schemas import AuditEventRead, DocumentCreate, DocumentDeadlineSummary, DocumentOwnerUpdate, DocumentRead, DocumentStatusUpdate, DocumentPermissionCreate, DocumentPermissionRead, DocumentVersionRead
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -300,3 +300,50 @@ def revoke_document_permission(
         ))
         db.commit()
     return None
+
+
+@router.get("/{document_uuid}/versions", response_model=list[DocumentVersionRead])
+def list_document_versions(
+    document_uuid: uuid.UUID,
+    limit: int = Query(default=100, ge=1, le=200),
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> list[DocumentVersion]:
+    """List immutable version metadata without exposing private storage keys or file bytes."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_uuid, tenant_id)
+    statement = (
+        select(DocumentVersion)
+        .where(
+            DocumentVersion.tenant_id == tenant_id,
+            DocumentVersion.document_id == document_uuid,
+        )
+        .order_by(DocumentVersion.version_number.desc())
+        .limit(limit)
+    )
+    return list(db.scalars(statement).all())
+
+
+@router.get(
+    "/{document_uuid}/versions/{version_uuid}",
+    response_model=DocumentVersionRead,
+)
+def get_document_version(
+    document_uuid: uuid.UUID,
+    version_uuid: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> DocumentVersion:
+    """Return version metadata only; file content remains inaccessible through this route."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_uuid, tenant_id)
+    version = db.scalar(
+        select(DocumentVersion).where(
+            DocumentVersion.id == version_uuid,
+            DocumentVersion.tenant_id == tenant_id,
+            DocumentVersion.document_id == document_uuid,
+        )
+    )
+    if version is None:
+        raise HTTPException(status_code=404, detail="Document version not found")
+    return version
