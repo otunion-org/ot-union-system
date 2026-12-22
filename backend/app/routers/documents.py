@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AuditEvent, Document
-from app.schemas import AuditEventRead, DocumentCreate, DocumentRead, DocumentStatusUpdate
+from app.schemas import AuditEventRead, DocumentCreate, DocumentOwnerUpdate, DocumentRead, DocumentStatusUpdate
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -143,3 +143,28 @@ def document_history(
         .limit(limit)
     )
     return list(db.scalars(statement).all())
+
+
+
+@router.patch("/{document_uuid}/owner", response_model=DocumentRead)
+def update_document_owner(
+    document_uuid: uuid.UUID,
+    payload: DocumentOwnerUpdate,
+    principal: Principal = Depends(require_scope("documents:write")),
+    db: Session = Depends(get_db),
+) -> Document:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    item = _document_for_tenant(db, document_uuid, tenant_id)
+    if item.owner_subject == payload.owner_subject:
+        return item
+    item.owner_subject = payload.owner_subject.strip() if payload.owner_subject else None
+    db.add(AuditEvent(
+        tenant_id=tenant_id,
+        actor_subject=principal.subject,
+        action="document.owner_changed",
+        target_type="document",
+        target_id=str(item.id),
+    ))
+    db.commit()
+    db.refresh(item)
+    return item
