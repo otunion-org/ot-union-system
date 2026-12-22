@@ -31,6 +31,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
         sa.UniqueConstraint("tenant_id", "meeting_number", name="uq_governance_meeting_number"),
+        sa.UniqueConstraint("tenant_id", "id", name="uq_governance_meeting_tenant_id"),
     )
     op.create_index("ix_governance_meetings_tenant_id", "governance_meetings", ["tenant_id"])
     op.create_index("ix_governance_meeting_tenant_time", "governance_meetings", ["tenant_id", "scheduled_at"])
@@ -54,7 +55,11 @@ def upgrade() -> None:
         sa.Column("created_by_subject", sa.String(length=255), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
-        sa.ForeignKeyConstraint(["meeting_id"], ["governance_meetings.id"]),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "meeting_id"],
+            ["governance_meetings.tenant_id", "governance_meetings.id"],
+            name="fk_governance_decision_meeting_tenant",
+        ),
         sa.UniqueConstraint("tenant_id", "decision_number", name="uq_governance_decision_number"),
         sa.UniqueConstraint("tenant_id", "id", name="uq_governance_decision_tenant_id"),
     )
@@ -73,7 +78,11 @@ def upgrade() -> None:
         sa.Column("recorded_by_subject", sa.String(length=255), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
-        sa.ForeignKeyConstraint(["meeting_id"], ["governance_meetings.id"]),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "meeting_id"],
+            ["governance_meetings.tenant_id", "governance_meetings.id"],
+            name="fk_governance_attendance_meeting_tenant",
+        ),
         sa.UniqueConstraint("tenant_id", "meeting_id", "participant_subject", name="uq_governance_attendance_person"),
     )
     op.create_index("ix_governance_attendance_tenant_id", "governance_attendance", ["tenant_id"])
