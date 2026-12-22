@@ -74,6 +74,8 @@ def create_document(
     db: Session = Depends(get_db),
 ) -> Document:
     tenant_id = uuid.UUID(principal.tenant_id)
+    if payload.reply_to_document_id is not None:
+        _document_for_tenant(db, payload.reply_to_document_id, tenant_id)
     item = Document(
         tenant_id=tenant_id,
         document_id=payload.document_id,
