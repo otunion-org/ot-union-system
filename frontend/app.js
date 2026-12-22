@@ -130,11 +130,29 @@ function bindNavigation() {
 }
 bindNavigation();
 
-document.getElementById("menuToggle").addEventListener("click", () => {
-  document.getElementById("sidebar").classList.toggle("open");
+const sidebar = document.getElementById("sidebar");
+const menuToggle = document.getElementById("menuToggle");
+const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+
+function setMobileMenu(open) {
+  sidebar.classList.toggle("open", open);
+  sidebarBackdrop.classList.toggle("visible", open);
+  menuToggle.setAttribute("aria-expanded", String(open));
+  menuToggle.setAttribute("aria-label", open ? "Цэс хаах" : "Цэс нээх");
+  document.body.classList.toggle("menu-open", open);
+}
+
+menuToggle.setAttribute("aria-controls", "sidebar");
+menuToggle.setAttribute("aria-expanded", "false");
+menuToggle.addEventListener("click", () => {
+  setMobileMenu(!sidebar.classList.contains("open"));
 });
+sidebarBackdrop.addEventListener("click", () => setMobileMenu(false));
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape") document.getElementById("sidebar").classList.remove("open");
+  if (event.key === "Escape") setMobileMenu(false);
+});
+document.querySelectorAll("#sidebar [data-view]").forEach(button => {
+  button.addEventListener("click", () => setMobileMenu(false));
 });
 
 const legalForms = [
