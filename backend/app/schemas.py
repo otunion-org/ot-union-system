@@ -262,6 +262,14 @@ class DocumentCreate(BaseModel):
     notes: str | None = Field(default=None, max_length=2000)
 
 
+class DocumentDeadlineSummary(BaseModel):
+    total_open: int
+    overdue: int
+    due_today: int
+    due_within_7_days: int
+    without_due_date: int
+
+
 class DocumentOwnerUpdate(BaseModel):
     owner_subject: str | None = Field(default=None, min_length=1, max_length=255)
 
