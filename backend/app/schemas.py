@@ -261,6 +261,10 @@ class DocumentCreate(BaseModel):
     notes: str | None = Field(default=None, max_length=2000)
 
 
+class DocumentOwnerUpdate(BaseModel):
+    owner_subject: str | None = Field(default=None, min_length=1, max_length=255)
+
+
 class DocumentStatusUpdate(BaseModel):
     status: Literal["registered", "in_progress", "waiting_reply", "closed"]
 
