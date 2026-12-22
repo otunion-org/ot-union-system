@@ -533,3 +533,48 @@ class CircleUserAssignment(Base):
     revoked_by_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
     revocation_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+class EngagementEvent(Base):
+    """Append-only activity evidence linked to the Hub-synced membership cache."""
+
+    __tablename__ = "engagement_events"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "member_id"],
+            ["members.tenant_id", "members.id"],
+            name="fk_engagement_event_member_tenant",
+        ),
+        UniqueConstraint(
+            "tenant_id", "source", "source_event_ref",
+            name="uq_engagement_source_event",
+        ),
+        CheckConstraint(
+            "status IN ('pending', 'approved', 'rejected')",
+            name="ck_engagement_event_status",
+        ),
+        CheckConstraint("points_awarded >= 0", name="ck_engagement_event_points_nonnegative"),
+        CheckConstraint(
+            "(status = 'pending' AND reviewed_at IS NULL AND reviewed_by_subject IS NULL) OR "
+            "(status IN ('approved', 'rejected') AND reviewed_at IS NOT NULL AND reviewed_by_subject IS NOT NULL)",
+            name="ck_engagement_event_review_complete",
+        ),
+        Index("ix_engagement_member_period", "tenant_id", "member_id", "occurred_at"),
+        Index("ix_engagement_review_queue", "tenant_id", "status", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    member_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    source: Mapped[str] = mapped_column(String(40), nullable=False)
+    source_event_ref: Mapped[str] = mapped_column(String(160), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), default="pending", nullable=False)
+    points_awarded: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    rule_version: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    evidence_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    reviewed_by_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
