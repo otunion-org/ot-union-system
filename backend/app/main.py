@@ -8,9 +8,9 @@ from app.routers.integrations import router as integrations_router
 from app.settings import settings
 
 app = FastAPI(
-    title=settings.app_name,
+    title="OT UNION — Нэгдсэн цахим системийн API",
     version="0.4.0",
-    description="OT UNION platform API foundation.",
+    description="OT UNION нэгдсэн цахим системийн үйлчилгээний интерфэйс. Хэрэглэгчид харагдах үндсэн хэл нь монгол хэл байна.",
 )
 
 app.include_router(members_router, prefix=settings.api_prefix)
