@@ -2,6 +2,7 @@ from fastapi import FastAPI
 
 from app.routers.ai import router as ai_router
 from app.routers.audit import router as audit_router
+from app.routers.auth import router as auth_router
 from app.routers.circles import router as circles_router
 from app.routers.documents import router as documents_router
 from app.routers.disputes import router as disputes_router
@@ -12,10 +13,11 @@ from app.settings import settings
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.7.0",
+    version="0.8.0",
     description="OT UNION platform API foundation.",
 )
 
+app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(members_router, prefix=settings.api_prefix)
 app.include_router(circles_router, prefix=settings.api_prefix)
 app.include_router(documents_router, prefix=settings.api_prefix)
@@ -34,4 +36,4 @@ def health_check() -> dict[str, str]:
 
 @app.get(f"{settings.api_prefix}/status", tags=["system"])
 def api_status() -> dict[str, str]:
-    return {"service": "ot-union-api", "version": "0.7.0"}
+    return {"service": "ot-union-api", "version": "0.8.0"}
