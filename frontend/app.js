@@ -45,6 +45,51 @@ function openView(key) {
   state.className = "module-state";
   state.textContent = "Дараагийн хөгжүүлэлтийн шатанд API-тай холбогдоно";
   section.append(heading, description, state);
+  if (key === "integration") {
+    const details = document.createElement("div");
+    details.className = "integration-details";
+    const statusCard = document.createElement("div");
+    statusCard.className = "notice";
+    const statusText = document.createElement("div");
+    const statusTitle = document.createElement("strong");
+    statusTitle.textContent = "Холболтын бэлтгэл хийгдсэн · Бодит синхрончлол идэвхгүй";
+    const statusDescription = document.createElement("p");
+    statusDescription.textContent = "Alpha Fox-оос API-ийн албан ёсны баримт болон зөвхөн унших эрхтэй серверийн токен ирсний дараа бодит холболтыг туршина.";
+    statusText.append(statusTitle, statusDescription);
+    statusCard.append(statusText);
+    details.append(statusCard);
+
+    const endpointCard = document.createElement("div");
+    endpointCard.className = "panel";
+    const endpointHeading = document.createElement("h2");
+    endpointHeading.textContent = "Дотоод бэлэн байдлын API";
+    const endpoint = document.createElement("code");
+    endpoint.textContent = "GET /api/v1/integrations/ot-union-hub/status";
+    const endpointNote = document.createElement("p");
+    endpointNote.textContent = "integrations:read эрх шаарддаг. Зөвхөн холболтын тохиргооны төлөв буцаана; API токен болон гадаад URL харуулахгүй.";
+    endpointCard.append(endpointHeading, endpoint, endpointNote);
+    details.append(endpointCard);
+
+    const rulesCard = document.createElement("div");
+    rulesCard.className = "panel";
+    const rulesHeading = document.createElement("h2");
+    rulesHeading.textContent = "Мэдээллийн урсгалын зарчим";
+    const rules = document.createElement("ul");
+    [
+      "OT Union Hub нь гишүүнчлэлийн үндсэн бүртгэлийн эх сурвалж.",
+      "OT UNION удирдлагын систем гишүүний мэдээллийг зөвхөн эрхийн дагуу уншина.",
+      "Гишүүн шинээр бүртгэх, мэдээлэл засах, төлөв болон тойрог өөрчлөх үйлдэл энд байхгүй.",
+      "Нууц токен зөвхөн backend орчинд хадгалагдана."
+    ].forEach(item => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      rules.append(li);
+    });
+    rulesCard.append(rulesHeading, rules);
+    details.append(rulesCard);
+    section.append(details);
+  }
+
   content.append(section);
   document.getElementById("sidebar").classList.remove("open");
 }
