@@ -1,3 +1,4 @@
+import secrets
 import uuid
 from datetime import datetime, timezone
 
@@ -66,6 +67,19 @@ def _accessible_circle_ids(db: Session, principal: Principal) -> set[uuid.UUID]:
             CircleUserAssignment.valid_until > now,
         ),
     )).all())
+
+
+def _generate_membership_number(db: Session, tenant_id: uuid.UUID) -> str:
+    """Generate a cryptographically random, tenant-unique OT membership number."""
+    for _ in range(20):
+        candidate = f"OT-{secrets.randbelow(9_000_000_000) + 1_000_000_000}"
+        exists = db.scalar(select(Member.id).where(
+            Member.tenant_id == tenant_id,
+            Member.membership_number == candidate,
+        ))
+        if exists is None:
+            return candidate
+    raise HTTPException(status_code=503, detail="Could not allocate a unique membership number; retry registration")
 
 
 def _member_for_tenant(
@@ -155,7 +169,7 @@ def create_member(
     member = Member(
         tenant_id=tenant_id,
         circle_id=payload.circle_id,
-        membership_number=payload.membership_number,
+        membership_number=_generate_membership_number(db, tenant_id),
         status="pending",
     )
     db.add(member)
