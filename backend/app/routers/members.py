@@ -144,19 +144,11 @@ def update_member_status(
     principal: Principal = Depends(require_scope("members:write")),
     db: Session = Depends(get_db),
 ) -> Member:
-    tenant_id = uuid.UUID(principal.tenant_id)
-    allowed = None if "members:write:all" in principal.scopes else _accessible_circle_ids(db, principal)
-    member = _member_for_tenant(db, member_id, tenant_id, allowed)
-    if member.status == payload.status:
-        return member
-    member.status = payload.status
-    db.add(AuditEvent(
-        tenant_id=tenant_id, actor_subject=principal.subject,
-        action="member.status_changed", target_type="member", target_id=str(member.id),
-    ))
-    db.commit()
-    db.refresh(member)
-    return member
+    # OT Union Hub is the source of truth for membership status.
+    raise HTTPException(
+        status_code=409,
+        detail="Membership status is managed by OT Union Hub; use an authorized Hub workflow.",
+    )
 
 
 @router.patch("/{member_id}/circle", response_model=MemberRead)
