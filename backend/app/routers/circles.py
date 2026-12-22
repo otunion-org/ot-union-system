@@ -1,13 +1,14 @@
 import uuid
 
+from sqlalchemy import case, func, select
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, Circle
-from app.schemas import CircleCreate, CircleRead, CircleUpdate
+from app.models import AuditEvent, Circle, Member
+from app.schemas import CircleCreate, CircleRead, CircleSummaryRead, CircleUpdate
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/circles", tags=["circles"])
@@ -33,6 +34,46 @@ def list_circles(
         select(Circle).where(Circle.tenant_id == tenant_id)
         .order_by(Circle.code.asc()).limit(100)
     ).all())
+
+
+@router.get("/summary", response_model=list[CircleSummaryRead])
+def circle_summary(
+    principal: Principal = Depends(require_scope("circles:read")),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    """Tenant-scoped aggregate only; member records remain read-only."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    rows = db.execute(
+        select(
+            Circle.id,
+            Circle.code,
+            Circle.name,
+            Circle.is_active,
+            func.count(Member.id).label("members_total"),
+            func.coalesce(func.sum(case((Member.status == "active", 1), else_=0)), 0).label("members_active"),
+            func.coalesce(func.sum(case((Member.status == "pending", 1), else_=0)), 0).label("members_pending"),
+        )
+        .outerjoin(
+            Member,
+            (Member.circle_id == Circle.id) & (Member.tenant_id == tenant_id),
+        )
+        .where(Circle.tenant_id == tenant_id)
+        .group_by(Circle.id, Circle.code, Circle.name, Circle.is_active)
+        .order_by(Circle.code.asc())
+        .limit(100)
+    ).all()
+    return [
+        {
+            "circle_id": row.id,
+            "code": row.code,
+            "name": row.name,
+            "is_active": row.is_active,
+            "members_total": int(row.members_total or 0),
+            "members_active": int(row.members_active or 0),
+            "members_pending": int(row.members_pending or 0),
+        }
+        for row in rows
+    ]
 
 
 @router.post("", response_model=CircleRead, status_code=status.HTTP_201_CREATED)
