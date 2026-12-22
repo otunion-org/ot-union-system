@@ -39,6 +39,9 @@ def get_current_principal(
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(status_code=401, detail="Bearer token required")
 
+    if len(credentials.credentials) > 16_384:
+        raise HTTPException(status_code=401, detail="Invalid access token")
+
     try:
         signing_key = _jwks_client().get_signing_key_from_jwt(credentials.credentials)
         claims: dict[str, Any] = jwt.decode(
