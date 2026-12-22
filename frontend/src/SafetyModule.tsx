@@ -5,7 +5,7 @@ type Incident = {
  id:string; occurred_at:string; location:string; category:string; description:string;
  severity:string; status:string; confidentiality:string;
 };
-const API=(import.meta.env.VITE_API_BASE_URL||"").replace(/\\/$/,"");
+const API=(import.meta.env.VITE_API_BASE_URL||"").replace(/\/$/,"");
 const categoryLabel:Record<string,string>={slip_trip_fall:"Хальтиргаа, мөстөлт",vehicle:"Тээврийн хэрэгсэл",equipment:"Тоног төхөөрөмж",ergonomics:"Эргономик",chemical:"Химийн бодис",environment:"Орчны нөхцөл",near_miss:"Осолд дөхсөн тохиолдол",other:"Бусад"};
 const severityLabel:Record<string,string>={low:"Бага",medium:"Дунд",high:"Өндөр",critical:"Ноцтой"};
 const statusLabel:Record<string,string>={received:"Шинээр бүртгэсэн",triage:"Шалгаж байна",action_pending:"Арга хэмжээ хүлээгдэж байна",resolved:"Шийдвэрлэсэн",closed:"Хаасан"};
