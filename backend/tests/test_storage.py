@@ -40,3 +40,21 @@ def test_storage_does_not_overwrite_existing_object(tmp_path):
     first = storage.put(io.BytesIO(b"first"), max_bytes=20)
     with storage.open(first.key) as stream:
         assert stream.read() == b"first"
+
+
+def test_verify_confirms_stored_bytes_against_metadata(tmp_path):
+    storage = LocalPrivateStorage(tmp_path / "private")
+    payload = b"signed-document-candidate"
+    stored = storage.put(io.BytesIO(payload), max_bytes=1024)
+
+    assert storage.verify(stored.key, stored.sha256, stored.byte_size) is True
+    assert storage.verify(stored.key, hashlib.sha256(b"other").hexdigest(), stored.byte_size) is False
+    assert storage.verify(stored.key, stored.sha256, stored.byte_size + 1) is False
+
+
+def test_verify_rejects_malformed_expected_metadata(tmp_path):
+    storage = LocalPrivateStorage(tmp_path / "private")
+    stored = storage.put(io.BytesIO(b"payload"), max_bytes=1024)
+
+    with pytest.raises(ValueError, match="metadata"):
+        storage.verify(stored.key, "not-a-hash", stored.byte_size)
