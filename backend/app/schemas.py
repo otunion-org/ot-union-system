@@ -1,21 +1,7 @@
 import uuid
 from datetime import datetime
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-
-
-class MemberCreate(BaseModel):
-    membership_number: str = Field(min_length=1, max_length=50, pattern=r"^[A-Za-z0-9._-]+$")
-    circle_id: uuid.UUID | None = None
-
-
-class MemberStatusUpdate(BaseModel):
-    status: Literal["pending", "active", "suspended", "resigned"]
-
-
-class MemberCircleUpdate(BaseModel):
-    circle_id: uuid.UUID | None
 
 
 class MemberRead(BaseModel):
