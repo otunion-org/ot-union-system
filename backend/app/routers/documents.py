@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AuditEvent, Document
-from app.schemas import DocumentCreate, DocumentRead, DocumentStatusUpdate
+from app.schemas import AuditEventRead, DocumentCreate, DocumentRead, DocumentStatusUpdate
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -120,3 +120,26 @@ def update_document_status(
     db.commit()
     db.refresh(item)
     return item
+
+
+
+@router.get("/{document_uuid}/history", response_model=list[AuditEventRead])
+def document_history(
+    document_uuid: uuid.UUID,
+    limit: int = Query(default=100, ge=1, le=200),
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> list[AuditEvent]:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_uuid, tenant_id)
+    statement = (
+        select(AuditEvent)
+        .where(
+            AuditEvent.tenant_id == tenant_id,
+            AuditEvent.target_type == "document",
+            AuditEvent.target_id == str(document_uuid),
+        )
+        .order_by(AuditEvent.occurred_at.desc())
+        .limit(limit)
+    )
+    return list(db.scalars(statement).all())
