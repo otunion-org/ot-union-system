@@ -3,6 +3,7 @@ import DocumentsModule from "./DocumentsModule";
 import EngagementModule from "./EngagementModule";
 import AnalyticsModule from "./AnalyticsModule";
 import MembershipExitModule from "./MembershipExitModule";
+import WorkspaceModule from "./WorkspaceModule";
 import {
   Activity, BookOpen, CalendarDays, ChevronRight, CircleHelp,
   FileText, Handshake, Home, Landmark, Menu, ShieldCheck,
@@ -98,8 +99,11 @@ function App() {
             <AnalyticsModule />
           ) : active === "documents" ? (
             <DocumentsModule />
+          ) : active === "membership" ? (
+            <MembershipExitModule />
           ) : (
-            <section className="module-view"><div className="module-view-icon"><current.icon size={28} /></div><div className="eyebrow">OT UNION MODULE</div><h1>{current.label}</h1><p>Энэ модулийн дэлгэц, өгөгдлийн бүтэц болон эрхийн тохиргоог дараагийн хөгжүүлэлтийн үе шатанд холбоно.</p><div className="notice"><div className="notice-icon"><ShieldCheck size={20} /></div><div><strong>Хамгаалалтын тохиргоо хийгдэж байна</strong><p>Нэвтрэх үйлчилгээ бүрэн тохирохоос өмнө бодит гишүүний болон санхүүгийн мэдээлэл харуулахгүй.</p></div></div><button className="back-link" onClick={() => navigate("home")}>← Нүүр хуудас руу буцах</button></section>
+            <WorkspaceModule section={active} title={current.label} />
+
           )}
           <footer><span>© 2026 OT UNION</span><span>TOGETHER STRONGER · Монгол / English</span></footer>
         </main>
