@@ -86,3 +86,26 @@ class LocalPrivateStorage:
 
     def exists(self, key: str) -> bool:
         return self._path_for(key).is_file()
+
+    def verify(self, key: str, expected_sha256: str, expected_size: int) -> bool:
+        """Verify stored bytes against immutable metadata before serving a file."""
+        if (
+            not isinstance(expected_sha256, str)
+            or len(expected_sha256) != 64
+            or any(char not in "0123456789abcdef" for char in expected_sha256)
+            or not isinstance(expected_size, int)
+            or isinstance(expected_size, bool)
+            or expected_size <= 0
+        ):
+            raise ValueError("Invalid expected file metadata")
+
+        digest = hashlib.sha256()
+        actual_size = 0
+        with self.open(key) as source:
+            while True:
+                chunk = source.read(64 * 1024)
+                if not chunk:
+                    break
+                actual_size += len(chunk)
+                digest.update(chunk)
+        return actual_size == expected_size and digest.hexdigest() == expected_sha256
