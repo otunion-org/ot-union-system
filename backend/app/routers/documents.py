@@ -7,8 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, Document
-from app.schemas import AuditEventRead, DocumentCreate, DocumentDeadlineSummary, DocumentOwnerUpdate, DocumentRead, DocumentStatusUpdate
+from app.models import AuditEvent, Document, DocumentPermission
+from app.schemas import AuditEventRead, DocumentCreate, DocumentDeadlineSummary, DocumentOwnerUpdate, DocumentRead, DocumentStatusUpdate, DocumentPermissionCreate, DocumentPermissionRead
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -200,3 +200,103 @@ def update_document_owner(
     db.commit()
     db.refresh(item)
     return item
+
+
+@router.get("/{document_uuid}/permissions", response_model=list[DocumentPermissionRead])
+def list_document_permissions(
+    document_uuid: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:acl_manage")),
+    db: Session = Depends(get_db),
+) -> list[DocumentPermission]:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_uuid, tenant_id)
+    statement = (
+        select(DocumentPermission)
+        .where(
+            DocumentPermission.tenant_id == tenant_id,
+            DocumentPermission.document_id == document_uuid,
+            DocumentPermission.revoked_at.is_(None),
+        )
+        .order_by(DocumentPermission.created_at.desc())
+    )
+    return list(db.scalars(statement).all())
+
+
+@router.post(
+    "/{document_uuid}/permissions",
+    response_model=DocumentPermissionRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def grant_document_permission(
+    document_uuid: uuid.UUID,
+    payload: DocumentPermissionCreate,
+    principal: Principal = Depends(require_scope("documents:acl_manage")),
+    db: Session = Depends(get_db),
+) -> DocumentPermission:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_uuid, tenant_id)
+    subject = payload.subject.strip()
+    if not subject:
+        raise HTTPException(status_code=422, detail="subject must not be blank")
+    now = datetime.now(timezone.utc)
+    active_grant = db.scalar(
+        select(DocumentPermission).where(
+            DocumentPermission.tenant_id == tenant_id,
+            DocumentPermission.document_id == document_uuid,
+            DocumentPermission.subject == subject,
+            DocumentPermission.permission == payload.permission,
+            DocumentPermission.revoked_at.is_(None),
+            or_(DocumentPermission.expires_at.is_(None), DocumentPermission.expires_at > now),
+        )
+    )
+    if active_grant is not None:
+        raise HTTPException(status_code=409, detail="An active permission already exists")
+    grant = DocumentPermission(
+        tenant_id=tenant_id,
+        document_id=document_uuid,
+        subject=subject,
+        permission=payload.permission,
+        granted_by_subject=principal.subject,
+        expires_at=payload.expires_at,
+    )
+    db.add(grant)
+    db.flush()
+    db.add(AuditEvent(
+        tenant_id=tenant_id,
+        actor_subject=principal.subject,
+        action="document.permission_granted",
+        target_type="document_permission",
+        target_id=str(grant.id),
+    ))
+    db.commit()
+    db.refresh(grant)
+    return grant
+
+
+@router.delete("/{document_uuid}/permissions/{permission_uuid}", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_document_permission(
+    document_uuid: uuid.UUID,
+    permission_uuid: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:acl_manage")),
+    db: Session = Depends(get_db),
+) -> None:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_uuid, tenant_id)
+    grant = db.scalar(select(DocumentPermission).where(
+        DocumentPermission.id == permission_uuid,
+        DocumentPermission.tenant_id == tenant_id,
+        DocumentPermission.document_id == document_uuid,
+    ))
+    if grant is None:
+        raise HTTPException(status_code=404, detail="Document permission not found")
+    if grant.revoked_at is None:
+        grant.revoked_at = datetime.now(timezone.utc)
+        db.add(AuditEvent(
+            tenant_id=tenant_id,
+            actor_subject=principal.subject,
+            action="document.permission_revoked",
+            target_type="document_permission",
+            target_id=str(grant.id),
+        ))
+        db.commit()
+    return None

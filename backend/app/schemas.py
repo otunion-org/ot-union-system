@@ -348,3 +348,33 @@ class GovernanceTaskRead(BaseModel):
     created_by_subject: str
     created_at: datetime
     updated_at: datetime
+
+
+class DocumentPermissionCreate(BaseModel):
+    subject: str = Field(min_length=1, max_length=255)
+    permission: Literal["read", "write", "approve", "download"]
+    expires_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_expiry(self):
+        if self.expires_at is not None:
+            from datetime import timezone
+            expiry = self.expires_at
+            if expiry.tzinfo is None:
+                expiry = expiry.replace(tzinfo=timezone.utc)
+            if expiry <= datetime.now(timezone.utc):
+                raise ValueError("expires_at must be in the future")
+        return self
+
+
+class DocumentPermissionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_id: uuid.UUID
+    subject: str
+    permission: str
+    granted_by_subject: str
+    expires_at: datetime | None
+    revoked_at: datetime | None
+    created_at: datetime
