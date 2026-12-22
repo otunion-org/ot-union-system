@@ -52,3 +52,31 @@ def test_task_evidence_reference_rejects_unsafe_characters():
             status="in_progress",
             evidence_ref="../private/file",
         )
+
+
+def test_governance_relationships_enforce_same_tenant_in_database_metadata():
+    from app.models import GovernanceAttendance, GovernanceDecision, GovernanceMeeting, GovernanceTask
+
+    meeting = next(
+        constraint
+        for constraint in GovernanceDecision.__table__.foreign_key_constraints
+        if constraint.name == "fk_governance_decision_meeting_tenant"
+    )
+    attendance = next(
+        constraint
+        for constraint in GovernanceAttendance.__table__.foreign_key_constraints
+        if constraint.name == "fk_governance_attendance_meeting_tenant"
+    )
+    task = next(
+        constraint
+        for constraint in GovernanceTask.__table__.foreign_key_constraints
+        if constraint.name == "fk_governance_task_decision_tenant"
+    )
+
+    assert [column.name for column in meeting.columns] == ["tenant_id", "meeting_id"]
+    assert [element.column.name for element in meeting.elements] == ["tenant_id", "id"]
+    assert [column.name for column in attendance.columns] == ["tenant_id", "meeting_id"]
+    assert [element.column.name for element in attendance.elements] == ["tenant_id", "id"]
+    assert [column.name for column in task.columns] == ["tenant_id", "decision_id"]
+    assert [element.column.name for element in task.elements] == ["tenant_id", "id"]
+    assert GovernanceMeeting.__table__.c.tenant_id is not None
