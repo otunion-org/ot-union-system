@@ -6,7 +6,7 @@ import {
   Wallet, X
 } from "lucide-react";
 
-type Section = "home" | "documents" | "meetings" | "cooperation" | "reports" | "plans" | "agreement" | "finance" | "law" | "ai";
+type Section = "home" | "documents" | "meetings" | "cooperation" | "reports" | "plans" | "agreement" | "finance" | "law" | "ai" | "engagement";
 
 const navItems: { id: Section; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Нүүр хуудас", icon: Home },
@@ -19,6 +19,7 @@ const navItems: { id: Section; label: string; icon: typeof Home }[] = [
   { id: "finance", label: "Санхүү", icon: Wallet },
   { id: "law", label: "Хууль, эрх зүй", icon: Landmark },
   { id: "ai", label: "AI туслахууд", icon: Activity },
+  { id: "engagement", label: "Гишүүний идэвх", icon: Activity },
 ];
 
 const cards = [
@@ -31,6 +32,7 @@ const cards = [
   { label: "Санхүү, тайлан", description: "Орлого, зарлага, төсөв, аудитын мөр", icon: Wallet, section: "finance" as Section },
   { label: "Хууль, эрх зүй", description: "Монгол болон олон улсын хөдөлмөрийн эрх зүй", icon: Landmark, section: "law" as Section },
   { label: "AI мэргэжилтнүүд", description: "Хууль, систем, удирдлага, нийцлийн туслах", icon: Activity, section: "ai" as Section },
+  { label: "Гишүүний идэвх, оролцоо", description: "Өөрийн оролцоо, баталгаажсан үйл ажиллагааны түүх", icon: Activity, section: "engagement" as Section },
 ];
 
 function App() {
@@ -83,6 +85,19 @@ function App() {
               <section className="module-grid">{cards.map(({ label, description, icon: Icon, section }) => <button className="module-card" key={section} onClick={() => navigate(section)}><span className="module-icon"><Icon size={21} /></span><span className="module-copy"><strong>{label}</strong><small>{description}</small></span><ChevronRight size={18} className="module-arrow" /></button>)}</section>
               <section className="bottom-grid"><div className="info-panel"><div className="panel-icon"><BookOpen size={19} /></div><div><strong>Эрх зүйд нийцсэн удирдлага</strong><p>Хууль, дүрэм, хамтын гэрээний хэрэгжилтийг баримтжуулж, хянана.</p></div></div><div className="info-panel"><div className="panel-icon"><ShieldCheck size={19} /></div><div><strong>Аюулгүй байдал нэн тэргүүнд</strong><p>Эрхийн хязгаарлалт, аудитын мөр, нууцлалын хамгаалалт.</p></div></div></section>
             </>
+           ) : active === "engagement" ? (
+            <section className="module-view">
+              <div className="module-view-icon"><Activity size={28} /></div>
+              <div className="eyebrow">MEMBER ENGAGEMENT</div>
+              <h1>Гишүүний идэвх, оролцоо</h1>
+              <p>Гишүүн өөрийн санал асуулга, сургалт, хурал, мэдээлэлтэй танилцсан болон бусад баталгаажсан оролцооны түүхээ нэг дороос харна.</p>
+              <div className="notice"><div className="notice-icon"><ShieldCheck size={20} /></div><div><strong>Гишүүний хувийн мэдээлэл хамгаалагдсан</strong><p>Энэ дэлгэц одоогоор туршилтын танилцуулга. Нэвтрэлт болон OT Union Hub-ийн баталгаажсан холболт бэлэн болсны дараа зөвхөн тухайн гишүүний өөрийн мэдээллийг харуулна.</p></div></div>
+              <div className="bottom-grid">
+                <div className="info-panel"><div className="panel-icon"><Activity size={19} /></div><div><strong>Идэвхийн бүртгэл</strong><p>Үйл ажиллагаа бүр эх сурвалж, огноо, давхар бүртгэлээс хамгаалах дугаартай хадгалагдана.</p></div></div>
+                <div className="info-panel"><div className="panel-icon"><ShieldCheck size={19} /></div><div><strong>Шударга үнэлгээ</strong><p>Онооны журам батлагдахаас өмнө оноо олгохгүй. Гишүүн бүр өөрийн бүртгэлийг шалгах боломжтой байна.</p></div></div>
+              </div>
+              <button className="back-link" onClick={() => navigate("home")}>← Нүүр хуудас руу буцах</button>
+            </section>
           ) : active === "documents" ? (
             <DocumentsModule />
           ) : (
