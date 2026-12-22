@@ -145,6 +145,7 @@ class GovernanceMeeting(Base):
     __tablename__ = "governance_meetings"
     __table_args__ = (
         UniqueConstraint("tenant_id", "meeting_number", name="uq_governance_meeting_number"),
+        UniqueConstraint("tenant_id", "id", name="uq_governance_meeting_tenant_id"),
         Index("ix_governance_meeting_tenant_time", "tenant_id", "scheduled_at"),
         Index("ix_governance_meeting_tenant_type", "tenant_id", "meeting_type"),
     )
@@ -171,12 +172,17 @@ class GovernanceDecision(Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "decision_number", name="uq_governance_decision_number"),
         UniqueConstraint("tenant_id", "id", name="uq_governance_decision_tenant_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "meeting_id"],
+            ["governance_meetings.tenant_id", "governance_meetings.id"],
+            name="fk_governance_decision_meeting_tenant",
+        ),
         Index("ix_governance_decision_tenant_meeting", "tenant_id", "meeting_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
-    meeting_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("governance_meetings.id"), nullable=False, index=True)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     decision_number: Mapped[str] = mapped_column(String(60), nullable=False)
     decision_type: Mapped[str] = mapped_column(String(32), nullable=False)
     title: Mapped[str] = mapped_column(String(240), nullable=False)
@@ -196,12 +202,17 @@ class GovernanceAttendance(Base):
     __tablename__ = "governance_attendance"
     __table_args__ = (
         UniqueConstraint("tenant_id", "meeting_id", "participant_subject", name="uq_governance_attendance_person"),
+        ForeignKeyConstraint(
+            ["tenant_id", "meeting_id"],
+            ["governance_meetings.tenant_id", "governance_meetings.id"],
+            name="fk_governance_attendance_meeting_tenant",
+        ),
         Index("ix_governance_attendance_meeting", "tenant_id", "meeting_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
-    meeting_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("governance_meetings.id"), nullable=False, index=True)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     participant_subject: Mapped[str] = mapped_column(String(255), nullable=False)
     participant_role: Mapped[str] = mapped_column(String(80), nullable=False)
     attendance_status: Mapped[str] = mapped_column(String(24), default="present", nullable=False)
