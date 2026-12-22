@@ -51,3 +51,23 @@ def test_scope_dependency_accepts_required_permission():
     )
 
     assert dependency(principal=principal) == principal
+
+
+def test_oversized_bearer_token_is_rejected_before_jwks_lookup(monkeypatch):
+    monkeypatch.setattr(security.settings, "oidc_issuer", "https://identity.example")
+    monkeypatch.setattr(security.settings, "oidc_audience", "ot-union-api")
+    monkeypatch.setattr(security.settings, "oidc_jwks_url", "https://identity.example/.well-known/jwks.json")
+
+    def fail_if_called():
+        raise AssertionError("JWKS lookup must not run for oversized tokens")
+
+    monkeypatch.setattr(security, "_jwks_client", fail_if_called)
+    credentials = HTTPAuthorizationCredentials(
+        scheme="Bearer",
+        credentials="x" * 16_385,
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        get_current_principal(credentials=credentials)
+
+    assert exc.value.status_code == 401
