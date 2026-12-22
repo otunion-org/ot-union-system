@@ -107,6 +107,10 @@ function App() {
             <DocumentsModule />
           ) : active === "membership" ? (
             <MembershipExitModule />
+          ) : active === "safety" ? (
+            <SafetyModule />
+          ) : active === "signature" ? (
+            <SignatureModule />
           ) : (
             <WorkspaceModule section={active} title={current.label} />
 
