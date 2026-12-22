@@ -439,6 +439,7 @@ class SignatureParticipant(Base):
         ),
         UniqueConstraint("tenant_id", "request_id", "subject", name="uq_signature_participant_subject"),
         CheckConstraint("status IN ('pending', 'declined', 'signed')", name="ck_signature_participant_status"),
+        CheckConstraint("sequence_number >= 1", name="ck_signature_participant_sequence_positive"),
         Index("ix_signature_participant_subject", "tenant_id", "subject", "status"),
     )
 
@@ -463,6 +464,7 @@ class SignatureEvidence(Base):
             name="fk_signature_evidence_request_tenant",
         ),
         UniqueConstraint("tenant_id", "provider", "provider_evidence_id", name="uq_signature_provider_evidence"),
+        CheckConstraint("length(document_sha256) = 64", name="ck_signature_evidence_hash_length"),
         Index("ix_signature_evidence_request", "tenant_id", "request_id"),
     )
 
