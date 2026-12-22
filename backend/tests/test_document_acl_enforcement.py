@@ -100,22 +100,19 @@ def test_revoked_creator_read_grant_removes_document_from_visibility(document_ac
     from app.security import Principal
 
     db, tenant, document = document_acl_context
-    grant = DocumentPermission(
+    db.add(DocumentPermission(
         tenant_id=tenant.id,
         document_id=document.id,
         subject="owner",
         permission="read",
         granted_by_subject="owner",
         revoked_at=datetime.now(timezone.utc),
-    )
-    db.add(grant)
+    ))
     db.flush()
 
     principal = Principal(subject="owner", tenant_id=str(tenant.id), scopes=frozenset({"documents:read"}))
-    visible = db.scalar(
-        select(Document.id).where(
-            Document.tenant_id == tenant.id,
-            _visible_document_filter(principal),
-        )
-    )
+    visible = db.scalar(select(Document.id).where(
+        Document.tenant_id == tenant.id,
+        _visible_document_filter(principal),
+    ))
     assert visible is None
