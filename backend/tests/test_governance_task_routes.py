@@ -10,3 +10,4 @@ def test_governance_task_routes_are_registered():
     assert ("/governance/tasks/summary", ("GET",)) in routes
     assert ("/governance/tasks/decisions/{decision_id}", ("POST",)) in routes
     assert ("/governance/tasks/{task_id}/progress", ("PATCH",)) in routes
+    assert ("/governance/tasks/{task_id}/review", ("PATCH",)) in routes
