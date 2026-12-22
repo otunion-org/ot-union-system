@@ -18,7 +18,6 @@ const navItems: { id: Section; label: string; icon: typeof Home }[] = [
   { id: "finance", label: "Санхүү", icon: Wallet },
   { id: "law", label: "Хууль, эрх зүй", icon: Landmark },
   { id: "ai", label: "AI туслахууд", icon: Activity },
-  { id: "events", label: "Хурал, үйл ажиллагаа", icon: CalendarDays },
 ];
 
 const cards = [
