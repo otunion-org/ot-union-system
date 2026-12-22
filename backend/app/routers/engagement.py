@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AuditEvent, EngagementEvent, Member, UserAccount
-from app.schemas import EngagementEventCreate, EngagementEventRead, EngagementEventReview, EngagementSummary
+from app.schemas import EngagementEventCreate, EngagementEventRead, EngagementEventReview, EngagementPeriodReport, EngagementSummary
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/engagement", tags=["member engagement"])
@@ -149,3 +149,35 @@ def review_engagement_event(
     db.commit()
     db.refresh(event)
     return event
+
+
+@router.get("/reports/period", response_model=EngagementPeriodReport)
+def engagement_period_report(
+    period_start: datetime,
+    period_end: datetime,
+    principal: Principal = Depends(require_scope("engagement:reports:read")),
+    db: Session = Depends(get_db),
+) -> EngagementPeriodReport:
+    if period_start.tzinfo is None or period_end.tzinfo is None or period_end <= period_start:
+        raise HTTPException(status_code=422, detail="A valid timezone-aware period is required")
+    query = select(EngagementEvent).where(
+        EngagementEvent.tenant_id == uuid.UUID(principal.tenant_id),
+        EngagementEvent.occurred_at >= period_start,
+        EngagementEvent.occurred_at < period_end,
+    )
+    rows = list(db.scalars(query).all())
+    counts: dict[str, int] = {}
+    for row in rows:
+        if row.status == "approved":
+            counts[row.event_type] = counts.get(row.event_type, 0) + 1
+    return EngagementPeriodReport(
+        period_start=period_start,
+        period_end=period_end,
+        approved_events=sum(1 for row in rows if row.status == "approved"),
+        pending_events=sum(1 for row in rows if row.status == "pending"),
+        rejected_events=sum(1 for row in rows if row.status == "rejected"),
+        total_points=sum(row.points_awarded for row in rows if row.status == "approved"),
+        scoring_active=False,
+        event_counts=counts,
+        message="Тайлан нь баталгаажсан үйл ажиллагааг нэгтгэнэ. Онооны журам батлагдаагүй тул оноо олголт идэвхгүй.",
+    )
