@@ -1,4 +1,5 @@
 import uuid
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
@@ -27,6 +28,11 @@ def _document_for_tenant(db: Session, document_uuid: uuid.UUID, tenant_id: uuid.
 def list_documents(
     q: str | None = Query(default=None, max_length=200),
     document_status: str | None = Query(default=None, alias="status", pattern=r"^(registered|in_progress|waiting_reply|closed)$"),
+    direction: str | None = Query(default=None, pattern=r"^(incoming|outgoing|internal)$"),
+    owner_subject: str | None = Query(default=None, max_length=255),
+    due_from: datetime | None = None,
+    due_to: datetime | None = None,
+    overdue_only: bool = False,
     limit: int = Query(default=100, ge=1, le=200),
     principal: Principal = Depends(require_scope("documents:read")),
     db: Session = Depends(get_db),
@@ -35,6 +41,21 @@ def list_documents(
     statement = select(Document).where(Document.tenant_id == tenant_id)
     if document_status:
         statement = statement.where(Document.status == document_status)
+    if direction:
+        statement = statement.where(Document.direction == direction)
+    if owner_subject:
+        statement = statement.where(Document.owner_subject == owner_subject)
+    if due_from and due_to and due_from > due_to:
+        raise HTTPException(status_code=422, detail="due_from must not be after due_to")
+    if due_from:
+        statement = statement.where(Document.due_at >= due_from)
+    if due_to:
+        statement = statement.where(Document.due_at <= due_to)
+    if overdue_only:
+        statement = statement.where(
+            Document.due_at < datetime.now().astimezone(),
+            Document.status != "closed",
+        )
     if q and q.strip():
         term = f"%{q.strip()}%"
         statement = statement.where(or_(
