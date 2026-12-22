@@ -51,7 +51,7 @@ const cards = [
 
 function App() {
   const sectionFromHash = (): Section => {
-    const value = window.location.hash.replace(/^#\\/?/, "");
+    const value = window.location.hash.replace(/^#\/?/, "");
     return navItems.some((item) => item.id === value) ? value as Section : "home";
   };
   const [active, setActive] = useState<Section>(sectionFromHash);
