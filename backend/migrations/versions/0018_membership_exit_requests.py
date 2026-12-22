@@ -33,9 +33,18 @@ def upgrade() -> None:
     op.create_index("ix_exit_request_tenant_status", "membership_exit_requests", ["tenant_id", "status", "created_at"])
     op.create_index("ix_membership_exit_requests_tenant_id", "membership_exit_requests", ["tenant_id"])
     op.create_index("ix_membership_exit_requests_member_id", "membership_exit_requests", ["member_id"])
+    op.create_index(
+        "uq_exit_request_one_pending_per_member",
+        "membership_exit_requests",
+        ["tenant_id", "member_id"],
+        unique=True,
+        sqlite_where=sa.text("status = 'pending'"),
+        postgresql_where=sa.text("status = 'pending'"),
+    )
 
 
 def downgrade() -> None:
+    op.drop_index("uq_exit_request_one_pending_per_member", table_name="membership_exit_requests")
     op.drop_index("ix_membership_exit_requests_member_id", table_name="membership_exit_requests")
     op.drop_index("ix_membership_exit_requests_tenant_id", table_name="membership_exit_requests")
     op.drop_index("ix_exit_request_tenant_status", table_name="membership_exit_requests")
