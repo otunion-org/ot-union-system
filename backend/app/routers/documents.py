@@ -24,6 +24,38 @@ def _document_for_tenant(db: Session, document_uuid: uuid.UUID, tenant_id: uuid.
     return item
 
 
+def _require_document_permission(
+    db: Session,
+    document_uuid: uuid.UUID,
+    tenant_id: uuid.UUID,
+    subject: str,
+    permission: str,
+) -> None:
+    """Require a non-revoked, non-expired explicit document grant.
+
+    Callers must first establish tenant ownership with _document_for_tenant
+    and must still pass the endpoint's OAuth scope dependency.
+    """
+    if permission not in {"read", "write", "approve", "download"}:
+        raise ValueError("Unsupported document permission")
+    now = datetime.now(timezone.utc)
+    grant = db.scalar(
+        select(DocumentPermission.id).where(
+            DocumentPermission.tenant_id == tenant_id,
+            DocumentPermission.document_id == document_uuid,
+            DocumentPermission.subject == subject,
+            DocumentPermission.permission == permission,
+            DocumentPermission.revoked_at.is_(None),
+            or_(
+                DocumentPermission.expires_at.is_(None),
+                DocumentPermission.expires_at > now,
+            ),
+        ).limit(1)
+    )
+    if grant is None:
+        raise HTTPException(status_code=403, detail="Document permission required")
+
+
 @router.get("/deadlines/summary", response_model=DocumentDeadlineSummary)
 def document_deadline_summary(
     principal: Principal = Depends(require_scope("documents:read")),
