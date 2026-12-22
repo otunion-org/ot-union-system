@@ -57,6 +57,23 @@ def _require_document_permission(
 
 
 
+
+def _visible_document_filter(principal: Principal):
+    """Limit document reads to the creator or a subject with an active read grant."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    active_read_grant = select(DocumentPermission.id).where(
+        DocumentPermission.tenant_id == tenant_id,
+        DocumentPermission.document_id == Document.id,
+        DocumentPermission.subject == principal.subject,
+        DocumentPermission.permission == "read",
+        DocumentPermission.revoked_at.is_(None),
+        or_(
+            DocumentPermission.expires_at.is_(None),
+            DocumentPermission.expires_at > datetime.now(timezone.utc),
+        ),
+    ).exists()
+    return or_(Document.created_by == principal.subject, active_read_grant)
+
 def _grant_creator_permissions(db: Session, document: Document, subject: str) -> None:
     """Give the authenticated creator the four initial permissions on a new document."""
     for permission in ("read", "write", "approve", "download"):
@@ -85,7 +102,7 @@ def document_deadline_summary(
         func.count(Document.id).filter(open_filter, Document.due_at >= now, Document.due_at < tomorrow),
         func.count(Document.id).filter(open_filter, Document.due_at >= now, Document.due_at <= now + timedelta(days=7)),
         func.count(Document.id).filter(open_filter, Document.due_at.is_(None)),
-    ).where(Document.tenant_id == tenant_id)
+    ).where(Document.tenant_id == tenant_id, _visible_document_filter(principal))
     total_open, overdue, due_today, due_within_7_days, without_due_date = db.execute(statement).one()
     return DocumentDeadlineSummary(
         total_open=total_open,
@@ -110,7 +127,7 @@ def list_documents(
     db: Session = Depends(get_db),
 ) -> list[Document]:
     tenant_id = uuid.UUID(principal.tenant_id)
-    statement = select(Document).where(Document.tenant_id == tenant_id)
+    statement = select(Document).where(Document.tenant_id == tenant_id, _visible_document_filter(principal))
     if document_status:
         statement = statement.where(Document.status == document_status)
     if direction:
