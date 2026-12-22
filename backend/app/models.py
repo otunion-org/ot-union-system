@@ -392,3 +392,86 @@ class GovernanceTask(Base):
     created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class SignatureRequest(Base):
+    """A request to sign one immutable document version; never stores signing secrets."""
+
+    __tablename__ = "signature_requests"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "document_id"],
+            ["documents.tenant_id", "documents.id"],
+            name="fk_signature_request_document_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "document_version_id"],
+            ["document_versions.tenant_id", "document_versions.id"],
+            name="fk_signature_request_version_tenant",
+        ),
+        CheckConstraint("status IN ('pending', 'partially_signed', 'signed', 'declined', 'cancelled', 'expired')", name="ck_signature_request_status"),
+        CheckConstraint("length(document_sha256) = 64", name="ck_signature_request_hash_length"),
+        Index("ix_signature_request_tenant_status", "tenant_id", "status", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    document_version_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    document_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
+    created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class SignatureParticipant(Base):
+    """Named signer identity; signing authority is always rechecked at action time."""
+
+    __tablename__ = "signature_participants"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "request_id"],
+            ["signature_requests.tenant_id", "signature_requests.id"],
+            name="fk_signature_participant_request_tenant",
+        ),
+        UniqueConstraint("tenant_id", "request_id", "subject", name="uq_signature_participant_subject"),
+        CheckConstraint("status IN ('pending', 'declined', 'signed')", name="ck_signature_participant_status"),
+        Index("ix_signature_participant_subject", "tenant_id", "subject", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    request_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    sequence_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
+    declined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class SignatureEvidence(Base):
+    """Provider-verified evidence only; records cannot be created by client signing claims."""
+
+    __tablename__ = "signature_evidence"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "request_id"],
+            ["signature_requests.tenant_id", "signature_requests.id"],
+            name="fk_signature_evidence_request_tenant",
+        ),
+        UniqueConstraint("tenant_id", "provider", "provider_evidence_id", name="uq_signature_provider_evidence"),
+        Index("ix_signature_evidence_request", "tenant_id", "request_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    request_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    participant_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    provider: Mapped[str] = mapped_column(String(80), nullable=False)
+    provider_evidence_id: Mapped[str] = mapped_column(String(255), nullable=False)
+    document_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    certificate_subject: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    certificate_serial: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    signed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

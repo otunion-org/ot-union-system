@@ -10,6 +10,7 @@ from app.routers.governance_meetings import router as governance_meetings_router
 from app.routers.governance_tasks import router as governance_tasks_router
 from app.routers.members import router as members_router
 from app.routers.role_assignments import router as role_assignments_router
+from app.routers.signatures import router as signatures_router
 from app.settings import settings
 
 app = FastAPI(
@@ -28,6 +29,7 @@ app.include_router(disputes_router, prefix=settings.api_prefix)
 app.include_router(governance_meetings_router, prefix=settings.api_prefix)
 app.include_router(governance_tasks_router, prefix=settings.api_prefix)
 app.include_router(ai_router, prefix=settings.api_prefix)
+app.include_router(signatures_router, prefix=settings.api_prefix)
 
 
 @app.get("/health", tags=["system"])

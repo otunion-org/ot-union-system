@@ -438,3 +438,48 @@ class RoleAssignmentRead(BaseModel):
     revoked_by_subject: str | None
     revocation_reason: str | None
     created_at: datetime
+
+
+class SignatureRequestCreate(BaseModel):
+    document_version_id: uuid.UUID
+    participant_subjects: list[str] = Field(min_length=1, max_length=20)
+
+    @model_validator(mode="after")
+    def validate_participants(self):
+        cleaned = [subject.strip() for subject in self.participant_subjects]
+        if any(not subject or len(subject) > 255 for subject in cleaned):
+            raise ValueError("Participant subjects must be non-empty and at most 255 characters")
+        if len(cleaned) != len(set(cleaned)):
+            raise ValueError("Participant subjects must be unique")
+        self.participant_subjects = cleaned
+        return self
+
+
+class SignatureParticipantRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    subject: str
+    sequence_number: int
+    status: str
+    declined_at: datetime | None
+
+
+class SignatureRequestRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    document_id: uuid.UUID
+    document_version_id: uuid.UUID
+    document_sha256: str
+    status: str
+    created_by_subject: str
+    created_at: datetime
+    cancelled_at: datetime | None
+
+
+class SignatureVerificationRead(BaseModel):
+    request_id: uuid.UUID
+    status: str
+    document_sha256: str
+    provider_configured: bool
+    evidence_count: int
+    message: str
