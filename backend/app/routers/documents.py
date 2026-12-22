@@ -77,6 +77,7 @@ def create_document(
     item = Document(
         tenant_id=tenant_id,
         document_id=payload.document_id,
+        reply_to_document_id=payload.reply_to_document_id,
         direction=payload.direction,
         subject=payload.subject.strip(),
         organization=payload.organization.strip() if payload.organization else None,
