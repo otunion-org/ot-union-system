@@ -541,6 +541,13 @@ class MembershipExitRequest(Base):
         ForeignKeyConstraint(["tenant_id", "member_id"], ["members.tenant_id", "members.id"], name="fk_exit_request_member_tenant"),
         CheckConstraint("status IN ('pending', 'approved_pending_hub_sync', 'rejected', 'withdrawn', 'hub_synced')", name="ck_exit_request_status"),
         Index("ix_exit_request_tenant_status", "tenant_id", "status", "created_at"),
+        Index(
+            "uq_exit_request_one_pending_per_member",
+            "tenant_id", "member_id",
+            unique=True,
+            sqlite_where=__import__("sqlalchemy").text("status = 'pending'"),
+            postgresql_where=__import__("sqlalchemy").text("status = 'pending'"),
+        ),
     )
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
