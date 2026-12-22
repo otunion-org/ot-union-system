@@ -497,3 +497,48 @@ class SignatureVerificationRead(BaseModel):
 
 class SignatureRequestDetail(SignatureRequestRead):
     participants: list[SignatureParticipantRead]
+
+
+class CircleUserAssignmentCreate(BaseModel):
+    user_id: uuid.UUID
+    circle_id: uuid.UUID
+    authority_ref: str = Field(min_length=1, max_length=255, pattern=_SECURE_REF_PATTERN)
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_assignment_period(self):
+        if self.valid_from is not None and self.valid_from.tzinfo is None:
+            raise ValueError("valid_from must include a timezone")
+        if self.valid_until is not None and self.valid_until.tzinfo is None:
+            raise ValueError("valid_until must include a timezone")
+        if self.valid_from and self.valid_until and self.valid_until <= self.valid_from:
+            raise ValueError("valid_until must be after valid_from")
+        return self
+
+
+class CircleUserAssignmentRevoke(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+    @model_validator(mode="after")
+    def validate_reason(self):
+        self.reason = self.reason.strip()
+        if len(self.reason) < 3:
+            raise ValueError("reason must contain at least 3 non-whitespace characters")
+        return self
+
+
+class CircleUserAssignmentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    user_id: uuid.UUID
+    circle_id: uuid.UUID
+    assigned_by_subject: str
+    authority_ref: str
+    valid_from: datetime
+    valid_until: datetime | None
+    revoked_at: datetime | None
+    revoked_by_subject: str | None
+    revocation_reason: str | None
+    created_at: datetime
