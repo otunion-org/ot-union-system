@@ -7,8 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, EngagementEvent, Member, UserAccount
-from app.schemas import EngagementEventCreate, EngagementEventRead, EngagementEventReview, EngagementPeriodReport, EngagementSummary
+from app.models import AuditEvent, Circle, EngagementEvent, Member, UserAccount
+from app.schemas import EngagementEventCreate, EngagementEventRead, EngagementCircleBreakdown, EngagementEventReview, EngagementManagementReport, EngagementPeriodReport, EngagementSummary
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/engagement", tags=["member engagement"])
@@ -136,7 +136,7 @@ def review_engagement_event(
         raise HTTPException(status_code=404, detail="Engagement event not found")
     if event.status != "pending":
         raise HTTPException(status_code=409, detail="Engagement event has already been reviewed")
-    event.status = payload.decision
+    if event.created_by_subject == principal.subject:\n        raise HTTPException(status_code=403, detail="The submitter cannot review their own event")\n    event.status = payload.decision
     event.points_awarded = 0
     event.reviewed_by_subject = principal.subject
     event.reviewed_at = datetime.now(timezone.utc)
@@ -180,4 +180,49 @@ def engagement_period_report(
         scoring_active=False,
         event_counts=counts,
         message="Тайлан нь баталгаажсан үйл ажиллагааг нэгтгэнэ. Онооны журам батлагдаагүй тул оноо олголт идэвхгүй.",
+    )
+
+
+@router.get("/reports/management", response_model=EngagementManagementReport)
+def engagement_management_report(
+    period_start: datetime,
+    period_end: datetime,
+    principal: Principal = Depends(require_scope("engagement:reports:read")),
+    db: Session = Depends(get_db),
+) -> EngagementManagementReport:
+    if period_start.tzinfo is None or period_end.tzinfo is None or period_end <= period_start:
+        raise HTTPException(status_code=422, detail="A valid timezone-aware period is required")
+    tenant_id = uuid.UUID(principal.tenant_id)
+    rows = list(db.execute(
+        select(EngagementEvent, Member.circle_id, Circle.name)
+        .join(Member, (Member.id == EngagementEvent.member_id) & (Member.tenant_id == EngagementEvent.tenant_id))
+        .outerjoin(Circle, (Circle.id == Member.circle_id) & (Circle.tenant_id == Member.tenant_id))
+        .where(EngagementEvent.tenant_id == tenant_id,
+               EngagementEvent.occurred_at >= period_start,
+               EngagementEvent.occurred_at < period_end)
+    ).all())
+    totals = {"approved": 0, "pending": 0, "rejected": 0}
+    event_counts: dict[str, int] = {}
+    grouped: dict[tuple[uuid.UUID | None, str], dict[str, int]] = {}
+    points = 0
+    for event, circle_id, circle_name in rows:
+        totals[event.status] += 1
+        key = (circle_id, circle_name or "Тойрогт хуваарилагдаагүй")
+        grouped.setdefault(key, {"approved": 0, "pending": 0, "rejected": 0})
+        grouped[key][event.status] += 1
+        if event.status == "approved":
+            event_counts[event.event_type] = event_counts.get(event.event_type, 0) + 1
+            points += event.points_awarded
+    breakdown = [
+        EngagementCircleBreakdown(circle_id=cid, circle_name=name,
+            approved_events=values["approved"], pending_events=values["pending"],
+            rejected_events=values["rejected"])
+        for (cid, name), values in sorted(grouped.items(), key=lambda item: item[0][1])
+    ]
+    return EngagementManagementReport(
+        period_start=period_start, period_end=period_end,
+        approved_events=totals["approved"], pending_events=totals["pending"],
+        rejected_events=totals["rejected"], total_points=points,
+        scoring_active=False, event_counts=event_counts, circle_breakdown=breakdown,
+        message="Удирдлагын тайлан. Тойргийн ангилал нь гишүүний Hub-с синк хийгдсэн тойргийн мэдээлэлд тулгуурлана. Оноо олгох журам идэвхгүй.",
     )
