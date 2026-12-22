@@ -152,12 +152,16 @@ def pending_engagement_events(
     principal: Principal = Depends(require_scope("engagement:events:review")),
     db: Session = Depends(get_db),
 ) -> list[EngagementEvent]:
-    return list(db.scalars(
-        select(EngagementEvent).where(
-            EngagementEvent.tenant_id == uuid.UUID(principal.tenant_id),
-            EngagementEvent.status == "pending",
-        ).order_by(EngagementEvent.created_at.asc()).limit(limit)
-    ).all())
+    tenant_id = uuid.UUID(principal.tenant_id)
+    allowed = _allowed_report_circles(db, principal)
+    query = select(EngagementEvent).join(
+        Member, (Member.id == EngagementEvent.member_id) & (Member.tenant_id == EngagementEvent.tenant_id)
+    ).where(EngagementEvent.tenant_id == tenant_id, EngagementEvent.status == "pending")
+    if allowed is not None:
+        if not allowed:
+            return []
+        query = query.where(Member.circle_id.in_(allowed))
+    return list(db.scalars(query.order_by(EngagementEvent.created_at.asc()).limit(limit)).all())
 
 
 @router.post("/events/{event_id}/review", response_model=EngagementEventRead)
@@ -175,6 +179,13 @@ def review_engagement_event(
         raise HTTPException(status_code=404, detail="Engagement event not found")
     if event.status != "pending":
         raise HTTPException(status_code=409, detail="Engagement event has already been reviewed")
+    allowed = _allowed_report_circles(db, principal)
+    if allowed is not None:
+        member_circle = db.scalar(select(Member.circle_id).where(
+            Member.id == event.member_id, Member.tenant_id == event.tenant_id
+        ))
+        if member_circle not in allowed:
+            raise HTTPException(status_code=404, detail="Engagement event not found")
     if event.created_by_subject == principal.subject:
         raise HTTPException(status_code=403, detail="The submitter cannot review their own event")
     event.status = payload.decision
