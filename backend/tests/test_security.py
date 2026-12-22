@@ -88,6 +88,9 @@ def test_invalid_scope_name_is_rejected():
 
 def test_auth_router_is_registered_and_protected():
     from app.main import app
-    route = next(route for route in app.routes if getattr(route, "path", None) == "/api/v1/auth/me")
-    assert "GET" in route.methods
-    assert route.dependant.dependencies
+
+    # Inspect the generated API schema rather than FastAPI's internal route
+    # wrappers, which may differ across supported FastAPI versions.
+    operation = app.openapi()["paths"]["/api/v1/auth/me"]["get"]
+    assert operation["operationId"] == "current_identity_api_v1_auth_me_get"
+    assert operation["security"] == [{"HTTPBearer": []}]
