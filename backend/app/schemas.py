@@ -599,3 +599,15 @@ class EngagementPeriodReport(BaseModel):
     scoring_active: bool
     event_counts: dict[str, int]
     message: str
+
+
+class EngagementCircleBreakdown(BaseModel):
+    circle_id: uuid.UUID | None
+    circle_name: str
+    approved_events: int
+    pending_events: int
+    rejected_events: int
+
+
+class EngagementManagementReport(EngagementPeriodReport):
+    circle_breakdown: list[EngagementCircleBreakdown]
