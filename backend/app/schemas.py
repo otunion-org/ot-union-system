@@ -57,7 +57,7 @@ class CircleSummaryRead(BaseModel):
 
 
 class LegalRecordCreate(BaseModel):
-    form_code: str = Field(min_length=8, max_length=24, pattern=r"^(LEG-MEM-00[1-3]|LEG-CASE-00[1-7]|LEG-REP-001|LEG-AUD-001)$")
+    form_code: str = Field(min_length=8, max_length=24, pattern=r"^(LEG-MEM-00[1-3]|LEG-CASE-00[1-7]|LEG-REP-001|LEG-AUD-001|LEG-COM-001)$")
     form_name: str = Field(min_length=3, max_length=200)
     case_number: str | None = Field(default=None, max_length=80)
     status: str = Field(default="new", max_length=40)
