@@ -45,3 +45,18 @@ Before enabling live data, agree and document:
 - Enforce least privilege and role-based access.
 - Log who viewed/exported sensitive records without copying personal data into audit logs.
 - Use TLS, pagination limits, rate limits, and safe error messages.
+
+
+## Directory API filters and pagination
+
+The current read-only endpoint supports bounded query parameters:
+
+- `GET /api/v1/members?offset=0&limit=50`
+- `GET /api/v1/members?q=OT-001` — partial membership-number search only.
+- `GET /api/v1/members?status=active`
+- `GET /api/v1/members?circle_id={uuid}`
+- Filters can be combined, for example `?q=OT-001&status=active&offset=0&limit=25`.
+
+The maximum page size is 200. Results are always restricted to the authenticated principal's tenant. Search does not inspect names, phone numbers, email addresses, or other personal information. This is intentional until the external application's approved data contract and role-specific privacy policy are available.
+
+The endpoint returns a list for compatibility; clients should advance using `offset` and `limit`. A total-count endpoint and exports should be added only after query load, privacy, and audit requirements are specified.
