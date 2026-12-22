@@ -542,3 +542,48 @@ class CircleUserAssignmentRead(BaseModel):
     revoked_by_subject: str | None
     revocation_reason: str | None
     created_at: datetime
+
+class EngagementEventCreate(BaseModel):
+    member_id: uuid.UUID
+    event_type: Literal["poll_participation", "information_acknowledged", "meeting_attendance", "training_attendance", "suggestion_accepted", "survey_completed", "volunteer_activity"]
+    source: Literal["ot_union_hub", "management_portal", "verified_admin"]
+    source_event_ref: str = Field(min_length=1, max_length=160, pattern=r"^[A-Za-z0-9._:-]+$")
+    occurred_at: datetime
+    evidence_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+    @model_validator(mode="after")
+    def validate_event_time(self):
+        if self.occurred_at.tzinfo is None:
+            raise ValueError("occurred_at must include a timezone")
+        return self
+
+
+class EngagementEventReview(BaseModel):
+    decision: Literal["approved", "rejected"]
+    note: str = Field(min_length=3, max_length=500)
+
+
+class EngagementEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    member_id: uuid.UUID
+    event_type: str
+    source: str
+    source_event_ref: str
+    occurred_at: datetime
+    status: str
+    points_awarded: int
+    rule_version: str | None
+    evidence_ref: str | None
+    reviewed_by_subject: str | None
+    reviewed_at: datetime | None
+    review_note: str | None
+    created_at: datetime
+
+
+class EngagementSummary(BaseModel):
+    approved_events: int
+    pending_events: int
+    total_points: int
+    scoring_active: bool
+    message: str
