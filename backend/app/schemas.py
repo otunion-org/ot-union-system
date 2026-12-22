@@ -280,3 +280,53 @@ class DocumentRead(BaseModel):
     created_by: str
     created_at: datetime
     updated_at: datetime
+
+
+class GovernanceTaskCreate(BaseModel):
+    task_number: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-z0-9._/-]+$")
+    title: str = Field(min_length=1, max_length=240)
+    description: str | None = Field(default=None, max_length=2000)
+    assigned_to_subject: str = Field(min_length=1, max_length=255)
+    start_at: datetime | None = None
+    due_at: datetime
+    evidence_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+    @model_validator(mode="after")
+    def validate_task_dates(self):
+        if self.start_at is not None and self.due_at < self.start_at:
+            raise ValueError("due_at must not be before start_at")
+        return self
+
+
+class GovernanceTaskProgressUpdate(BaseModel):
+    progress_percent: int = Field(ge=0, le=100)
+    status: Literal["open", "in_progress", "blocked", "completed", "cancelled"]
+    completion_note: str | None = Field(default=None, max_length=2000)
+    evidence_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+
+class GovernanceTaskReview(BaseModel):
+    approved: bool
+    review_note: str | None = Field(default=None, max_length=2000)
+
+
+class GovernanceTaskRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    decision_id: uuid.UUID
+    task_number: str
+    title: str
+    description: str | None
+    assigned_to_subject: str
+    start_at: datetime | None
+    due_at: datetime
+    progress_percent: int
+    status: str
+    completion_note: str | None
+    evidence_ref: str | None
+    reviewed_by_subject: str | None
+    completed_at: datetime | None
+    created_by_subject: str
+    created_at: datetime
+    updated_at: datetime
