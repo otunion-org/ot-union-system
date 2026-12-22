@@ -1,14 +1,14 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AuditEvent, Document
-from app.schemas import AuditEventRead, DocumentCreate, DocumentOwnerUpdate, DocumentRead, DocumentStatusUpdate
+from app.schemas import AuditEventRead, DocumentCreate, DocumentDeadlineSummary, DocumentOwnerUpdate, DocumentRead, DocumentStatusUpdate
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/documents", tags=["documents"])
