@@ -75,3 +75,13 @@ def test_delete_rejects_invalid_keys(tmp_path):
     storage = LocalPrivateStorage(tmp_path / "private")
     with pytest.raises(ValueError, match="storage key"):
         storage.delete("../outside")
+
+
+def test_put_rejects_empty_content_without_leaving_object(tmp_path):
+    root = tmp_path / "private"
+    storage = LocalPrivateStorage(root)
+
+    with pytest.raises(ValueError, match="Empty files"):
+        storage.put(io.BytesIO(b""), max_bytes=1024)
+
+    assert list(root.iterdir()) == []
