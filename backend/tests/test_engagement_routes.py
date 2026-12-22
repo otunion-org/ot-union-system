@@ -9,7 +9,7 @@ def test_engagement_routes_are_registered():
     assert ("/engagement/events", ("POST",)) in routes
     assert ("/engagement/events/pending", ("GET",)) in routes
     assert ("/engagement/events/{event_id}/review", ("POST",)) in routes
-    assert ("/engagement/reports/period", ("GET",)) in routes
+    assert ("/engagement/reports/period", ("GET",)) in routes\n    assert ("/engagement/reports/management", ("GET",)) in routes
 
 
 def test_engagement_endpoints_require_bearer_authentication():
@@ -20,7 +20,7 @@ def test_engagement_endpoints_require_bearer_authentication():
         paths["/api/v1/engagement/events"]["post"],
         paths["/api/v1/engagement/events/pending"]["get"],
         paths["/api/v1/engagement/events/{event_id}/review"]["post"],
-        paths["/api/v1/engagement/reports/period"]["get"],
+        paths["/api/v1/engagement/reports/period"]["get"],\n        paths["/api/v1/engagement/reports/management"]["get"],
     ]
     for operation in operations:
         assert operation["security"] == [{"HTTPBearer": []}]
