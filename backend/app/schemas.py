@@ -633,3 +633,40 @@ class EngagementCircleBreakdown(BaseModel):
 
 class EngagementManagementReport(EngagementPeriodReport):
     circle_breakdown: list[EngagementCircleBreakdown]
+
+
+class SafetyIncidentCreate(BaseModel):
+    occurred_at: datetime
+    location: str = Field(min_length=2, max_length=180)
+    category: Literal["slip_trip_fall", "vehicle", "equipment", "ergonomics", "chemical", "environment", "near_miss", "other"]
+    severity: Literal["low", "medium", "high", "critical"]
+    description: str = Field(min_length=5, max_length=2000)
+    secure_evidence_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+    confidentiality: Literal["standard", "restricted"] = "standard"
+
+    @model_validator(mode="after")
+    def validate_incident_time(self):
+        if self.occurred_at.tzinfo is None:
+            raise ValueError("occurred_at must include a timezone")
+        return self
+
+
+class SafetyIncidentStatusUpdate(BaseModel):
+    status: Literal["triage", "action_pending", "resolved", "closed"]
+
+
+class SafetyIncidentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    occurred_at: datetime
+    location: str
+    category: str
+    severity: str
+    description: str
+    secure_evidence_ref: str | None
+    confidentiality: str
+    status: str
+    reported_by_subject: str
+    reviewed_by_subject: str | None
+    reviewed_at: datetime | None
+    created_at: datetime
