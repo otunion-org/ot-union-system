@@ -21,20 +21,42 @@ def upgrade() -> None:
     op.add_column("role_assignments", sa.Column("revoked_by_subject", sa.String(length=255), nullable=True))
     op.add_column("role_assignments", sa.Column("revocation_reason", sa.String(length=500), nullable=True))
     op.execute(sa.text("UPDATE role_assignments SET valid_from = created_at WHERE valid_from IS NULL"))
-    op.alter_column("role_assignments", "valid_from", nullable=False)
-    op.create_check_constraint("ck_role_assignment_validity_order", "role_assignments", "valid_until IS NULL OR valid_until > valid_from")
-    op.create_check_constraint(
-        "ck_role_assignment_revocation_complete",
+
+    # SQLite requires batch table recreation for NOT NULL and CHECK changes.
+    with op.batch_alter_table("role_assignments") as batch_op:
+        batch_op.alter_column(
+            "valid_from",
+            existing_type=sa.DateTime(timezone=True),
+            nullable=False,
+        )
+        batch_op.create_check_constraint(
+            "ck_role_assignment_validity_order",
+            "valid_until IS NULL OR valid_until > valid_from",
+        )
+        batch_op.create_check_constraint(
+            "ck_role_assignment_revocation_complete",
+            "(revoked_at IS NULL AND revoked_by_subject IS NULL AND revocation_reason IS NULL) OR "
+            "(revoked_at IS NOT NULL AND revoked_by_subject IS NOT NULL AND revocation_reason IS NOT NULL)",
+        )
+    op.create_index(
+        "ix_role_assignment_tenant_user_active",
         "role_assignments",
-        "(revoked_at IS NULL AND revoked_by_subject IS NULL AND revocation_reason IS NULL) OR "
-        "(revoked_at IS NOT NULL AND revoked_by_subject IS NOT NULL AND revocation_reason IS NOT NULL)",
+        ["tenant_id", "user_id", "revoked_at"],
     )
-    op.create_index("ix_role_assignment_tenant_user_active", "role_assignments", ["tenant_id", "user_id", "revoked_at"])
 
 
 def downgrade() -> None:
     op.drop_index("ix_role_assignment_tenant_user_active", table_name="role_assignments")
-    op.drop_constraint("ck_role_assignment_revocation_complete", "role_assignments", type_="check")
-    op.drop_constraint("ck_role_assignment_validity_order", "role_assignments", type_="check")
-    for column in ("revocation_reason", "revoked_by_subject", "revoked_at", "valid_until", "valid_from", "authority_ref", "granted_by_subject"):
-        op.drop_column("role_assignments", column)
+    with op.batch_alter_table("role_assignments") as batch_op:
+        batch_op.drop_constraint("ck_role_assignment_revocation_complete", type_="check")
+        batch_op.drop_constraint("ck_role_assignment_validity_order", type_="check")
+        for column in (
+            "revocation_reason",
+            "revoked_by_subject",
+            "revoked_at",
+            "valid_until",
+            "valid_from",
+            "authority_ref",
+            "granted_by_subject",
+        ):
+            batch_op.drop_column(column)
