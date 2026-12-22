@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AuditEvent, GovernanceDecision, GovernanceTask
-from app.schemas import GovernanceTaskCreate, GovernanceTaskProgressUpdate, GovernanceTaskRead
+from app.schemas import GovernanceTaskCreate, GovernanceTaskProgressUpdate, GovernanceTaskRead, GovernanceTaskReview
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/governance/tasks", tags=["governance tasks"])
@@ -202,3 +202,38 @@ def task_summary(
         "overdue": int(row[6]),
         "average_progress_percent": round(float(row[7]), 1),
     }
+
+@router.patch("/{task_id}/review", response_model=GovernanceTaskRead)
+def review_task(
+    task_id: uuid.UUID,
+    payload: GovernanceTaskReview,
+    principal: Principal = Depends(require_scope("governance:tasks:review")),
+    db: Session = Depends(get_db),
+) -> GovernanceTask:
+    """A designated reviewer accepts completion or returns the task for further work."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    item = _task(db, task_id, tenant_id)
+    if item.status != "completed":
+        raise HTTPException(status_code=409, detail="Only completed tasks can be reviewed")
+
+    if payload.approved:
+        item.reviewed_by_subject = principal.subject
+        if payload.review_note:
+            item.completion_note = payload.review_note
+        action = "governance.task_completion_approved"
+    else:
+        item.status = "in_progress"
+        item.progress_percent = min(item.progress_percent, 99)
+        item.completed_at = None
+        item.reviewed_by_subject = None
+        item.completion_note = payload.review_note or "Completion returned for further work"
+        action = "governance.task_completion_returned"
+
+    db.add(AuditEvent(
+        tenant_id=tenant_id, actor_subject=principal.subject,
+        action=action, target_type="governance_task", target_id=str(item.id),
+    ))
+    db.commit()
+    db.refresh(item)
+    return item
+
