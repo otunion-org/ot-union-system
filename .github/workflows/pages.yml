@@ -18,7 +18,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  runner-check:
+    name: Check GitHub-hosted runner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm runner is available
+        run: echo "GitHub-hosted runner is available for OT UNION preview."
+
   deploy:
+    needs: runner-check
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
