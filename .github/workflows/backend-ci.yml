@@ -34,5 +34,14 @@ jobs:
         env:
           PYTHONPATH: .
         run: pytest -q
-      - name: Validate database migration
-        run: alembic upgrade head
+      - name: Validate migration graph and clean database lifecycle
+        env:
+          DATABASE_URL: sqlite:///./ot_union_ci.db
+          PYTHONPATH: .
+        run: |
+          alembic heads
+          alembic upgrade head
+          alembic current
+          alembic downgrade base
+          alembic upgrade head
+          alembic current
