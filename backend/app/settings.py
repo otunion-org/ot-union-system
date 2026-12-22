@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +15,18 @@ class Settings(BaseSettings):
     ai_api_key: str | None = None
     ai_api_base_url: str = "https://api.openai.com/v1"
     ai_model: str = "gpt-4.1-mini"
+
+    @field_validator("ai_api_base_url")
+    @classmethod
+    def validate_ai_api_base_url(cls, value: str) -> str:
+        from urllib.parse import urlparse
+
+        parsed = urlparse(value)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+            raise ValueError("AI_API_BASE_URL must be an HTTPS URL without embedded credentials")
+        if parsed.query or parsed.fragment:
+            raise ValueError("AI_API_BASE_URL must not contain a query or fragment")
+        return value.rstrip("/")
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
