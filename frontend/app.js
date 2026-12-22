@@ -6,6 +6,7 @@ const pageInfo = {
   documents: ["Албан бичиг, архив", "Албан бичиг, хурлын тэмдэглэл, шийдвэр, гэрээ болон цахим архив."],
   agreements: ["Хамтын гэрээ", "Хамтын гэрээний заалт, хэрэгжилтийн төлөв, нотлох баримтын хяналт."],
   cases: ["Өргөдөл, гомдол", "Гишүүдийн хүсэлт, өргөдөл, гомдлын нууцлалтай бүртгэл, шийдвэрлэлтийн явц."],
+  legal: ["Хууль зүйн туслалцаа, хэрэг", "Гишүүний хүсэлтээс хэрэг хаах хүртэлх 12 стандарт маягтын ажлын орчин."],
   safety: ["ХАБЭА мэдээлэл", "Аюултай нөхцөл, осол, зөрчлийн мэдээлэл болон арга хэмжээний хяналт."],
   reports: ["Тайлан, шинжилгээ", "Үйл ажиллагаа, гишүүнчлэл, санхүүгийн нэгтгэсэн тайлан, үзүүлэлт."],
   "digital-id": ["Цахим үнэмлэх, QR", "OT Union Hub-аас ирсэн цахим үнэмлэх, гэрчилгээний төлөв болон QR баталгаажуулалтын мэдээллийг эрхийн дагуу харах модуль."],
@@ -45,7 +46,11 @@ function openView(key) {
   state.className = "module-state";
   state.textContent = "Дараагийн хөгжүүлэлтийн шатанд API-тай холбогдоно";
   section.append(heading, description, state);
-  if (key === "integration") {
+
+  if (key === "legal") {
+    renderLegalWorkspace(section);
+  }
+\n  if (key === "integration") {
     const details = document.createElement("div");
     details.className = "integration-details";
     const statusCard = document.createElement("div");
@@ -107,3 +112,62 @@ document.getElementById("menuToggle").addEventListener("click", () => {
 document.addEventListener("keydown", event => {
   if (event.key === "Escape") document.getElementById("sidebar").classList.remove("open");
 });
+
+const legalForms = [
+  {code:"LEG-MEM-001",name:"Гишүүний хууль зүйн туслалцаа хүсэх маягт",group:"Гишүүний хүсэлт",fields:[["Гишүүний ID","memberId","text"],["Холбоо барих утас","phone","tel"],["Асуудлын төрөл","issueType","select","Ажлаас чөлөөлөлт|Цалин хөлс|Үйлдвэрлэлийн осол|Хөдөлмөрийн нөхцөл|Дарамт, ялгаварлан гадуурхалт|Хамтын гэрээ|Бусад"],["Үйл явдал болсон огноо","eventDate","date"],["Асуудлын тайлбар","description","textarea"],["Хүсэж буй туслалцаа","requestedHelp","textarea"]]},
+  {code:"LEG-MEM-002",name:"Төлөөлүүлэх зөвшөөрөл",group:"Гишүүний хүсэлт",fields:[["Гишүүний ID","memberId","text"],["Төлөөлөгчийн нэр","representative","text"],["Холбогдох хэрэг","caseId","text"],["Төлөөллийн хүрээ","scope","textarea"],["Хүчинтэй хугацаа хүртэл","validUntil","date"],["Зөвшөөрлийн тэмдэглэл","consentNote","textarea"]]},
+  {code:"LEG-MEM-003",name:"Итгэмжлэлийн бүртгэл",group:"Гишүүний хүсэлт",fields:[["Итгэмжлэлийн дугаар","powerNo","text"],["Итгэмжлэл олгогч","grantor","text"],["Итгэмжлэгдсэн төлөөлөгч","attorney","text"],["Олгосон огноо","issuedDate","date"],["Дуусах огноо","expiryDate","date"],["Эрхийн хүрээ","scope","textarea"]]},
+  {code:"LEG-CASE-001",name:"Хэрэг нээх хуудас",group:"Хэргийн удирдлага",fields:[["Хэргийн дугаар","caseNo","text"],["Гишүүний ID","memberId","text"],["Ажил олгогч / тал","otherParty","text"],["Маргааны төрөл","caseType","select","158.1 — шууд шүүх|158.2 — урьдчилан шийдвэрлэх боломжгүй|154 — урьдчилан шийдвэрлэх|Бусад"],["Үйл явдлын огноо","eventDate","date"],["Товч агуулга","summary","textarea"]]},
+  {code:"LEG-CASE-002",name:"Хэргийн анхан шатны үнэлгээ",group:"Хэргийн удирдлага",fields:[["Хэргийн дугаар","caseNo","text"],["Хэрэглэх хуулийн заалт","legalBasis","text"],["Харьяалал, процессын зам","jurisdiction","textarea"],["Эрсдэлийн үнэлгээ","risk","select","Бага|Дунд|Өндөр|Яаралтай"],["Дутуу баримт","missingEvidence","textarea"],["Хуульчийн анхан дүгнэлт","legalOpinion","textarea"]]},
+  {code:"LEG-CASE-003",name:"Нотлох баримтын жагсаалт",group:"Хэргийн удирдлага",fields:[["Хэргийн дугаар","caseNo","text"],["Баримтын нэр","evidenceName","text"],["Баримтын төрөл","evidenceType","text"],["Огноо","evidenceDate","date"],["Эх сурвалж","source","text"],["Нотлох үйл баримт","proves","textarea"],["Файлын холбоос / архивын дугаар","fileRef","text"]]},
+  {code:"LEG-CASE-004",name:"Хугацааны хяналтын хуудас",group:"Хэргийн удирдлага",fields:[["Хэргийн дугаар","caseNo","text"],["Хуулийн зүйл, заалт","legalBasis","text"],["Хугацаа эхлэх үйл явдал","triggerEvent","text"],["Эхлэх огноо","startDate","date"],["Хугацааны хоног","durationDays","number"],["Хугацаа дуусах өдөр","dueDate","date"],["Хариуцсан ажилтан","owner","text"],["Хуульчийн баталгаажуулалт","lawyerApproval","select","Урьдчилсан тооцоо|Хянаж байна|Баталгаажсан|Тодруулга шаардлагатай"],["Хуульчийн тайлбар","lawyerNote","textarea"]]},
+  {code:"LEG-CASE-005",name:"Хэрэг хариуцагч томилох шийдвэр",group:"Хэргийн удирдлага",fields:[["Хэргийн дугаар","caseNo","text"],["Шийдвэрийн дугаар","decisionNo","text"],["Томилогдсон ажилтан","assignee","text"],["Хяналтын хуульч","lawyer","text"],["Томилсон огноо","appointedDate","date"],["Үүрэг, эрх хэмжээ","mandate","textarea"]]},
+  {code:"LEG-CASE-006",name:"Хэргийн явцын тайлан",group:"Хэргийн удирдлага",fields:[["Хэргийн дугаар","caseNo","text"],["Тайлант огноо","reportDate","date"],["Хийгдсэн ажиллагаа","actions","textarea"],["Ирсэн хариу, шийдвэр","response","textarea"],["Дараагийн алхам","nextStep","textarea"],["Дараагийн хугацаа","nextDueDate","date"]]},
+  {code:"LEG-CASE-007",name:"Хэрэг хаах, хүлээлцэх акт",group:"Хэргийн удирдлага",fields:[["Хэргийн дугаар","caseNo","text"],["Хаах үндэслэл","closureReason","textarea"],["Үр дүн","outcome","textarea"],["Гишүүнд мэдэгдсэн огноо","notifiedDate","date"],["Үлдсэн үүрэг","openObligations","textarea"],["Архивын дугаар","archiveRef","text"]]},
+  {code:"LEG-REP-001",name:"Улирлын хууль зүйн тайлан",group:"Тайлан, аудит",fields:[["Тайлант улирал","period","text"],["Ирсэн хүсэлтийн тоо","requests","number"],["Нээсэн хэргийн тоо","openedCases","number"],["Хаасан хэргийн тоо","closedCases","number"],["Хугацаа хэтэрсэн тохиолдол","overdueCases","number"],["Гол эрсдэл, санал","risks","textarea"]]},
+  {code:"LEG-AUD-001",name:"Хууль зүйн үйл ажиллагааны дотоод аудит",group:"Тайлан, аудит",fields:[["Аудитын дугаар","auditNo","text"],["Хамрах хугацаа","period","text"],["Шалгасан хэрэг / маягтын ID","sampleIds","textarea"],["Илэрсэн зөрчил","findings","textarea"],["Эрсдэлийн түвшин","risk","select","Бага|Дунд|Өндөр|Ноцтой"],["Залруулах арга хэмжээ","correctiveAction","textarea"],["Хариуцагч, дуусах хугацаа","ownerDue","text"]]}
+];
+
+function renderLegalWorkspace(section) {
+  const storedKey = "otunion_legal_forms_demo_v1";
+  let records = [];
+  try { records = JSON.parse(localStorage.getItem(storedKey) || "[]"); } catch (_) { records = []; }
+  const title = document.createElement("h2");
+  title.textContent = "Хууль зүйн туслалцаа ба хэргийн удирдлага";
+  const note = document.createElement("div");
+  note.className = "notice";
+  note.innerHTML = "<span class='notice-symbol'>!</span><div><strong>Туршилтын веб хувилбар — зөвхөн энэ төхөөрөмжид хадгална</strong><p>Энэ preview нь backend, нэвтрэлт, серверийн хамгаалалттай холбогдоогүй. Бодит гишүүний нэр, утас, хэрэг, эрүүл мэнд, нотлох баримт оруулахгүй. Маягтын туршилтын өгөгдөл Chrome-ийн local storage-д хадгалагдана.</p></div>";
+  section.append(title,note);
+  const summary=document.createElement("div"); summary.className="legal-summary";
+  summary.innerHTML="<div><b>12</b><span>Стандарт маягт</span></div><div><b>"+records.length+"</b><span>Энэ төхөөрөмжийн туршилтын бүртгэл</span></div><div><b>Хуульчийн хяналт</b><span>Хугацаа эцэслэн батлах шаардлагатай</span></div>";
+  section.append(summary);
+  const layout=document.createElement("div"); layout.className="legal-layout";
+  const list=document.createElement("div"); list.className="legal-list";
+  const formPanel=document.createElement("div"); formPanel.className="legal-form-panel";
+  const form=document.createElement("form"); form.className="legal-form";
+  const heading=document.createElement("h3"); heading.textContent="Маягт сонгоно уу";
+  const sub=document.createElement("p"); sub.textContent="Зүүн талын жагсаалтаас маягт сонгоод туршилтын бүртгэл үүсгэнэ.";
+  form.append(heading,sub);
+  function showForm(item) {
+    form.innerHTML="";
+    const h=document.createElement("h3"); h.textContent=item.code+" · "+item.name; form.append(h);
+    const desc=document.createElement("p"); desc.textContent="Талбаруудыг бөглөөд туршилтын бүртгэл хадгална."; form.append(desc);
+    item.fields.forEach(([label,name,type,opts])=>{
+      const wrap=document.createElement("label"); wrap.className="legal-field"; wrap.textContent=label;
+      let input;
+      if(type==="textarea"){input=document.createElement("textarea");input.rows=3;}
+      else if(type==="select"){input=document.createElement("select"); const blank=document.createElement("option");blank.value="";blank.textContent="Сонгох";input.append(blank);opts.split("|").forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;input.append(o);});}
+      else {input=document.createElement("input");input.type=type;}
+      input.name=name; input.required=["caseNo","memberId","legalBasis","dueDate"].includes(name); wrap.append(input); form.append(wrap);
+    });
+    const save=document.createElement("button");save.type="submit";save.className="legal-save";save.textContent="Туршилтын бүртгэл хадгалах";form.append(save);
+    form.onsubmit=(ev)=>{ev.preventDefault();const data=Object.fromEntries(new FormData(form).entries());records.push({id:item.code+"-"+Date.now(),code:item.code,name:item.name,createdAt:new Date().toISOString(),data});localStorage.setItem(storedKey,JSON.stringify(records));renderRecords();save.textContent="Хадгаллаа ✓";};
+  }
+  legalForms.forEach(item=>{
+    const btn=document.createElement("button");btn.type="button";btn.className="legal-form-choice";btn.innerHTML="<b>"+item.code+"</b><span>"+item.name+"</span>";
+    btn.addEventListener("click",()=>showForm(item));list.append(btn);
+  });
+  const recordsBox=document.createElement("div");recordsBox.className="legal-records";
+  function renderRecords(){recordsBox.innerHTML="<h3>Туршилтын бүртгэлүүд</h3>";if(!records.length){const p=document.createElement("p");p.textContent="Одоогоор туршилтын бүртгэл алга.";recordsBox.append(p);return;}records.slice().reverse().forEach(r=>{const row=document.createElement("div");row.className="legal-record";const b=document.createElement("b");b.textContent=r.code+" · "+r.name;const small=document.createElement("small");small.textContent=new Date(r.createdAt).toLocaleString("mn-MN");row.append(b,small);recordsBox.append(row);});}
+  formPanel.append(form,recordsBox);layout.append(list,formPanel);section.append(layout);renderRecords();
+}
