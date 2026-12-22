@@ -111,15 +111,19 @@ def list_members(
     principal: Principal = Depends(require_scope("members:read")),
     db: Session = Depends(get_db),
 ) -> list[Member]:
-    """Only formally assigned committee-wide roles can browse the member directory."""
-    if not _has_committee_wide_directory_access(db, principal):
-        raise HTTPException(status_code=403, detail="Committee-wide member directory access required")
-    statement = select(Member).where(
-        Member.tenant_id == uuid.UUID(principal.tenant_id)
-    )
-    return list(db.scalars(
-        statement.order_by(Member.created_at.desc()).limit(200)
-    ).all())
+    """Committee leaders see the tenant directory; circle leads see assigned circles only."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    if _has_committee_wide_directory_access(db, principal):
+        statement = select(Member).where(Member.tenant_id == tenant_id)
+    else:
+        allowed = _accessible_circle_ids(db, principal)
+        if not allowed:
+            raise HTTPException(status_code=403, detail="No active circle assignment")
+        statement = select(Member).where(
+            Member.tenant_id == tenant_id,
+            Member.circle_id.in_(allowed),
+        )
+    return list(db.scalars(statement.order_by(Member.created_at.desc()).limit(200)).all())
 
 
 @router.get("/{member_id}", response_model=MemberRead)
