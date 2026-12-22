@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -39,11 +39,12 @@ def list_safety_incidents(
     db: Session = Depends(get_db),
 ) -> list[SafetyIncident]:
     tenant_id = uuid.UUID(principal.tenant_id)
+    query = select(SafetyIncident).where(SafetyIncident.tenant_id == tenant_id)
+    # Restricted incident narratives are visible only to explicitly authorized reviewers.
+    if "safety:read_restricted" not in principal.scopes:
+        query = query.where(SafetyIncident.confidentiality == "standard")
     return list(db.scalars(
-        select(SafetyIncident)
-        .where(SafetyIncident.tenant_id == tenant_id)
-        .order_by(SafetyIncident.occurred_at.desc())
-        .limit(limit)
+        query.order_by(SafetyIncident.occurred_at.desc()).limit(limit)
     ).all())
 
 
