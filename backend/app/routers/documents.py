@@ -195,6 +195,7 @@ def update_document_status(
 ) -> Document:
     tenant_id = uuid.UUID(principal.tenant_id)
     item = _document_for_tenant(db, document_uuid, tenant_id)
+    _require_document_permission(db, document_uuid, tenant_id, principal.subject, "write")
     if item.status == payload.status:
         return item
     item.status = payload.status
@@ -217,6 +218,7 @@ def document_history(
 ) -> list[AuditEvent]:
     tenant_id = uuid.UUID(principal.tenant_id)
     _document_for_tenant(db, document_uuid, tenant_id)
+    _require_document_permission(db, document_uuid, tenant_id, principal.subject, "read")
     statement = (
         select(AuditEvent)
         .where(
@@ -240,6 +242,7 @@ def update_document_owner(
 ) -> Document:
     tenant_id = uuid.UUID(principal.tenant_id)
     item = _document_for_tenant(db, document_uuid, tenant_id)
+    _require_document_permission(db, document_uuid, tenant_id, principal.subject, "write")
     if item.owner_subject == payload.owner_subject:
         return item
     item.owner_subject = payload.owner_subject.strip() if payload.owner_subject else None
@@ -365,6 +368,7 @@ def list_document_versions(
     """List immutable version metadata without exposing private storage keys or file bytes."""
     tenant_id = uuid.UUID(principal.tenant_id)
     _document_for_tenant(db, document_uuid, tenant_id)
+    _require_document_permission(db, document_uuid, tenant_id, principal.subject, "read")
     statement = (
         select(DocumentVersion)
         .where(
@@ -390,6 +394,7 @@ def get_document_version(
     """Return version metadata only; file content remains inaccessible through this route."""
     tenant_id = uuid.UUID(principal.tenant_id)
     _document_for_tenant(db, document_uuid, tenant_id)
+    _require_document_permission(db, document_uuid, tenant_id, principal.subject, "read")
     version = db.scalar(
         select(DocumentVersion).where(
             DocumentVersion.id == version_uuid,
