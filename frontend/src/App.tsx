@@ -7,18 +7,20 @@ import MembershipExitModule from "./MembershipExitModule";
 import WorkspaceModule from "./WorkspaceModule";
 import SafetyModule from "./SafetyModule";
 import SignatureModule from "./SignatureModule";
+import LeadershipModule from "./LeadershipModule";
 import {
   Activity, BookOpen, CalendarDays, ChevronRight, CircleHelp,
   FileText, Handshake, Home, Landmark, Menu, ShieldCheck,
   Wallet, X
 } from "lucide-react";
 
-type Section = "home" | "documents" | "meetings" | "cooperation" | "reports" | "plans" | "agreement" | "finance" | "law" | "ai" | "engagement" | "analytics" | "membership" | "safety" | "signature";
+type Section = "home" | "documents" | "meetings" | "cooperation" | "reports" | "plans" | "agreement" | "finance" | "law" | "ai" | "engagement" | "analytics" | "membership" | "safety" | "signature" | "leadership";
 
 const navItems: { id: Section; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Нүүр хуудас", icon: Home },
   { id: "documents", label: "Бичиг баримт", icon: FileText },
   { id: "meetings", label: "Хурал, уулзалт", icon: CalendarDays },
+  { id: "leadership", label: "Удирдлага, эрхийн бүртгэл", icon: ShieldCheck },
   { id: "cooperation", label: "Хамтын ажиллагаа", icon: Handshake },
   { id: "reports", label: "Ажлын тайлан", icon: Activity },
   { id: "plans", label: "Ажлын төлөвлөгөө", icon: BookOpen },
@@ -36,6 +38,7 @@ const navItems: { id: Section; label: string; icon: typeof Home }[] = [
 const cards = [
   { label: "Бичиг баримтын сан", description: "Ирсэн, явсан бичиг, шийдвэр, гэрээ", icon: FileText, section: "documents" as Section },
   { label: "Хурал, уулзалт", description: "Хуваарь, тэмдэглэл, шийдвэр, үүрэг", icon: CalendarDays, section: "meetings" as Section },
+  { label: "Удирдлага, эрхийн бүртгэл", description: "Тэргүүлэгчдийн системийн эрх, хүчинтэй хугацаа", icon: ShieldCheck, section: "leadership" as Section },
   { label: "Хамтын ажиллагаа", description: "Байгууллагын харилцаа, хамтарсан ажил", icon: Handshake, section: "cooperation" as Section },
   { label: "Ажлын тайлан", description: "Сар, улирал, жилийн тайлан", icon: Activity, section: "reports" as Section },
   { label: "Ажлын төлөвлөгөө", description: "Зорилт, эзэн, хугацаа, биелэлт", icon: BookOpen, section: "plans" as Section },
@@ -122,6 +125,8 @@ function App() {
             <AnalyticsModule />
           ) : active === "meetings" ? (
             <GovernanceMeetingsModule />
+          ) : active === "leadership" ? (
+            <LeadershipModule />
           ) : active === "documents" ? (
             <DocumentsModule />
           ) : active === "membership" ? (
