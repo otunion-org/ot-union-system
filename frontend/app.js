@@ -177,3 +177,97 @@ function renderLegalWorkspace(section) {
   function renderRecords(){recordsBox.innerHTML="<h3>Туршилтын бүртгэлүүд</h3>";if(!records.length){const p=document.createElement("p");p.textContent="Одоогоор туршилтын бүртгэл алга.";recordsBox.append(p);return;}records.slice().reverse().forEach(r=>{const row=document.createElement("div");row.className="legal-record";const b=document.createElement("b");b.textContent=r.code+" · "+r.name;const small=document.createElement("small");small.textContent=new Date(r.createdAt).toLocaleString("mn-MN");row.append(b,small);recordsBox.append(row);});}
   formPanel.append(form,recordsBox);layout.append(list,formPanel);section.append(layout);renderRecords();
 }
+
+
+function renderInformationRequestWorkspace(section) {
+  const storageKey = "otunion_information_requests_demo_v1";
+  let requests = [];
+  try { requests = JSON.parse(localStorage.getItem(storageKey) || "[]"); } catch (_) { requests = []; }
+  const title = document.createElement("h2");
+  title.textContent = "Хамтын хэлэлцээний мэдээлэл хүсэлт";
+  const notice = document.createElement("div");
+  notice.className = "notice";
+  notice.innerHTML = "<span class='notice-symbol'>!</span><div><strong>Туршилтын горим</strong><p>Энэ preview-д оруулсан мэдээлэл зөвхөн энэ төхөөрөмжийн browser-д хадгалагдана. Бодит компанийн нууц, ажилтны хувийн мэдээлэл, баримт бичиг бүү оруул.</p></div>";
+  section.append(title, notice);
+
+  const panel = document.createElement("div");
+  panel.className = "legal-form-panel";
+  const form = document.createElement("form");
+  form.className = "legal-form";
+  const heading = document.createElement("h3");
+  heading.textContent = "Мэдээлэл хүсэх бүртгэл";
+  form.append(heading);
+
+  const fields = [
+    ["Шалгах асуудлын зорилго", "purpose", "textarea"],
+    ["Хамтын гэрээний бүлэг, зүйл, заалт", "agreementClause", "text"],
+    ["Мэдээлэл хамрах эхлэх огноо", "periodStart", "date"],
+    ["Мэдээлэл хамрах дуусах огноо", "periodEnd", "date"],
+    ["Хүсэж буй мэдээлэл (нэг мөрөнд нэг зүйл)", "requestedItems", "textarea"],
+    ["Нууцлалын ангилал", "confidentiality", "select"]
+  ];
+  fields.forEach(([label, name, type]) => {
+    const wrap = document.createElement("label");
+    wrap.className = "legal-field";
+    wrap.textContent = label;
+    let input;
+    if (type === "textarea") { input = document.createElement("textarea"); input.rows = 3; }
+    else if (type === "select") {
+      input = document.createElement("select");
+      [["aggregated_anonymized","Нэгтгэсэн, нэргүйжүүлсэн"],["open","Нээлттэй"],["restricted","Хязгаарлагдмал"],["confidential","Нууц — эрх зүйн үндэслэл шаардлагатай"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;input.append(o);});
+    } else { input = document.createElement("input"); input.type = type; }
+    input.name = name;
+    input.required = true;
+    wrap.append(input);
+    form.append(wrap);
+  });
+  const lawful = document.createElement("p");
+  lawful.className = "field-hint";
+  lawful.textContent = "Зорилго: зөвхөн хамтын хэлэлцээ болон хамтын гэрээний хэрэгжилтийн хяналт. Хүсэлтийн хугацааг холбогдох хууль, гэрээ, тохиролцоонд тулган тогтооно.";
+  form.append(lawful);
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.className = "legal-save";
+  save.textContent = "Туршилтын хүсэлт бүртгэх";
+  form.append(save);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form).entries());
+    if (data.periodStart > data.periodEnd) { alert("Эхлэх огноо дуусах огнооноос хойш байж болохгүй."); return; }
+    const record = {
+      id: "INFO-" + Date.now(),
+      createdAt: new Date().toISOString(),
+      status: "Хариу хүлээж байгаа",
+      purpose: data.purpose,
+      agreementClause: data.agreementClause,
+      periodStart: data.periodStart,
+      periodEnd: data.periodEnd,
+      requestedItems: data.requestedItems.split("\n").map(x=>x.trim()).filter(Boolean),
+      confidentiality: data.confidentiality,
+      response: "",
+      refusalReason: ""
+    };
+    requests.push(record);
+    localStorage.setItem(storageKey, JSON.stringify(requests));
+    renderList();
+    form.reset();
+  });
+  panel.append(form);
+  const records = document.createElement("div");
+  records.className = "legal-records";
+  function renderList() {
+    records.innerHTML = "<h3>Хүсэлтийн бүртгэл</h3>";
+    if (!requests.length) { const p=document.createElement("p");p.textContent="Одоогоор хүсэлт бүртгээгүй.";records.append(p);return; }
+    requests.slice().reverse().forEach(item=>{
+      const row=document.createElement("div");row.className="legal-record";
+      const name=document.createElement("b");name.textContent=item.id+" · "+item.agreementClause;
+      const meta=document.createElement("small");meta.textContent=item.status+" · "+item.periodStart+" — "+item.periodEnd+" · "+new Date(item.createdAt).toLocaleString("mn-MN");
+      row.append(name,meta);
+      const detail=document.createElement("p");detail.textContent=item.purpose;row.append(detail);
+      records.append(row);
+    });
+  }
+  panel.append(records);
+  section.append(panel);
+  renderList();
+}
