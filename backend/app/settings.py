@@ -9,6 +9,10 @@ class Settings(BaseSettings):
     oidc_issuer: str | None = None
     oidc_audience: str | None = None
     oidc_jwks_url: str | None = None
+    # OT Union Hub integration is disabled until Alpha Fox supplies an API contract.
+    ot_union_hub_api_base_url: str | None = None
+    ot_union_hub_read_token: str | None = None
+    ot_union_hub_timeout_seconds: float = 10.0
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
