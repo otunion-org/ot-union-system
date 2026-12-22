@@ -19,3 +19,6 @@ Open `index.html` in a browser or serve this folder with any static web server.
 4. Add production hosting, HTTPS, security headers, monitoring and backup/restore tests.
 
 Do not use this static preview to collect or display real member information.
+## Custom domain
+
+The production custom domain is `otunion.org`; `CNAME` is included in this frontend folder for GitHub Pages once the reviewed changes are merged and Pages is configured. DNS and HTTPS verification are documented in [`docs/custom-domain-deployment.md`](../docs/custom-domain-deployment.md). This does not make the backend or authenticated management features production-ready.
