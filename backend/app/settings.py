@@ -10,7 +10,6 @@ class Settings(BaseSettings):
     oidc_issuer: str | None = None
     oidc_audience: str | None = None
     oidc_jwks_url: str | None = None
-    membership_qr_secret: str | None = None
     # Optional external AI provider configuration. Keep the key in server
     # environment/secret storage; never commit it to the repository.
     ai_api_key: str | None = None
