@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 import pytest
 from pydantic import ValidationError
 
-from app.schemas import DocumentCreate, DocumentStatusUpdate
+from app.schemas import DocumentCreate, DocumentOwnerUpdate, DocumentStatusUpdate
 
 
 def test_document_create_accepts_supported_directions_and_fields():
@@ -29,3 +29,14 @@ def test_document_status_is_restricted_to_supported_values():
     assert DocumentStatusUpdate(status="closed").status == "closed"
     with pytest.raises(ValidationError):
         DocumentStatusUpdate(status="deleted")
+
+
+
+def test_document_owner_update_accepts_subject_or_unassigned():
+    assert DocumentOwnerUpdate(owner_subject="operator-1").owner_subject == "operator-1"
+    assert DocumentOwnerUpdate(owner_subject=None).owner_subject is None
+
+
+def test_document_owner_update_rejects_empty_subject():
+    with pytest.raises(ValidationError):
+        DocumentOwnerUpdate(owner_subject="")
