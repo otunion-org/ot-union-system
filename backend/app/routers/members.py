@@ -10,6 +10,7 @@ from app.database import get_db
 from app.models import AuditEvent, Circle, CircleUserAssignment, Member, UserAccount
 from app.schemas import MemberCircleUpdate, MemberCreate, MemberRead, MemberStatusUpdate
 from app.security import Principal, require_scope
+from app.settings import settings
 
 router = APIRouter(prefix="/members", tags=["members"])
 
@@ -18,7 +19,7 @@ def _accessible_circle_ids(db: Session, principal: Principal) -> set[uuid.UUID]:
     """Return the authenticated user's currently effective circle assignments."""
     account = db.scalar(select(UserAccount).where(
         UserAccount.tenant_id == uuid.UUID(principal.tenant_id),
-        UserAccount.issuer.is_not(None),
+        UserAccount.issuer == settings.oidc_issuer,
         UserAccount.subject == principal.subject,
         UserAccount.is_active.is_(True),
     ))
