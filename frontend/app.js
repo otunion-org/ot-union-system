@@ -24,6 +24,12 @@ const navButtons = [...document.querySelectorAll("[data-view]")];
 const content = document.querySelector(".content");
 const initialContent = content.innerHTML;
 
+function animateWorkspace() {
+  content.classList.remove("is-entering");
+  void content.offsetWidth;
+  content.classList.add("is-entering");
+}
+
 function openView(key) {
   const info = pageInfo[key] || pageInfo.overview;
   navButtons.forEach(button => button.classList.toggle("active", button.dataset.view === key));
@@ -34,6 +40,7 @@ function openView(key) {
   if (key === "overview") {
     content.innerHTML = initialContent;
     bindNavigation();
+    animateWorkspace();
     return;
   }
 
@@ -112,6 +119,7 @@ function openView(key) {
   }
 
   content.append(section);
+  animateWorkspace();
   document.getElementById("sidebar").classList.remove("open");
 }
 
