@@ -485,3 +485,51 @@ class SignatureEvidence(Base):
     certificate_serial: Mapped[str | None] = mapped_column(String(255), nullable=True)
     signed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class CircleUserAssignment(Base):
+    """Time-bounded assignment of an authenticated account to one union circle."""
+
+    __tablename__ = "circle_user_assignments"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "user_id"],
+            ["user_accounts.tenant_id", "user_accounts.id"],
+            name="fk_circle_assignment_user_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "circle_id"],
+            ["circles.tenant_id", "circles.id"],
+            name="fk_circle_assignment_circle_tenant",
+        ),
+        CheckConstraint(
+            "valid_until IS NULL OR valid_until > valid_from",
+            name="ck_circle_assignment_validity_order",
+        ),
+        CheckConstraint(
+            "(revoked_at IS NULL AND revoked_by_subject IS NULL AND revocation_reason IS NULL) OR "
+            "(revoked_at IS NOT NULL AND revoked_by_subject IS NOT NULL AND revocation_reason IS NOT NULL)",
+            name="ck_circle_assignment_revocation_complete",
+        ),
+        Index(
+            "ix_circle_assignment_tenant_user_active",
+            "tenant_id", "user_id", "revoked_at",
+        ),
+        Index(
+            "ix_circle_assignment_tenant_circle_active",
+            "tenant_id", "circle_id", "revoked_at",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    circle_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    assigned_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    authority_ref: Mapped[str] = mapped_column(String(255), nullable=False)
+    valid_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    valid_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_by_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    revocation_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
