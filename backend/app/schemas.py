@@ -587,3 +587,15 @@ class EngagementSummary(BaseModel):
     total_points: int
     scoring_active: bool
     message: str
+
+
+class EngagementPeriodReport(BaseModel):
+    period_start: datetime
+    period_end: datetime
+    approved_events: int
+    pending_events: int
+    rejected_events: int
+    total_points: int
+    scoring_active: bool
+    event_counts: dict[str, int]
+    message: str
