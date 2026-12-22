@@ -39,6 +39,10 @@ def list_tasks(
         pattern=r"^(open|in_progress|blocked|completed|cancelled)$",
     ),
     decision_id: uuid.UUID | None = None,
+    assigned_to_subject: str | None = Query(default=None, min_length=1, max_length=255),
+    due_from: datetime | None = None,
+    due_to: datetime | None = None,
+    overdue_only: bool = False,
     limit: int = Query(default=100, ge=1, le=200),
     principal: Principal = Depends(require_scope("governance:read")),
     db: Session = Depends(get_db),
@@ -50,6 +54,19 @@ def list_tasks(
         statement = statement.where(GovernanceTask.status == task_status)
     if decision_id:
         statement = statement.where(GovernanceTask.decision_id == decision_id)
+    if assigned_to_subject:
+        statement = statement.where(GovernanceTask.assigned_to_subject == assigned_to_subject)
+    if due_from and due_to and due_from > due_to:
+        raise HTTPException(status_code=422, detail="due_from must not be after due_to")
+    if due_from:
+        statement = statement.where(GovernanceTask.due_at >= due_from)
+    if due_to:
+        statement = statement.where(GovernanceTask.due_at <= due_to)
+    if overdue_only:
+        statement = statement.where(
+            GovernanceTask.due_at < datetime.now(timezone.utc),
+            GovernanceTask.status.notin_(["completed", "cancelled"]),
+        )
     return list(db.scalars(
         statement.order_by(GovernanceTask.due_at.asc()).limit(limit)
     ).all())
@@ -139,12 +156,27 @@ def update_task_progress(
 
 @router.get("/summary", response_model=dict[str, int | float])
 def task_summary(
+    assigned_to_subject: str | None = Query(default=None, min_length=1, max_length=255),
+    decision_id: uuid.UUID | None = None,
+    due_from: datetime | None = None,
+    due_to: datetime | None = None,
     principal: Principal = Depends(require_scope("governance:read")),
     db: Session = Depends(get_db),
 ) -> dict[str, int | float]:
     """Tenant-scoped operational summary; overdue is a workflow flag, not a legal finding."""
     tenant_id = uuid.UUID(principal.tenant_id)
     now = datetime.now(timezone.utc)
+    if due_from and due_to and due_from > due_to:
+        raise HTTPException(status_code=422, detail="due_from must not be after due_to")
+    filters = [GovernanceTask.tenant_id == tenant_id]
+    if assigned_to_subject:
+        filters.append(GovernanceTask.assigned_to_subject == assigned_to_subject)
+    if decision_id:
+        filters.append(GovernanceTask.decision_id == decision_id)
+    if due_from:
+        filters.append(GovernanceTask.due_at >= due_from)
+    if due_to:
+        filters.append(GovernanceTask.due_at <= due_to)
     row = db.execute(
         select(
             func.count(GovernanceTask.id),
@@ -158,7 +190,7 @@ def task_summary(
                 & GovernanceTask.status.notin_([ "completed", "cancelled" ]), 1
             ), else_=0)), 0),
             func.coalesce(func.avg(GovernanceTask.progress_percent), 0.0),
-        ).where(GovernanceTask.tenant_id == tenant_id)
+        ).where(*filters)
     ).one()
     return {
         "total": int(row[0]),
