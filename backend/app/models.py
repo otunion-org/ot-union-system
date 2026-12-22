@@ -95,3 +95,27 @@ class AuditEvent(Base):
     target_type: Mapped[str] = mapped_column(String(80), nullable=False)
     target_id: Mapped[str] = mapped_column(String(80), nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class LegalRecord(Base):
+    """Tenant-scoped legal assistance and case form record; payload is access-controlled."""
+    __tablename__ = "legal_records"
+    __table_args__ = (
+        Index("ix_legal_tenant_code_created", "tenant_id", "form_code", "created_at"),
+        Index("ix_legal_tenant_case", "tenant_id", "case_number"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    form_code: Mapped[str] = mapped_column(String(24), nullable=False)
+    form_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    case_number: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(40), default="new", nullable=False)
+    payload: Mapped[dict] = mapped_column(__import__("sqlalchemy").JSON, default=dict, nullable=False)
+    due_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    deadline_approval: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+    approved_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
