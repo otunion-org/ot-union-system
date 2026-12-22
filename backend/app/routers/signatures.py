@@ -61,7 +61,9 @@ def create_signature_request(
     ))
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")
-    can_write = document.created_by == principal.subject or db.scalar(select(DocumentPermission.id).where(
+    # Match the document ACL policy: creator status alone does not bypass
+    # an explicit grant revocation or expiry.
+    can_write = db.scalar(select(DocumentPermission.id).where(
         DocumentPermission.tenant_id == tenant_id,
         DocumentPermission.document_id == document.id,
         DocumentPermission.subject == principal.subject,
