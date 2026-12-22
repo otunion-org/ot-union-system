@@ -483,3 +483,7 @@ class SignatureVerificationRead(BaseModel):
     provider_configured: bool
     evidence_count: int
     message: str
+
+
+class SignatureRequestDetail(SignatureRequestRead):
+    participants: list[SignatureParticipantRead]

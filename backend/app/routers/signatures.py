@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AuditEvent, Document, DocumentPermission, DocumentVersion, SignatureEvidence, SignatureParticipant, SignatureRequest
-from app.schemas import SignatureRequestCreate, SignatureRequestRead, SignatureVerificationRead
+from app.schemas import SignatureParticipantRead, SignatureRequestCreate, SignatureRequestDetail, SignatureRequestRead, SignatureVerificationRead
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/signature-requests", tags=["electronic signatures"])
@@ -91,6 +91,34 @@ def list_signature_requests(
             SignatureParticipant.subject == principal.subject,
         ).exists(),
     ).order_by(SignatureRequest.created_at.desc())).all())
+
+
+@router.get("/{request_id}", response_model=SignatureRequestDetail)
+def get_signature_request(
+    request_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    item = _request(db, request_id, tenant_id)
+    is_participant = db.scalar(select(SignatureParticipant.id).where(
+        SignatureParticipant.tenant_id == tenant_id,
+        SignatureParticipant.request_id == item.id,
+        SignatureParticipant.subject == principal.subject,
+    ).limit(1)) is not None
+    if item.created_by_subject != principal.subject and not is_participant:
+        raise HTTPException(status_code=403, detail="Signature request access denied")
+    participants = list(db.scalars(select(SignatureParticipant).where(
+        SignatureParticipant.tenant_id == tenant_id,
+        SignatureParticipant.request_id == item.id,
+    ).order_by(SignatureParticipant.sequence_number)).all())
+    return SignatureRequestDetail(
+        **{field: getattr(item, field) for field in (
+            "id", "document_id", "document_version_id", "document_sha256",
+            "status", "created_by_subject", "created_at", "cancelled_at",
+        )},
+        participants=[SignatureParticipantRead.model_validate(p) for p in participants],
+    )
 
 
 @router.post("/{request_id}/cancel", response_model=SignatureRequestRead)
