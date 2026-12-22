@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, Document, DocumentPermission, DocumentVersion, SignatureEvidence, SignatureParticipant, SignatureRequest
+from app.models import AuditEvent, Document, DocumentPermission, DocumentVersion, SignatureEvidence, SignatureParticipant, SignatureRequest, UserAccount
 from app.schemas import SignatureParticipantRead, SignatureRequestCreate, SignatureRequestDetail, SignatureRequestRead, SignatureVerificationRead
 from app.security import Principal, require_scope
 
@@ -51,6 +51,18 @@ def create_signature_request(
     ).limit(1)) is not None
     if not can_write:
         raise HTTPException(status_code=403, detail="Document write permission required")
+    # Only active, provisioned identities in this tenant may be assigned as signers.
+    active_subjects = set(db.scalars(select(UserAccount.subject).where(
+        UserAccount.tenant_id == tenant_id,
+        UserAccount.subject.in_(payload.participant_subjects),
+        UserAccount.is_active.is_(True),
+    )).all())
+    missing_subjects = set(payload.participant_subjects) - active_subjects
+    if missing_subjects:
+        raise HTTPException(
+            status_code=422,
+            detail="Every signer must have an active account in this organization",
+        )
     item = SignatureRequest(
         tenant_id=tenant_id, document_id=document.id,
         document_version_id=version.id, document_sha256=version.sha256,

@@ -1,0 +1,33 @@
+from uuid import uuid4
+
+import pytest
+from pydantic import ValidationError
+
+from app.routers.signatures import router
+from app.schemas import SignatureRequestCreate
+
+
+def test_signature_routes_are_registered():
+    routes = {(route.path, tuple(sorted(route.methods or []))) for route in router.routes}
+    assert ("/signature-requests", ("POST",)) in routes
+    assert ("/signature-requests", ("GET",)) in routes
+    assert ("/signature-requests/{request_id}", ("GET",)) in routes
+    assert ("/signature-requests/{request_id}/cancel", ("POST",)) in routes
+    assert ("/signature-requests/{request_id}/verification", ("GET",)) in routes
+
+
+def test_signature_request_rejects_duplicate_signers():
+    subject = "member-123"
+    with pytest.raises(ValidationError):
+        SignatureRequestCreate(
+            document_version_id=uuid4(),
+            participant_subjects=[subject, subject],
+        )
+
+
+def test_signature_request_trims_and_validates_signers():
+    request = SignatureRequestCreate(
+        document_version_id=uuid4(),
+        participant_subjects=[" member-123 "],
+    )
+    assert request.participant_subjects == ["member-123"]
