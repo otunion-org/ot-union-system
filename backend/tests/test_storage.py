@@ -58,3 +58,20 @@ def test_verify_rejects_malformed_expected_metadata(tmp_path):
 
     with pytest.raises(ValueError, match="metadata"):
         storage.verify(stored.key, "not-a-hash", stored.byte_size)
+
+
+def test_delete_removes_only_the_requested_object(tmp_path):
+    storage = LocalPrivateStorage(tmp_path / "private")
+    first = storage.put(io.BytesIO(b"first-object"), max_bytes=1024)
+    second = storage.put(io.BytesIO(b"second-object"), max_bytes=1024)
+
+    assert storage.delete(first.key) is True
+    assert storage.delete(first.key) is False
+    assert storage.exists(first.key) is False
+    assert storage.exists(second.key) is True
+
+
+def test_delete_rejects_invalid_keys(tmp_path):
+    storage = LocalPrivateStorage(tmp_path / "private")
+    with pytest.raises(ValueError, match="storage key"):
+        storage.delete("../outside")
