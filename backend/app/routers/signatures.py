@@ -23,6 +23,26 @@ def _request(db: Session, request_id: uuid.UUID, tenant_id: uuid.UUID) -> Signat
     return item
 
 
+def _ensure_request_not_expired(
+    item: SignatureRequest, actor_subject: str, db: Session
+) -> None:
+    """Persist expiry before rejecting any action on an expired request."""
+    if item.status not in {"pending", "partially_signed"} or item.expires_at is None:
+        return
+    expiry = item.expires_at
+    if expiry.tzinfo is None:
+        expiry = expiry.replace(tzinfo=timezone.utc)
+    if expiry <= datetime.now(timezone.utc):
+        item.status = "expired"
+        db.add(AuditEvent(
+            tenant_id=item.tenant_id, actor_subject=actor_subject,
+            action="signature.request_expired", target_type="signature_request",
+            target_id=str(item.id),
+        ))
+        db.commit()
+        raise HTTPException(status_code=410, detail="Signature request has expired")
+
+
 @router.post("", response_model=SignatureRequestRead, status_code=status.HTTP_201_CREATED)
 def create_signature_request(
     payload: SignatureRequestCreate,
@@ -143,6 +163,7 @@ def cancel_signature_request(
     item = _request(db, request_id, uuid.UUID(principal.tenant_id))
     if item.created_by_subject != principal.subject:
         raise HTTPException(status_code=403, detail="Only the requester can cancel this request")
+    _ensure_request_not_expired(item, principal.subject, db)
     if item.status not in {"pending", "partially_signed"}:
         raise HTTPException(status_code=409, detail="Signature request is no longer cancellable")
     item.status = "cancelled"
@@ -174,6 +195,7 @@ def decline_signature(
     ))
     if participant is None:
         raise HTTPException(status_code=404, detail="Signer participant not found")
+    _ensure_request_not_expired(item, principal.subject, db)
     if item.status not in {"pending", "partially_signed"} or participant.status != "pending":
         raise HTTPException(status_code=409, detail="Signature request is not awaiting this signer")
     participant.status = "declined"
@@ -207,20 +229,7 @@ def start_sign_session(
     ))
     if participant is None or item.status not in {"pending", "partially_signed"}:
         raise HTTPException(status_code=404, detail="Pending signer participant not found")
-    now = datetime.now(timezone.utc)
-    if item.expires_at is not None:
-        expiry = item.expires_at
-        if expiry.tzinfo is None:
-            expiry = expiry.replace(tzinfo=timezone.utc)
-        if expiry <= now:
-            item.status = "expired"
-            db.add(AuditEvent(
-                tenant_id=tenant_id, actor_subject=principal.subject,
-                action="signature.request_expired", target_type="signature_request",
-                target_id=str(item.id),
-            ))
-            db.commit()
-            raise HTTPException(status_code=410, detail="Signature request has expired")
+    _ensure_request_not_expired(item, principal.subject, db)
     earlier_pending = None
     if item.workflow_mode == "sequential":
         earlier_pending = db.scalar(select(SignatureParticipant.id).where(
