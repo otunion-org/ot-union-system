@@ -543,6 +543,28 @@ class CircleUserAssignmentRead(BaseModel):
     revocation_reason: str | None
     created_at: datetime
 
+class MembershipExitRequestCreate(BaseModel):
+    reason: str = Field(min_length=3, max_length=1000)
+
+
+class MembershipExitRequestReview(BaseModel):
+    decision: Literal["approve", "reject"]
+    note: str = Field(min_length=3, max_length=500)
+
+
+class MembershipExitRequestRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    member_id: uuid.UUID
+    reason: str
+    status: str
+    requested_by_subject: str
+    reviewed_by_subject: str | None
+    reviewed_at: datetime | None
+    review_note: str | None
+    created_at: datetime
+
+
 class EngagementEventCreate(BaseModel):
     member_id: uuid.UUID
     event_type: Literal["poll_participation", "information_acknowledged", "meeting_attendance", "training_attendance", "suggestion_accepted", "survey_completed", "volunteer_activity"]
