@@ -96,3 +96,30 @@ def test_role_cannot_reference_user_from_another_tenant(isolated_db):
     )
     with pytest.raises(IntegrityError):
         isolated_db.flush()
+
+
+def test_document_number_is_unique_within_tenant_but_not_across_tenants(isolated_db):
+    from app.models import Document
+
+    tenant_a = add_tenant(isolated_db, "tenant-a")
+    tenant_b = add_tenant(isolated_db, "tenant-b")
+    isolated_db.add_all([
+        Document(
+            tenant_id=tenant_a.id, document_id="IR-2026-001",
+            direction="incoming", subject="A баримт", created_by="user-a",
+        ),
+        Document(
+            tenant_id=tenant_b.id, document_id="IR-2026-001",
+            direction="incoming", subject="B баримт", created_by="user-b",
+        ),
+    ])
+    isolated_db.flush()
+
+    isolated_db.add(
+        Document(
+            tenant_id=tenant_a.id, document_id="IR-2026-001",
+            direction="incoming", subject="Давхардсан дугаар", created_by="user-a",
+        )
+    )
+    with pytest.raises(IntegrityError):
+        isolated_db.flush()
