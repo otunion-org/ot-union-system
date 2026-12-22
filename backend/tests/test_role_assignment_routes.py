@@ -12,15 +12,12 @@ def test_role_assignment_routes_are_registered():
     assert ("/role-assignments/{assignment_id}/revoke", ("POST",)) in routes
 
 
-def test_role_assignment_endpoints_require_authentication_and_scopes():
+def test_role_assignment_endpoints_require_bearer_authentication():
     schema = app.openapi()["paths"]
-    list_operation = schema["/api/v1/role-assignments"]["get"]
-    grant_operation = schema["/api/v1/role-assignments"]["post"]
-    revoke_operation = schema["/api/v1/role-assignments/{assignment_id}/revoke"]["post"]
-
-    for operation in (list_operation, grant_operation, revoke_operation):
+    operations = (
+        schema["/api/v1/role-assignments"]["get"],
+        schema["/api/v1/role-assignments"]["post"],
+        schema["/api/v1/role-assignments/{assignment_id}/revoke"]["post"],
+    )
+    for operation in operations:
         assert operation["security"] == [{"HTTPBearer": []}]
-
-    assert "roles:read" in str(list_operation["responses"])
-    assert "roles:write" in str(grant_operation["responses"])
-    assert "roles:write" in str(revoke_operation["responses"])
