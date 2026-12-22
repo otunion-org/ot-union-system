@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081a33">
+  <meta name="description" content="OT UNION — Оюу толгойн орон нутгийн ажилчдын үйлдвэрчний эвлэлийн нэгдсэн цахим систем.">
+  <title>OT UNION | Удирдлагын систем</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Mongolian:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+:root{--navy:#081a33;--navy2:#10294a;--gold:#d7ad55;--gold2:#f0d18a;--ink:#18283d;--muted:#718096;--line:#e6ebf1;--bg:#f4f6f9;--white:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Manrope","Noto Sans Mongolian",sans-serif;font-size:14px}.app-shell{min-height:100vh;display:flex}.sidebar{width:258px;background:linear-gradient(180deg,#081a33,#0b2341);color:#fff;display:flex;flex-direction:column;padding:26px 17px 18px;flex-shrink:0}.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;padding:0 8px 30px}.brand-mark{width:43px;height:43px;border:1px solid rgba(215,173,85,.65);border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:17px;letter-spacing:-1px;color:#fff;background:linear-gradient(145deg,#18395e,#0b1e38);box-shadow:0 5px 20px #0002}.brand-mark span{color:var(--gold)}.brand-copy{display:flex;flex-direction:column;gap:4px}.brand-copy strong{font-size:16px;letter-spacing:1.8px}.brand-copy small{font-size:8px;letter-spacing:1.8px;color:var(--gold2)}.side-caption{font-size:9px;letter-spacing:1.8px;color:#7f96b1;padding:0 12px 12px}.nav-list{display:grid;gap:5px}.nav-item{border:0;background:transparent;color:#aab9ca;text-align:left;padding:12px 13px;border-radius:9px;font:600 12px inherit;display:flex;align-items:center;gap:12px;cursor:pointer;transition:.18s}.nav-item:hover{background:#ffffff0d;color:#fff}.nav-item.active{background:linear-gradient(90deg,#d7ad5528,#d7ad550d);color:#fff;box-shadow:inset 3px 0 var(--gold)}.nav-icon{width:18px;text-align:center;color:var(--gold);font-size:17px}.sidebar-bottom{margin-top:auto}.secure-note{display:flex;gap:10px;align-items:center;padding:13px 10px;border:1px solid #ffffff18;border-radius:10px;background:#ffffff08}.secure-dot,.environment span,.date-dot{width:7px;height:7px;border-radius:50%;background:#d7ad55;display:inline-block;flex-shrink:0}.secure-note b,.secure-note small{display:block}.secure-note b{font-size:10px}.secure-note small{font-size:9px;color:#91a4ba;margin-top:4px}.sidebar-foot{font-size:9px;line-height:1.8;color:#7189a4;padding:16px 10px 0}.main-area{min-width:0;flex:1}.topbar{height:70px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 38px}.crumb{font-size:11px;color:#8491a2}.crumb i{font-style:normal;margin:0 10px;color:#c1c9d2}.crumb b{color:#27384d}.top-actions{display:flex;align-items:center;gap:17px}.environment{font-size:9px;letter-spacing:1px;color:#718096;display:flex;align-items:center;gap:8px}.environment span{background:#c89d48}.avatar{width:34px;height:34px;border-radius:50%;border:1px solid #e7d5ad;background:#fbf6ea;color:#9a7027;font-weight:800}.mobile-menu{display:none;border:0;background:none;font-size:20px}.content{max-width:1440px;margin:auto;padding:34px 40px 20px}.welcome-row{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:24px}.eyebrow{font-size:9px;letter-spacing:2px;color:#a27b32;font-weight:800;margin-bottom:8px}h1{font-size:28px;letter-spacing:-.8px;margin:0;color:var(--navy)}.welcome-row p,.section-heading p,.panel-heading p{color:var(--muted);font-size:11px;margin:8px 0 0}.date-chip{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);padding:10px 13px;border-radius:8px;color:#68778b;font-size:10px}.notice{display:flex;gap:13px;align-items:flex-start;background:#fffaf0;border:1px solid #f0dfb9;border-radius:10px;padding:14px 17px;margin-bottom:30px}.notice-symbol{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#ead5a5;color:#73551c;font-size:12px;font-weight:800;flex-shrink:0}.notice strong{font-size:11px;color:#73551c}.notice p{font-size:10px;color:#88774f;margin:4px 0 0;line-height:1.6}.section-heading,.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.section-heading{margin-bottom:15px}.section-heading h2,.panel-heading h2{font-size:14px;margin:0;color:#1b2d44}.section-tag{font-size:8px;letter-spacing:1.5px;color:#9ba7b5}.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.metric-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;text-align:left;cursor:pointer;min-width:0;transition:transform .18s,border-color .18s,box-shadow .18s}.metric-card:hover{transform:translateY(-2px);border-color:#d9c18d;box-shadow:0 10px 24px #152b4510}.metric-top{display:flex;align-items:center;justify-content:space-between;color:#738196;font-size:10px}.metric-icon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-size:17px}.metric-icon.blue{background:#eaf1fb;color:#315c92}.metric-icon.gold{background:#fbf3e2;color:#a77b2b}.metric-icon.green{background:#e9f5ef;color:#3c8965}.metric-icon.violet{background:#f0edfa;color:#7862ad}.metric-card>strong{display:block;font-size:17px;color:var(--navy);margin:14px 0 5px}.metric-card>small{display:block;font-size:9px;color:#8995a4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.card-link{display:block;margin-top:19px;padding-top:12px;border-top:1px solid #eff2f5;color:#a17a31;font-size:9px;font-weight:800}.lower-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:15px;margin-top:18px}.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}.status-pill{background:#eef5f0;color:#56816a;border-radius:20px;padding:6px 9px;font-size:8px;letter-spacing:.6px;font-weight:800}.roadmap{margin-top:19px}.road-item{display:grid;grid-template-columns:27px 1fr auto;align-items:center;gap:11px;padding:12px 0;border-top:1px solid #f0f2f5}.road-marker{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#f0f2f5;color:#9aa5b2;font-size:9px;font-weight:800}.road-item.done .road-marker{background:#e8f3ec;color:#548268}.road-item.current .road-marker{background:#fbf2df;color:#9a722a}.road-item b,.road-item small{display:block}.road-item b{font-size:10px}.road-item small{font-size:9px;color:#8995a4;margin-top:4px}.road-item em{font-style:normal;font-size:8px;color:#9a7a3e}.principles{padding-bottom:10px}.principle{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #f0f2f5}.principle:first-of-type{margin-top:12px}.principle>span{font-size:10px;font-weight:800;color:#bd9448;letter-spacing:1px}.principle b,.principle small{display:block}.principle b{font-size:10px}.principle small{font-size:9px;color:#8995a4;margin-top:4px}.page-footer{display:flex;justify-content:space-between;gap:15px;border-top:1px solid #e6ebf1;margin-top:24px;padding-top:15px;color:#9aa5b2;font-size:8px;letter-spacing:.6px}.page-footer span:first-child{color:#8e713b;font-weight:800;letter-spacing:1.2px}.module-placeholder{background:#fff;border:1px solid var(--line);border-radius:12px;padding:28px;margin-top:18px}.module-placeholder h2{font-size:17px;margin:0 0 8px;color:var(--navy)}.module-placeholder p{font-size:11px;line-height:1.7;color:#718096;max-width:650px}.module-placeholder .module-state{display:inline-block;margin-top:12px;padding:8px 11px;background:#fbf4e6;color:#8b682a;border-radius:7px;font-size:9px;font-weight:700}@media(max-width:1050px){.sidebar{width:225px}.content{padding:28px 25px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.lower-grid{grid-template-columns:1fr}}@media(max-width:700px){.sidebar{position:fixed;z-index:20;left:-270px;top:0;bottom:0;width:258px;transition:left .22s;box-shadow:12px 0 35px #06152b30}.sidebar.open{left:0}.topbar{height:58px;padding:0 16px;gap:12px}.mobile-menu{display:block;color:var(--navy)}.crumb{font-size:10px;flex:1}.top-actions{gap:8px}.environment{font-size:0;gap:0}.environment span{width:8px;height:8px}.avatar{width:31px;height:31px}.content{padding:25px 16px 18px}.welcome-row{align-items:flex-start;gap:12px;flex-direction:column}h1{font-size:24px}.date-chip{font-size:9px}.notice{padding:12px}.section-tag{display:none}.metric-grid{gap:10px}.metric-card{padding:14px}.metric-card>strong{font-size:14px}.metric-card>small{font-size:8px}.metric-top{font-size:9px}.metric-icon{width:28px;height:28px}.panel{padding:15px}.road-item{grid-template-columns:25px 1fr}.road-item em{grid-column:2}.page-footer{flex-direction:column;line-height:1.5}}
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="OT UNION нүүр хуудас">
+        <span class="brand-mark">OT<span>+</span></span>
+        <span class="brand-copy"><strong>OT UNION</strong><small>TOGETHER STRONGER</small></span>
+      </a>
+      <div class="side-caption">ҮНДСЭН ЦЭС</div>
+      <nav class="nav-list" aria-label="Үндсэн цэс">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">◈</span> Ерөнхий самбар</button>
+        <button class="nav-item" data-view="members"><span class="nav-icon">♙</span> Гишүүдийн мэдээлэл</button>
+        <button class="nav-item" data-view="circles"><span class="nav-icon">◎</span> Тойргийн удирдлага</button>
+        <button class="nav-item" data-view="finance"><span class="nav-icon">₮</span> Санхүү, татвар</button>
+        <button class="nav-item" data-view="documents"><span class="nav-icon">▤</span> Албан бичиг, архив</button>
+        <button class="nav-item" data-view="agreements"><span class="nav-icon">⚖</span> Хамтын гэрээ</button>
+        <button class="nav-item" data-view="cases"><span class="nav-icon">◇</span> Өргөдөл, гомдол</button>
+        <button class="nav-item" data-view="safety"><span class="nav-icon">＋</span> ХАБЭА мэдээлэл</button>
+        <button class="nav-item" data-view="reports"><span class="nav-icon">▥</span> Тайлан, шинжилгээ</button>
+        <button class="nav-item" data-view="digital-id"><span class="nav-icon">▣</span> Цахим үнэмлэх, QR</button>
+        <button class="nav-item" data-view="surveys"><span class="nav-icon">☷</span> Санал асуулга</button>
+        <button class="nav-item" data-view="community"><span class="nav-icon">◎</span> Гишүүдийн оролцоо</button>
+        <button class="nav-item" data-view="communications"><span class="nav-icon">▤</span> Мэдээлэл, контент</button>
+        <button class="nav-item" data-view="hr"><span class="nav-icon">♧</span> Хорооны хүний нөөц</button>
+        <button class="nav-item" data-view="integration"><span class="nav-icon">⇄</span> OT Union Hub холболт</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="secure-note"><span class="secure-dot"></span><span><b>Хамгаалалттай орчин</b><small>Нэвтрэлт холболт хүлээгдэж байна</small></span></div>
+        <div class="sidebar-foot">OT ҮЭХ Нэгдсэн цахим систем<br>© 2026 · Together Stronger</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="menuToggle" aria-label="Цэс нээх">☰</button>
+        <div class="crumb"><span>OT UNION</span><i>/</i><b id="crumbTitle">Ерөнхий самбар</b></div>
+        <div class="top-actions">
+          <span class="environment"><span></span> ХӨГЖҮҮЛЭЛТИЙН ХУВИЛБАР</span>
+          <button class="avatar" aria-label="Хэрэглэгчийн цэс">У</button>
+        </div>
+      </header>
+
+      <section class="content">
+        <div class="welcome-row">
+          <div>
+            <div class="eyebrow">НЭГДСЭН УДИРДЛАГЫН ОРЧИН</div>
+            <h1 id="pageTitle">Ерөнхий самбар</h1>
+            <p id="pageDescription">Үйлдвэрчний эвлэлийн үйл ажиллагааг нэг цонхноос удирдах орчин.</p>
+          </div>
+          <div class="date-chip"><span class="date-dot"></span> Системийн загвар · 2026</div>
+        </div>
+
+        <div class="notice">
+          <span class="notice-symbol">i</span>
+          <div><strong>Хөгжүүлэлтийн урьдчилсан хувилбар</strong><p>Энэ дэлгэц нь интерфэйсийн загвар. Бодит гишүүний мэдээлэл, санхүүгийн дүн, хувийн мэдээлэл холбогдоогүй.</p></div>
+        </div>
+
+        <div class="section-heading"><div><h2>Үйл ажиллагааны үндсэн чиглэл</h2><p>Модуль тус бүрийг сонгон хөгжүүлэлтийн дараагийн шатанд орно.</p></div><span class="section-tag">PLATFORM MODULES</span></div>
+
+        <div class="metric-grid">
+          <button class="metric-card" data-view="members"><span class="metric-top"><span>Гишүүдийн мэдээлэл</span><span class="metric-icon blue">♙</span></span><strong>Харах · хайх · нэгтгэсэн тайлан</strong><small>Харах · хайх · нэгтгэсэн тайлан</small><span class="card-link">Модуль нээх ↗</span></button>
+          <button class="metric-card" data-view="circles"><span class="metric-top"><span>Зохион байгуулалт</span><span class="metric-icon gold">◎</span></span><strong>9 тойрог</strong><small>Бүтцийн тохиргоо · удирдлага</small><span class="card-link">Модуль нээх ↗</span></button>
+          <button class="metric-card" data-view="finance"><span class="metric-top"><span>Санхүүгийн удирдлага</span><span class="metric-icon green">₮</span></span><strong>Ил тод бүртгэл</strong><small>Орлого · зарлага · баталгаажуулалт</small><span class="card-link">Модуль нээх ↗</span></button>
+          <button class="metric-card" data-view="documents"><span class="metric-top"><span>Баримт бичгийн сан</span><span class="metric-icon violet">▤</span></span><strong>Цахим архив</strong><small>Албан бичиг · шийдвэр · хувилбар</small><span class="card-link">Модуль нээх ↗</span></button>
+        </div>
+
+        <div class="lower-grid">
+          <section class="panel">
+            <div class="panel-heading"><div><h2>Хөгжүүлэлтийн үе шат</h2><p>Системийг аюулгүй, дараалалтай нэвтрүүлэх төлөвлөгөө</p></div><span class="status-pill">IN PROGRESS</span></div>
+            <div class="roadmap">
+              <div class="road-item done"><span class="road-marker">✓</span><div><b>Суурь backend</b><small>FastAPI · өгөгдлийн сан · үндсэн API</small></div><em>Суурь бэлэн</em></div>
+              <div class="road-item current"><span class="road-marker">02</span><div><b>Гар утасны веб интерфэйс</b><small>Удирдлагын самбар · модуль цэс · responsive загвар</small></div><em>Одоо</em></div>
+              <div class="road-item"><span class="road-marker">03</span><div><b>Бодит API холболт</b><small>Нэвтрэлт · эрхийн түвшин · гишүүдийн мэдээлэл</small></div><em>Дараагийн</em></div>
+              <div class="road-item"><span class="road-marker">04</span><div><b>Үйлдвэрлэлийн орчин</b><small>Домэйн · HTTPS · хамгаалалт · нөөцлөлт</small></div><em>Төлөвлөгөө</em></div>
+            </div>
+          </section>
+          <section class="panel principles">
+            <div class="panel-heading"><div><h2>Системийн зарчим</h2><p>OT UNION платформын суурь стандарт</p></div></div>
+            <div class="principle"><span>01</span><div><b>Нэг систем, нэгдсэн мэдээлэл</b><small>Апп, веб, удирдлагын орчны уялдаа</small></div></div>
+            <div class="principle"><span>02</span><div><b>Эрхийн нарийн хяналт</b><small>Албан үүрэгт тохирсон хандалт</small></div></div>
+            <div class="principle"><span>03</span><div><b>Мөрдөх боломжтой бүртгэл</b><small>Өөрчлөлт бүрийн аудитын мөр</small></div></div>
+            <div class="principle"><span>04</span><div><b>Гишүүн төвтэй загвар</b><small>Гар утаснаас ашиглахад хялбар</small></div></div>
+          </section>
+        </div>
+        <footer class="page-footer"><span>OT UNION · TOGETHER STRONGER</span><span>Хөгжүүлэлтийн орчин · Бодит мэдээлэл агуулаагүй</span></footer>
+      </section>
+    </main>
+  </div>
+  <script>
+const pageInfo = {
+  overview: ["Ерөнхий самбар", "Үйлдвэрчний эвлэлийн үйл ажиллагааг нэг цонхноос удирдах орчин."],
+  members: ["Гишүүдийн мэдээлэл", "Тусдаа гишүүнчлэлийн application-аас ирсэн мэдээллийг эрхийн дагуу харах, хайх, тайлангаар нэгтгэх модуль. Энд гишүүн шинээр бүртгэхгүй."],
+  circles: ["Тойргийн удирдлага", "9 тойргийн бүтэц, удирдлагын мэдээлэл. Гишүүний тойргийн харьяаллыг тусдаа гишүүнчлэлийн application удирдана."],
+  finance: ["Санхүү, татвар", "Гишүүний татвар, орлого, зарлага, төсөв болон баталгаажуулалтын модуль."],
+  documents: ["Албан бичиг, архив", "Албан бичиг, хурлын тэмдэглэл, шийдвэр, гэрээ болон цахим архив."],
+  agreements: ["Хамтын гэрээ", "Хамтын гэрээний заалт, хэрэгжилтийн төлөв, нотлох баримтын хяналт."],
+  cases: ["Өргөдөл, гомдол", "Гишүүдийн хүсэлт, өргөдөл, гомдлын нууцлалтай бүртгэл, шийдвэрлэлтийн явц."],
+  safety: ["ХАБЭА мэдээлэл", "Аюултай нөхцөл, осол, зөрчлийн мэдээлэл болон арга хэмжээний хяналт."],
+  reports: ["Тайлан, шинжилгээ", "Үйл ажиллагаа, гишүүнчлэл, санхүүгийн нэгтгэсэн тайлан, үзүүлэлт."],
+  "digital-id": ["Цахим үнэмлэх, QR", "OT Union Hub-аас ирсэн цахим үнэмлэх, гэрчилгээний төлөв болон QR баталгаажуулалтын мэдээллийг эрхийн дагуу харах модуль."],
+  surveys: ["Санал асуулга", "Гишүүдийн санал асуулгын агуулга, оролцоо, үр дүнгийн нэгтгэлийг харах модуль."],
+  community: ["Гишүүдийн оролцоо", "OT Union Hub-ийн гишүүдийн булан, оролцооны үзүүлэлт болон зөвшөөрөгдсөн агуулгын хяналт."],
+  communications: ["Мэдээлэл, контент", "evlel.mn болон OT UNION-ийн мэдээллийн сувгуудын редакц, нийтлэл, контентын календарь."],
+  hr: ["Хорооны хүний нөөц", "Хорооны ажилтны үүрэг, ажлын гүйцэтгэл, үнэлгээ болон сургалтын мэдээлэл."],
+  integration: ["OT Union Hub холболт", "Гишүүнчлэлийн эх апптай сервер хоорондын зөвхөн унших API холболтын төлөв, синхрончлолын хяналт. Одоогоор бодит синхрончлол идэвхгүй."]
+};
+
+const navButtons = [...document.querySelectorAll("[data-view]")];
+const content = document.querySelector(".content");
+const initialContent = content.innerHTML;
+
+function openView(key) {
+  const info = pageInfo[key] || pageInfo.overview;
+  navButtons.forEach(button => button.classList.toggle("active", button.dataset.view === key));
+  document.getElementById("crumbTitle").textContent = info[0];
+  document.getElementById("pageTitle").textContent = info[0];
+  document.getElementById("pageDescription").textContent = info[1];
+
+  if (key === "overview") {
+    content.innerHTML = initialContent;
+    bindNavigation();
+    return;
+  }
+
+  const old = content.querySelector(".module-placeholder");
+  if (old) old.remove();
+  const section = document.createElement("section");
+  section.className = "module-placeholder";
+  const heading = document.createElement("h2");
+  heading.textContent = info[0];
+  const description = document.createElement("p");
+  description.textContent = info[1];
+  const state = document.createElement("span");
+  state.className = "module-state";
+  state.textContent = "Дараагийн хөгжүүлэлтийн шатанд API-тай холбогдоно";
+  section.append(heading, description, state);
+  if (key === "integration") {
+    const details = document.createElement("div");
+    details.className = "integration-details";
+    const statusCard = document.createElement("div");
+    statusCard.className = "notice";
+    const statusText = document.createElement("div");
+    const statusTitle = document.createElement("strong");
+    statusTitle.textContent = "Холболтын бэлтгэл хийгдсэн · Бодит синхрончлол идэвхгүй";
+    const statusDescription = document.createElement("p");
+    statusDescription.textContent = "Alpha Fox-оос API-ийн албан ёсны баримт болон зөвхөн унших эрхтэй серверийн токен ирсний дараа бодит холболтыг туршина.";
+    statusText.append(statusTitle, statusDescription);
+    statusCard.append(statusText);
+    details.append(statusCard);
+
+    const endpointCard = document.createElement("div");
+    endpointCard.className = "panel";
+    const endpointHeading = document.createElement("h2");
+    endpointHeading.textContent = "Дотоод бэлэн байдлын API";
+    const endpoint = document.createElement("code");
+    endpoint.textContent = "GET /api/v1/integrations/ot-union-hub/status";
+    const endpointNote = document.createElement("p");
+    endpointNote.textContent = "integrations:read эрх шаарддаг. Зөвхөн холболтын тохиргооны төлөв буцаана; API токен болон гадаад URL харуулахгүй.";
+    endpointCard.append(endpointHeading, endpoint, endpointNote);
+    details.append(endpointCard);
+
+    const rulesCard = document.createElement("div");
+    rulesCard.className = "panel";
+    const rulesHeading = document.createElement("h2");
+    rulesHeading.textContent = "Мэдээллийн урсгалын зарчим";
+    const rules = document.createElement("ul");
+    [
+      "OT Union Hub нь гишүүнчлэлийн үндсэн бүртгэлийн эх сурвалж.",
+      "OT UNION удирдлагын систем гишүүний мэдээллийг зөвхөн эрхийн дагуу уншина.",
+      "Гишүүн шинээр бүртгэх, мэдээлэл засах, төлөв болон тойрог өөрчлөх үйлдэл энд байхгүй.",
+      "Нууц токен зөвхөн backend орчинд хадгалагдана."
+    ].forEach(item => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      rules.append(li);
+    });
+    rulesCard.append(rulesHeading, rules);
+    details.append(rulesCard);
+    section.append(details);
+  }
+
+  content.append(section);
+  document.getElementById("sidebar").classList.remove("open");
+}
+
+function bindNavigation() {
+  document.querySelectorAll("[data-view]").forEach(button => {
+    button.addEventListener("click", () => openView(button.dataset.view));
+  });
+}
+bindNavigation();
+
+document.getElementById("menuToggle").addEventListener("click", () => {
+  document.getElementById("sidebar").classList.toggle("open");
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") document.getElementById("sidebar").classList.remove("open");
+});
+</script>
+</body>
+</html>
