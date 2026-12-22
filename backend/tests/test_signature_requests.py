@@ -14,6 +14,8 @@ def test_signature_routes_are_registered():
     assert ("/signature-requests/{request_id}", ("GET",)) in routes
     assert ("/signature-requests/{request_id}/cancel", ("POST",)) in routes
     assert ("/signature-requests/{request_id}/verification", ("GET",)) in routes
+    assert ("/signature-requests/{request_id}/participants/{participant_id}/sign-session", ("POST",)) in routes
+    assert ("/signature-requests/{request_id}/participants/{participant_id}/decline", ("POST",)) in routes
 
 
 def test_signature_request_rejects_duplicate_signers():

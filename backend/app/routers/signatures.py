@@ -206,6 +206,17 @@ def start_sign_session(
     ))
     if participant is None or item.status not in {"pending", "partially_signed"}:
         raise HTTPException(status_code=404, detail="Pending signer participant not found")
+    earlier_pending = db.scalar(select(SignatureParticipant.id).where(
+        SignatureParticipant.tenant_id == tenant_id,
+        SignatureParticipant.request_id == item.id,
+        SignatureParticipant.sequence_number < participant.sequence_number,
+        SignatureParticipant.status == "pending",
+    ).limit(1))
+    if earlier_pending is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="An earlier signer must complete their step first",
+        )
     # No provider has been selected or configured. Never simulate a signature.
     raise HTTPException(status_code=503, detail="Qualified signature provider is not configured; no signature was created")
 
