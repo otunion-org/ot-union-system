@@ -53,3 +53,12 @@ Expected token claims:
 - Tenant scoping is applied in API queries, but database row-level security and full security review remain outstanding.
 - Secure document storage, encryption/key management, append-only audit enforcement, rate limiting, operational monitoring, retention, and backup/restore tests remain outstanding.
 - Do not enter real member data, real dispute narratives, health information, or evidence documents, and do not expose this API publicly.
+
+
+## Health and safety incident API
+
+- `POST /api/v1/safety-incidents` — requires `safety:report`; records a minimal incident report and a content-free audit event.
+- `GET /api/v1/safety-incidents` — requires `safety:read`; returns standard-confidentiality records only. Restricted records require the additional `safety:read_restricted` scope.
+- `PATCH /api/v1/safety-incidents/{incident_id}/status` — requires `safety:manage`; enforces explicit workflow transitions and records an audit event.
+- Evidence is represented only by a secure storage reference; evidence bytes and sensitive attachments must live in a separately authorized storage service.
+- This API does not replace emergency reporting, statutory accident investigation, or the employer's approved HSE process. Do not send real incident narratives or personal/medical information until identity, restricted-scope governance, secure storage, retention, monitoring, and incident-response controls have passed production review.
