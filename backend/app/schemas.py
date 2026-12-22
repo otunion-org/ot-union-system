@@ -9,7 +9,7 @@ _SECURE_REF_PATTERN = r"^[A-Za-z0-9._:-]+$"
 
 
 class MemberCreate(BaseModel):
-    membership_number: str = Field(min_length=1, max_length=50, pattern=r"^[A-Za-z0-9._-]+$")
+    """Registration input; membership_number is server-generated and never client supplied."""
     circle_id: uuid.UUID | None = None
 
 
