@@ -47,7 +47,7 @@ def test_member_directory_filters_and_limits_read_only_query():
 
     assert result == []
     assert "members.tenant_id" in sql
-    assert "members.membership_number LIKE" in sql
+    assert "lower(members.membership_number) LIKE lower(?)" in sql
     assert "members.status" in sql
     assert "members.circle_id" in sql
     assert "LIMIT" in sql
