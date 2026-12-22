@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import DocumentsModule from "./DocumentsModule";
 import EngagementModule from "./EngagementModule";
 import AnalyticsModule from "./AnalyticsModule";
@@ -50,13 +50,29 @@ const cards = [
 ];
 
 function App() {
-  const [active, setActive] = useState<Section>("home");
+  const sectionFromHash = (): Section => {
+    const value = window.location.hash.replace(/^#\\/?/, "");
+    return navItems.some((item) => item.id === value) ? value as Section : "home";
+  };
+  const [active, setActive] = useState<Section>(sectionFromHash);
   const [menuOpen, setMenuOpen] = useState(false);
   const current = navItems.find((item) => item.id === active) ?? navItems[0];
+
+  useEffect(() => {
+    const syncSection = () => setActive(sectionFromHash());
+    window.addEventListener("popstate", syncSection);
+    window.addEventListener("hashchange", syncSection);
+    return () => {
+      window.removeEventListener("popstate", syncSection);
+      window.removeEventListener("hashchange", syncSection);
+    };
+  }, []);
 
   const navigate = (section: Section) => {
     setActive(section);
     setMenuOpen(false);
+    const nextHash = section === "home" ? "#/home" : "#/" + section;
+    if (window.location.hash !== nextHash) window.history.pushState({ section }, "", nextHash);
   };
 
 
@@ -81,7 +97,7 @@ function App() {
           <div className="sidebar-label">ҮНДСЭН ЦЭС</div>
           <nav>
             {navItems.map(({ id, label, icon: Icon }) => (
-              <button key={id} className={`nav-item ${active === id ? "active" : ""}`} onClick={() => navigate(id)}>
+              <button key={id} type="button" aria-current={active === id ? "page" : undefined} className={`nav-item ${active === id ? "active" : ""}`} onClick={() => navigate(id)}>
                 <Icon size={18} /><span>{label}</span>{active === id && <ChevronRight size={16} className="nav-arrow" />}
               </button>
             ))}
