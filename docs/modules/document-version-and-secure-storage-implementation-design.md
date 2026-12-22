@@ -91,7 +91,7 @@ Any byte change invalidates the prior digest and requires a new version and sign
 
 ## 9. Current blockers and next implementation sequence
 
-The migration directory contains historically numbered revisions, including parallel-looking `0002` and `0003` files. The document revision chain proceeds through `0004_dispute_deadline_events`, `0003_documents`, `0005_governance_tasks`, and `0006_document_reply_link`. Before writing a migration, run Alembic history/current/heads against a disposable test database and reconcile every head. Do not infer the next revision number from filenames.
+The migration directory has repeated numeric filename prefixes (`0002` and `0003`), but source inspection shows the declared `down_revision` links form one sequential chain: `0001_initial_schema` → `0002_audit_events` → `0002_dispute_commission` → `0003_governance_meetings` → `0004_dispute_deadline_events` → `0003_documents` → `0005_governance_tasks` → `0006_document_reply_link`. Therefore duplicate filename prefixes alone do not prove parallel heads. The actual Alembic graph still needs runtime verification with `alembic history`, `alembic heads`, and `alembic current` against a disposable database before adding a migration. The next revision ID must be unique (for example, a descriptive `0007_document_versions` only after confirming the graph), not selected by guessing from the filename sequence.
 
 Then implement: (1) validate migration graph and clean test database; (2) DocumentVersion model and migration; (3) isolated storage adapter; (4) upload validation and integrity service; (5) authorized download and tenant-isolation tests; (6) database-backed permissions; (7) signature request/participant/evidence APIs and provider adapter.
 
