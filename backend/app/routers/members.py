@@ -132,9 +132,12 @@ def get_member(
     principal: Principal = Depends(require_scope("members:read")),
     db: Session = Depends(get_db),
 ) -> Member:
-    if not _has_committee_wide_directory_access(db, principal):
-        raise HTTPException(status_code=403, detail="Committee-wide member directory access required")
-    return _member_for_tenant(db, member_id, uuid.UUID(principal.tenant_id))
+    if _has_committee_wide_directory_access(db, principal):
+        return _member_for_tenant(db, member_id, uuid.UUID(principal.tenant_id))
+    allowed = _accessible_circle_ids(db, principal)
+    return _member_for_tenant(
+        db, member_id, uuid.UUID(principal.tenant_id), allowed_circle_ids=allowed
+    )
 
 
 # Member records are mastered by OT Union Hub. This portal intentionally
