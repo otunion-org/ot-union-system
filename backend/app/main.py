@@ -15,6 +15,7 @@ from app.routers.members import router as members_router
 from app.routers.membership_exit import router as membership_exit_router
 from app.routers.role_assignments import router as role_assignments_router
 from app.routers.signatures import router as signatures_router
+from app.routers.safety_incidents import router as safety_incidents_router
 from app.settings import settings
 
 app = FastAPI(
@@ -38,6 +39,7 @@ app.include_router(engagement_router, prefix=settings.api_prefix)
 app.include_router(hub_integration_router, prefix=settings.api_prefix)
 app.include_router(ai_router, prefix=settings.api_prefix)
 app.include_router(signatures_router, prefix=settings.api_prefix)
+app.include_router(safety_incidents_router, prefix=settings.api_prefix)
 
 
 @app.get("/health", tags=["system"])
