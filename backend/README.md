@@ -13,19 +13,13 @@ uvicorn app.main:app --reload
 
 Then open `http://127.0.0.1:8000/health` or `http://127.0.0.1:8000/docs`.
 
-## Database setup
+## Database and migrations
 
-The local default is SQLite. From the `backend` directory run:
-
-```bash
-alembic upgrade head
-```
-
-For PostgreSQL, configure `DATABASE_URL` privately. Never commit credentials.
+The local default is SQLite. Configure PostgreSQL privately for a production-like environment. Never commit credentials. Apply only reviewed migrations before deployment.
 
 ## OIDC authentication
 
-Protected membership endpoints validate RS256 JWT access tokens against the configured JWKS endpoint and require matching issuer, audience, expiry, subject, tenant claim, and scopes.
+Protected endpoints validate RS256 JWT access tokens against the configured JWKS endpoint and require matching issuer, audience, expiry, subject, tenant claim, and scopes.
 
 Configure these private environment variables only after selecting and setting up a real identity provider:
 
@@ -35,35 +29,30 @@ Configure these private environment variables only after selecting and setting u
 
 If these settings are missing, protected endpoints fail closed with HTTP 503. No local or hard-coded test identity is accepted.
 
-Expected token claims:
-- `sub`: identity-provider subject
-- `tenant_id`: tenant UUID
-- `scope`: space-separated scopes, including `members:read` or `members:write`
+## Current API surface
 
-## Membership API
+- `GET /api/v1/members` and `GET /api/v1/members/{member_id}` — require `members:read`; tenant-scoped, read-only directory access.
+- `GET /api/v1/circles` — requires `circles:read`; lists tenant circles.
+- `GET /api/v1/circles/summary` — requires `circles:read`; returns aggregate member counts by circle.
+- `POST /api/v1/circles` and `PATCH /api/v1/circles/{circle_id}` — require `circles:write`; manage circle structure only, not member assignment.
+- `GET /api/v1/dashboard/summary` — requires `dashboard:read`; returns tenant-scoped aggregate counts.
+- `GET /api/v1/audit-events` — requires `audit:read`; returns tenant-scoped audit metadata.
+- `GET /api/v1/integrations/ot-union-hub/status` — requires `integrations:read`; returns safe integration readiness metadata only.
 
-- `GET /api/v1/members` — requires `members:read`; returns at most 200 minimal records for the token tenant.
-- `GET /api/v1/members/{member_id}` — requires `members:read`; returns one minimal record only when it belongs to the token tenant.
-- `POST /api/v1/members` — requires `members:write`; creates a pending membership record and an audit event.
-- `PATCH /api/v1/members/{member_id}/status` — requires `members:write`; changes status to `pending`, `active`, `suspended`, or `resigned`, and records an audit event.
-- `PATCH /api/v1/members/{member_id}/circle` — requires `members:write`; assigns an active same-tenant circle, or clears the assignment with `circle_id: null`, and records an audit event.
-- Optional `circle_id` must refer to an active circle in the same tenant.
+## Membership system boundary
 
-Only membership number, status, circle, ID, and creation time are exposed. No names, contact details, health information, or payroll data are collected by these starter endpoints.
+The separate OT Union Hub membership application remains the authoritative source for member enrollment, personal profile changes, membership status, and circle assignment. This management API must not create members, edit member profiles, change member status, or assign members to circles.
 
-## Circle and audit APIs
+The local `members` table is a transitional read model. Live synchronization is not enabled because the external API contract and read-only credentials have not yet been supplied and verified. Do not enter production membership data into this system.
 
-- `GET /api/v1/circles` — requires `circles:read`; lists only the token tenant's circles.
-- `POST /api/v1/circles` — requires `circles:write`; creates a circle in the token tenant and records `circle.created`.
-- `PATCH /api/v1/circles/{circle_id}` — requires `circles:write`; updates a circle or deactivates it with `is_active: false`; records `circle.updated`.
-- `GET /api/v1/audit-events?limit=100` — requires `audit:read`; returns up to 200 newest audit metadata records for the token tenant.
-- Member creation records `member.created`; status changes record `member.status_changed`. Audit rows store actor subject, action, target type/id and timestamp; they do not copy member personal data.
+## Finance module status
 
-## Current limitations — not production-ready
+Finance endpoints and ledger storage are not implemented yet. Do not record actual dues, income, expenses, balances, or payroll data in the prototype. The finance design must establish approval roles, supporting-document retention, immutable audit history, period closing, and reconciliation before live records are accepted.
+
+## Production limitations
 
 - No identity provider is provisioned; MFA is not configured or verified.
-- Token validation code is present but has not yet been integration-tested against a real provider.
+- Token validation has not been integration-tested against a real identity provider.
 - Role assignment records are not yet connected to scope issuance or administration.
-- Tenant scoping is applied in membership queries, but database row-level security and full security review remain outstanding.
-- Audit event creation and a tenant-scoped read endpoint are implemented, but append-only database enforcement, rate limiting, operational monitoring, retention, and backup/restore tests remain outstanding.
-- Do not enter real member data or expose this API publicly.
+- Database row-level security, append-only audit enforcement, rate limiting, monitoring, retention, and backup/restore tests remain outstanding.
+- Do not expose this API publicly or use it for real personal or financial data until security and operational reviews are complete.
