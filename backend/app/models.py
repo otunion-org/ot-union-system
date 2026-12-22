@@ -259,12 +259,15 @@ class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
         UniqueConstraint("tenant_id", "document_id", name="uq_document_tenant_number"),
+        UniqueConstraint("tenant_id", "id", name="uq_document_tenant_id"),
+        ForeignKeyConstraint(["tenant_id", "reply_to_document_id"], ["documents.tenant_id", "documents.id"], name="fk_document_reply_same_tenant"),
         Index("ix_document_tenant_status_due", "tenant_id", "status", "due_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
     document_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    reply_to_document_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
     direction: Mapped[str] = mapped_column(String(16), nullable=False)
     subject: Mapped[str] = mapped_column(String(300), nullable=False)
     organization: Mapped[str | None] = mapped_column(String(180), nullable=True)
