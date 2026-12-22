@@ -12,6 +12,7 @@ from app.routers.governance_tasks import router as governance_tasks_router
 from app.routers.engagement import router as engagement_router
 from app.routers.hub_integration import router as hub_integration_router
 from app.routers.members import router as members_router
+from app.routers.membership_exit import router as membership_exit_router
 from app.routers.role_assignments import router as role_assignments_router
 from app.routers.signatures import router as signatures_router
 from app.settings import settings
@@ -24,6 +25,7 @@ app = FastAPI(
 
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(members_router, prefix=settings.api_prefix)
+app.include_router(membership_exit_router, prefix=settings.api_prefix)
 app.include_router(role_assignments_router, prefix=settings.api_prefix)
 app.include_router(circles_router, prefix=settings.api_prefix)
 app.include_router(circle_assignments_router, prefix=settings.api_prefix)
