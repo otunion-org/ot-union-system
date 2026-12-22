@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { FilePlus2, Search, Filter, CalendarClock, FileText, X, CheckCircle2 } from "lucide-react";
 
 type Direction = "Ирсэн" | "Явсан" | "Дотоод";
@@ -38,7 +38,7 @@ export default function DocumentsModule() {
     closed: rows.filter((r) => r.status === "Хаасан").length,
   };
 
-  function registerDocument(event: React.FormEvent<HTMLFormElement>) {
+  function registerDocument(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const year = new Date().getFullYear();
     const prefix = direction === "Ирсэн" ? "ИР" : direction === "Явсан" ? "ЯВ" : "ДОТ";
