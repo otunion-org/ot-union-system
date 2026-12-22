@@ -9,6 +9,12 @@ class Settings(BaseSettings):
     oidc_issuer: str | None = None
     oidc_audience: str | None = None
     oidc_jwks_url: str | None = None
+    # Optional external AI provider configuration. Keep the key in server
+    # environment/secret storage; never commit it to the repository.
+    ai_api_key: str | None = None
+    ai_api_base_url: str = "https://api.openai.com/v1"
+    ai_model: str = "gpt-4.1-mini"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
