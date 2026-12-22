@@ -34,7 +34,7 @@ All routes listed below use tenant IDs derived from the validated principal in t
 | Governance meetings | POST `/governance/meetings/{id}/decisions` | `governance:decisions:write` | `governance:decisions:create` | Do not conflate create with approve |
 | Governance meetings | GET `/governance/meetings/{id}/decisions` | `governance:read` | `governance:decisions:read` | Decision visibility |
 | Governance meetings | PATCH `/governance/decisions/{id}/status` | `governance:decisions:write` | `governance:decisions:status:update` | Formal decision status |
-| Governance meetings | Additional POST route under meeting | `governance:write` | Must identify exact route before implementation | Source decorator was multiline; inspect full function signature |
+| Governance meetings | POST `/governance/meetings/{meeting_id}/attendance` | `governance:write` | `governance:attendance:create` | Confirmed from multiline decorator; attendance is personal data |
 | Governance meetings | GET `/governance/meetings/{id}/attendance` | `governance:read` | `governance:attendance:read` | Attendance data is personal data |
 | Governance tasks | GET `/governance/tasks` | `governance:read` | `governance:tasks:read` | Tenant-wide list currently |
 | Governance tasks | POST `/governance/tasks/decisions/{decision_id}` | `governance:tasks:write` | `governance:tasks:create` | Requires same-tenant decision |
@@ -49,9 +49,13 @@ All routes listed below use tenant IDs derived from the validated principal in t
 | Disputes | GET `/disputes/{case_id}/hearings` | `disputes:read` | `disputes:hearing:read` | Case assignment access needed |
 | Disputes | PATCH `/disputes/{case_id}/hearings/{hearing_id}` | `disputes:hearings:write` | `disputes:hearing:update` | Hearing workflow |
 | Disputes | GET `/disputes/{case_id}/deadlines` | `disputes:read` | `disputes:deadline:read` | Legal deadline metadata |
-| Audit | GET `/audit` | `audit:read` | `audit:read` | High sensitivity; restrict access |
+| Audit | GET `/audit-events` | `audit:read` | `audit:read` | Confirmed router prefix; high sensitivity, restrict access |
 | AI | GET `/ai/agents` | `ai:use` | `ai:agents:read` | Do not expose internal agent configuration unnecessarily |
 | AI | POST `/ai/ask` | `ai:use` | `ai:ask` | Input classification and data leakage controls required |
+
+
+| Disputes | POST `/disputes/{case_id}/deadlines` | `disputes:deadlines:write` | `disputes:deadline:create` | Deadline basis and due date require legal verification |
+| Disputes | PATCH `/disputes/{case_id}/deadlines/{deadline_id}/filed` | `disputes:deadlines:write` | `disputes:deadline:file` | Filing evidence and timestamps must be auditable |
 
 ## 3. Confirmed design gaps
 
@@ -62,7 +66,7 @@ All routes listed below use tenant IDs derived from the validated principal in t
 5. **Attendance and audit data require restricted access.**
 6. **Document owner assignment is not yet an account-directory foreign key.** A free-text subject must not be treated as a verified active user.
 7. **Decision creation and decision approval must remain separate permissions.** A route that records a decision must not automatically imply authority to approve it.
-8. **One governance meeting POST route requires exact route-path extraction** before a final inventory can be declared complete.
+8. **Governance attendance creation route is now confirmed** as `POST /governance/meetings/{meeting_id}/attendance`; it uses `governance:write` today and should receive a distinct attendance-create permission in the RBAC design.
 
 ## 4. Implementation acceptance criteria
 
