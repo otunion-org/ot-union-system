@@ -7,8 +7,8 @@ def test_document_version_routes_are_registered():
         (route.path, tuple(sorted(route.methods or [])))
         for route in router.routes
     }
-    assert ("/{document_uuid}/versions", ("GET",)) in routes
-    assert ("/{document_uuid}/versions/{version_uuid}", ("GET",)) in routes
+    assert ("/documents/{document_uuid}/versions", ("GET",)) in routes
+    assert ("/documents/{document_uuid}/versions/{version_uuid}", ("GET",)) in routes
 
 
 def test_document_version_endpoints_require_bearer_authentication():
