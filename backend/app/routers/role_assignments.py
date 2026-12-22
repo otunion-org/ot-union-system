@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -17,15 +17,30 @@ router = APIRouter(prefix="/role-assignments", tags=["role assignments"])
 @router.get("", response_model=list[RoleAssignmentRead])
 def list_role_assignments(
     include_revoked: bool = False,
+    include_inactive: bool = False,
     limit: int = Query(default=100, ge=1, le=200),
     principal: Principal = Depends(require_scope("roles:read")),
     db: Session = Depends(get_db),
 ) -> list[RoleAssignment]:
+    """Return currently effective assignments by default.
+
+    include_inactive includes future and expired assignments.
+    include_revoked independently includes revoked records.
+    """
+    now = datetime.now(timezone.utc)
     statement = select(RoleAssignment).where(
         RoleAssignment.tenant_id == uuid.UUID(principal.tenant_id)
     )
     if not include_revoked:
         statement = statement.where(RoleAssignment.revoked_at.is_(None))
+    if not include_inactive:
+        statement = statement.where(
+            RoleAssignment.valid_from <= now,
+            or_(
+                RoleAssignment.valid_until.is_(None),
+                RoleAssignment.valid_until > now,
+            ),
+        )
     return list(db.scalars(
         statement.order_by(RoleAssignment.created_at.desc()).limit(limit)
     ).all())
