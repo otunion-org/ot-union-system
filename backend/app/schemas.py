@@ -58,3 +58,34 @@ class AuditEventRead(BaseModel):
     target_type: str
     target_id: str
     occurred_at: datetime
+
+
+class DocumentCreate(BaseModel):
+    document_id: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9._/-]+$")
+    direction: Literal["incoming", "outgoing", "internal"]
+    subject: str = Field(min_length=1, max_length=300)
+    organization: str | None = Field(default=None, max_length=180)
+    owner_subject: str | None = Field(default=None, max_length=255)
+    due_at: datetime | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+
+
+class DocumentStatusUpdate(BaseModel):
+    status: Literal["registered", "in_progress", "waiting_reply", "closed"]
+
+
+class DocumentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_id: str
+    direction: str
+    subject: str
+    organization: str | None
+    owner_subject: str | None
+    due_at: datetime | None
+    status: str
+    notes: str | None
+    created_by: str
+    created_at: datetime
+    updated_at: datetime
