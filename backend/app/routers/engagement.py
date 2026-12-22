@@ -1,0 +1,151 @@
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import AuditEvent, EngagementEvent, Member, UserAccount
+from app.schemas import EngagementEventCreate, EngagementEventRead, EngagementEventReview, EngagementSummary
+from app.security import Principal, require_scope
+
+router = APIRouter(prefix="/engagement", tags=["member engagement"])
+
+
+def _current_member(db: Session, principal: Principal) -> uuid.UUID:
+    account = db.scalar(select(UserAccount).where(
+        UserAccount.tenant_id == uuid.UUID(principal.tenant_id),
+        UserAccount.subject == principal.subject,
+        UserAccount.is_active.is_(True),
+    ))
+    if account is None or account.member_id is None:
+        raise HTTPException(status_code=404, detail="Hub-linked membership is not available")
+    return account.member_id
+
+
+@router.get("/me", response_model=EngagementSummary)
+def my_engagement(
+    principal: Principal = Depends(require_scope("engagement:read:self")),
+    db: Session = Depends(get_db),
+) -> EngagementSummary:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    member_id = _current_member(db, principal)
+    approved = db.scalar(select(func.count()).select_from(EngagementEvent).where(
+        EngagementEvent.tenant_id == tenant_id,
+        EngagementEvent.member_id == member_id,
+        EngagementEvent.status == "approved",
+    )) or 0
+    pending = db.scalar(select(func.count()).select_from(EngagementEvent).where(
+        EngagementEvent.tenant_id == tenant_id,
+        EngagementEvent.member_id == member_id,
+        EngagementEvent.status == "pending",
+    )) or 0
+    points = db.scalar(select(func.coalesce(func.sum(EngagementEvent.points_awarded), 0)).where(
+        EngagementEvent.tenant_id == tenant_id,
+        EngagementEvent.member_id == member_id,
+        EngagementEvent.status == "approved",
+    )) or 0
+    return EngagementSummary(
+        approved_events=approved,
+        pending_events=pending,
+        total_points=points,
+        scoring_active=False,
+        message="Онооны журам албан ёсоор батлагдаагүй тул одоогоор оноо тооцохгүй. Баталгаажсан үйл ажиллагааны бүртгэл л харагдана.",
+    )
+
+
+@router.get("/me/events", response_model=list[EngagementEventRead])
+def my_engagement_events(
+    limit: int = Query(default=100, ge=1, le=200),
+    principal: Principal = Depends(require_scope("engagement:read:self")),
+    db: Session = Depends(get_db),
+) -> list[EngagementEvent]:
+    return list(db.scalars(
+        select(EngagementEvent).where(
+            EngagementEvent.tenant_id == uuid.UUID(principal.tenant_id),
+            EngagementEvent.member_id == _current_member(db, principal),
+        ).order_by(EngagementEvent.occurred_at.desc()).limit(limit)
+    ).all())
+
+
+@router.post("/events", response_model=EngagementEventRead, status_code=status.HTTP_201_CREATED)
+def record_engagement_event(
+    payload: EngagementEventCreate,
+    principal: Principal = Depends(require_scope("engagement:events:write")),
+    db: Session = Depends(get_db),
+) -> EngagementEvent:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    member = db.scalar(select(Member).where(
+        Member.id == payload.member_id,
+        Member.tenant_id == tenant_id,
+        Member.status == "active",
+    ))
+    if member is None:
+        raise HTTPException(status_code=404, detail="Active Hub-synced member not found")
+    event = EngagementEvent(
+        tenant_id=tenant_id, member_id=member.id,
+        event_type=payload.event_type, source=payload.source,
+        source_event_ref=payload.source_event_ref,
+        occurred_at=payload.occurred_at, evidence_ref=payload.evidence_ref,
+        created_by_subject=principal.subject, status="pending", points_awarded=0,
+    )
+    db.add(event)
+    try:
+        db.flush()
+        db.add(AuditEvent(
+            tenant_id=tenant_id, actor_subject=principal.subject,
+            action="engagement.event_recorded", target_type="engagement_event",
+            target_id=str(event.id),
+        ))
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="This source event has already been recorded") from exc
+    db.refresh(event)
+    return event
+
+
+@router.get("/events/pending", response_model=list[EngagementEventRead])
+def pending_engagement_events(
+    limit: int = Query(default=100, ge=1, le=200),
+    principal: Principal = Depends(require_scope("engagement:events:review")),
+    db: Session = Depends(get_db),
+) -> list[EngagementEvent]:
+    return list(db.scalars(
+        select(EngagementEvent).where(
+            EngagementEvent.tenant_id == uuid.UUID(principal.tenant_id),
+            EngagementEvent.status == "pending",
+        ).order_by(EngagementEvent.created_at.asc()).limit(limit)
+    ).all())
+
+
+@router.post("/events/{event_id}/review", response_model=EngagementEventRead)
+def review_engagement_event(
+    event_id: uuid.UUID,
+    payload: EngagementEventReview,
+    principal: Principal = Depends(require_scope("engagement:events:review")),
+    db: Session = Depends(get_db),
+) -> EngagementEvent:
+    event = db.scalar(select(EngagementEvent).where(
+        EngagementEvent.id == event_id,
+        EngagementEvent.tenant_id == uuid.UUID(principal.tenant_id),
+    ))
+    if event is None:
+        raise HTTPException(status_code=404, detail="Engagement event not found")
+    if event.status != "pending":
+        raise HTTPException(status_code=409, detail="Engagement event has already been reviewed")
+    event.status = payload.decision
+    event.points_awarded = 0
+    event.reviewed_by_subject = principal.subject
+    event.reviewed_at = datetime.now(timezone.utc)
+    event.review_note = payload.note.strip()
+    db.add(AuditEvent(
+        tenant_id=event.tenant_id, actor_subject=principal.subject,
+        action=f"engagement.event_{payload.decision}",
+        target_type="engagement_event", target_id=str(event.id),
+    ))
+    db.commit()
+    db.refresh(event)
+    return event
