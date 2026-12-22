@@ -69,7 +69,8 @@ def downgrade() -> None:
     op.drop_index("ix_document_permission_expiry", table_name="document_permissions")
     op.drop_index("ix_document_permission_subject", table_name="document_permissions")
     op.drop_table("document_permissions")
-    op.drop_constraint("ck_document_type", "documents", type_="check")
-    op.drop_constraint("ck_document_classification", "documents", type_="check")
-    op.drop_column("documents", "classification")
-    op.drop_column("documents", "document_type")
+    with op.batch_alter_table("documents") as batch_op:
+        batch_op.drop_constraint("ck_document_type", type_="check")
+        batch_op.drop_constraint("ck_document_classification", type_="check")
+        batch_op.drop_column("classification")
+        batch_op.drop_column("document_type")
