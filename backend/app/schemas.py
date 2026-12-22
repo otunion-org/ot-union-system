@@ -443,10 +443,17 @@ class RoleAssignmentRead(BaseModel):
 class SignatureRequestCreate(BaseModel):
     document_version_id: uuid.UUID
     workflow_mode: Literal["sequential", "parallel"] = "sequential"
+    expires_at: datetime | None = None
     participant_subjects: list[str] = Field(min_length=1, max_length=20)
 
     @model_validator(mode="after")
     def validate_participants(self):
+        if self.expires_at is not None:
+            if self.expires_at.tzinfo is None:
+                raise ValueError("expires_at must include a timezone")
+            from datetime import timezone
+            if self.expires_at <= datetime.now(timezone.utc):
+                raise ValueError("expires_at must be in the future")
         cleaned = [subject.strip() for subject in self.participant_subjects]
         if any(not subject or len(subject) > 255 for subject in cleaned):
             raise ValueError("Participant subjects must be non-empty and at most 255 characters")
@@ -475,6 +482,7 @@ class SignatureRequestRead(BaseModel):
     status: str
     created_by_subject: str
     created_at: datetime
+    expires_at: datetime | None
     cancelled_at: datetime | None
 
 

@@ -66,7 +66,7 @@ def create_signature_request(
     item = SignatureRequest(
         tenant_id=tenant_id, document_id=document.id,
         document_version_id=version.id, document_sha256=version.sha256,
-        workflow_mode=payload.workflow_mode,
+        workflow_mode=payload.workflow_mode, expires_at=payload.expires_at,
         created_by_subject=principal.subject, status="pending",
     )
     db.add(item)
@@ -128,7 +128,7 @@ def get_signature_request(
     return SignatureRequestDetail(
         **{field: getattr(item, field) for field in (
             "id", "document_id", "document_version_id", "document_sha256",
-            "workflow_mode", "status", "created_by_subject", "created_at", "cancelled_at",
+            "workflow_mode", "status", "created_by_subject", "created_at", "expires_at", "cancelled_at",
         )},
         participants=[SignatureParticipantRead.model_validate(p) for p in participants],
     )
@@ -207,6 +207,20 @@ def start_sign_session(
     ))
     if participant is None or item.status not in {"pending", "partially_signed"}:
         raise HTTPException(status_code=404, detail="Pending signer participant not found")
+    now = datetime.now(timezone.utc)
+    if item.expires_at is not None:
+        expiry = item.expires_at
+        if expiry.tzinfo is None:
+            expiry = expiry.replace(tzinfo=timezone.utc)
+        if expiry <= now:
+            item.status = "expired"
+            db.add(AuditEvent(
+                tenant_id=tenant_id, actor_subject=principal.subject,
+                action="signature.request_expired", target_type="signature_request",
+                target_id=str(item.id),
+            ))
+            db.commit()
+            raise HTTPException(status_code=410, detail="Signature request has expired")
     earlier_pending = None
     if item.workflow_mode == "sequential":
         earlier_pending = db.scalar(select(SignatureParticipant.id).where(
