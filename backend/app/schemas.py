@@ -44,3 +44,13 @@ class AuditEventRead(BaseModel):
     target_type: str
     target_id: str
     occurred_at: datetime
+
+
+class CircleSummaryRead(BaseModel):
+    circle_id: uuid.UUID
+    code: str
+    name: str
+    is_active: bool
+    members_total: int
+    members_active: int
+    members_pending: int
