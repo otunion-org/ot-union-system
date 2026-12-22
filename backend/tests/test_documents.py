@@ -18,6 +18,7 @@ def test_document_create_accepts_supported_directions_and_fields():
     )
     assert payload.direction == "incoming"
     assert payload.document_id == "IR-2026-001"
+    assert payload.reply_to_document_id is None
 
 
 def test_document_create_rejects_invalid_direction():
