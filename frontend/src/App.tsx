@@ -4,13 +4,14 @@ import EngagementModule from "./EngagementModule";
 import AnalyticsModule from "./AnalyticsModule";
 import MembershipExitModule from "./MembershipExitModule";
 import WorkspaceModule from "./WorkspaceModule";
+import SafetyModule from "./SafetyModule";
 import {
   Activity, BookOpen, CalendarDays, ChevronRight, CircleHelp,
   FileText, Handshake, Home, Landmark, Menu, ShieldCheck,
   Wallet, X
 } from "lucide-react";
 
-type Section = "home" | "documents" | "meetings" | "cooperation" | "reports" | "plans" | "agreement" | "finance" | "law" | "ai" | "engagement" | "analytics" | "membership";
+type Section = "home" | "documents" | "meetings" | "cooperation" | "reports" | "plans" | "agreement" | "finance" | "law" | "ai" | "engagement" | "analytics" | "membership" | "safety";
 
 const navItems: { id: Section; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Нүүр хуудас", icon: Home },
@@ -26,6 +27,7 @@ const navItems: { id: Section; label: string; icon: typeof Home }[] = [
   { id: "engagement", label: "Гишүүний идэвх", icon: Activity },
   { id: "analytics", label: "Статистик, аналитик", icon: Activity },
   { id: "membership", label: "Гишүүнчлэлийн хүсэлт", icon: ShieldCheck },
+  { id: "safety", label: "ХАБЭА, эрсдэлийн бүртгэл", icon: ShieldCheck },
 ];
 
 const cards = [
@@ -41,6 +43,7 @@ const cards = [
   { label: "Гишүүний идэвх, оролцоо", description: "Өөрийн оролцоо, баталгаажсан үйл ажиллагааны түүх", icon: Activity, section: "engagement" as Section },
   { label: "Статистик, аналитик", description: "Нас, хүйс, идэвхтэй цаг, контентын үзүүлэлт", icon: Activity, section: "analytics" as Section },
   { label: "Гишүүнчлэлийн хүсэлт", description: "Гишүүнчлэлээс гарах хүсэлт, шийдвэрлэлтийн түүх", icon: ShieldCheck, section: "membership" as Section },
+  { label: "ХАБЭА, эрсдэлийн бүртгэл", description: "Аюул, осол, эрсдэл, залруулах арга хэмжээний бүртгэл", icon: ShieldCheck, section: "safety" as Section },
 ];
 
 function App() {
