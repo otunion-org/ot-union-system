@@ -400,6 +400,13 @@ class RoleAssignmentCreate(BaseModel):
 class RoleAssignmentRevoke(BaseModel):
     reason: str = Field(min_length=3, max_length=500)
 
+    @model_validator(mode="after")
+    def validate_reason(self):
+        self.reason = self.reason.strip()
+        if len(self.reason) < 3:
+            raise ValueError("reason must contain at least 3 non-whitespace characters")
+        return self
+
 
 class RoleAssignmentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
