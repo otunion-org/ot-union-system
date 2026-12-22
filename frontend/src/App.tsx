@@ -1,4 +1,5 @@
 import { useState } from "react";
+import DocumentsModule from "./DocumentsModule";
 import {
   Activity, BookOpen, CalendarDays, ChevronRight, CircleHelp,
   FileText, Handshake, Home, Landmark, Menu, ShieldCheck,
@@ -82,6 +83,8 @@ function App() {
               <section className="module-grid">{cards.map(({ label, description, icon: Icon, section }) => <button className="module-card" key={section} onClick={() => navigate(section)}><span className="module-icon"><Icon size={21} /></span><span className="module-copy"><strong>{label}</strong><small>{description}</small></span><ChevronRight size={18} className="module-arrow" /></button>)}</section>
               <section className="bottom-grid"><div className="info-panel"><div className="panel-icon"><BookOpen size={19} /></div><div><strong>Эрх зүйд нийцсэн удирдлага</strong><p>Хууль, дүрэм, хамтын гэрээний хэрэгжилтийг баримтжуулж, хянана.</p></div></div><div className="info-panel"><div className="panel-icon"><ShieldCheck size={19} /></div><div><strong>Аюулгүй байдал нэн тэргүүнд</strong><p>Эрхийн хязгаарлалт, аудитын мөр, нууцлалын хамгаалалт.</p></div></div></section>
             </>
+          ) : active === "documents" ? (
+            <DocumentsModule />
           ) : (
             <section className="module-view"><div className="module-view-icon"><current.icon size={28} /></div><div className="eyebrow">OT UNION MODULE</div><h1>{current.label}</h1><p>Энэ модулийн дэлгэц, өгөгдлийн бүтэц болон эрхийн тохиргоог дараагийн хөгжүүлэлтийн үе шатанд холбоно.</p><div className="notice"><div className="notice-icon"><ShieldCheck size={20} /></div><div><strong>Хамгаалалтын тохиргоо хийгдэж байна</strong><p>Нэвтрэх үйлчилгээ бүрэн тохирохоос өмнө бодит гишүүний болон санхүүгийн мэдээлэл харуулахгүй.</p></div></div><button className="back-link" onClick={() => navigate("home")}>← Нүүр хуудас руу буцах</button></section>
           )}
