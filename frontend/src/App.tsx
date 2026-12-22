@@ -2,13 +2,14 @@ import { useState } from "react";
 import DocumentsModule from "./DocumentsModule";
 import EngagementModule from "./EngagementModule";
 import AnalyticsModule from "./AnalyticsModule";
+import MembershipExitModule from "./MembershipExitModule";
 import {
   Activity, BookOpen, CalendarDays, ChevronRight, CircleHelp,
   FileText, Handshake, Home, Landmark, Menu, ShieldCheck,
   Wallet, X
 } from "lucide-react";
 
-type Section = "home" | "documents" | "meetings" | "cooperation" | "reports" | "plans" | "agreement" | "finance" | "law" | "ai" | "engagement" | "analytics";
+type Section = "home" | "documents" | "meetings" | "cooperation" | "reports" | "plans" | "agreement" | "finance" | "law" | "ai" | "engagement" | "analytics" | "membership";
 
 const navItems: { id: Section; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Нүүр хуудас", icon: Home },
@@ -23,6 +24,7 @@ const navItems: { id: Section; label: string; icon: typeof Home }[] = [
   { id: "ai", label: "AI туслахууд", icon: Activity },
   { id: "engagement", label: "Гишүүний идэвх", icon: Activity },
   { id: "analytics", label: "Статистик, аналитик", icon: Activity },
+  { id: "membership", label: "Гишүүнчлэлийн хүсэлт", icon: ShieldCheck },
 ];
 
 const cards = [
@@ -37,6 +39,7 @@ const cards = [
   { label: "AI мэргэжилтнүүд", description: "Хууль, систем, удирдлага, нийцлийн туслах", icon: Activity, section: "ai" as Section },
   { label: "Гишүүний идэвх, оролцоо", description: "Өөрийн оролцоо, баталгаажсан үйл ажиллагааны түүх", icon: Activity, section: "engagement" as Section },
   { label: "Статистик, аналитик", description: "Нас, хүйс, идэвхтэй цаг, контентын үзүүлэлт", icon: Activity, section: "analytics" as Section },
+  { label: "Гишүүнчлэлийн хүсэлт", description: "Гишүүнчлэлээс гарах хүсэлт, шийдвэрлэлтийн түүх", icon: ShieldCheck, section: "membership" as Section },
 ];
 
 function App() {
