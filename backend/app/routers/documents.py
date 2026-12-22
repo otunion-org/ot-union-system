@@ -108,6 +108,8 @@ def create_document(
         document_id=payload.document_id,
         reply_to_document_id=payload.reply_to_document_id,
         direction=payload.direction,
+        document_type=payload.document_type,
+        classification=payload.classification,
         subject=payload.subject.strip(),
         organization=payload.organization.strip() if payload.organization else None,
         owner_subject=payload.owner_subject,

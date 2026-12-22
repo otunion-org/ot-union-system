@@ -254,6 +254,8 @@ class DisputeDeadlineEventRead(BaseModel):
 class DocumentCreate(BaseModel):
     document_id: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9._/-]+$")
     direction: Literal["incoming", "outgoing", "internal"]
+    document_type: Literal["general", "correspondence", "minutes", "resolution", "contract", "dispute", "evidence", "other"] = "general"
+    classification: Literal["public", "internal", "confidential", "restricted"] = "internal"
     reply_to_document_id: uuid.UUID | None = None
     subject: str = Field(min_length=1, max_length=300)
     organization: str | None = Field(default=None, max_length=180)
@@ -285,6 +287,8 @@ class DocumentRead(BaseModel):
     document_id: str
     reply_to_document_id: uuid.UUID | None
     direction: str
+    document_type: str
+    classification: str
     subject: str
     organization: str | None
     owner_subject: str | None

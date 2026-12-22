@@ -269,6 +269,8 @@ class Document(Base):
     document_id: Mapped[str] = mapped_column(String(40), nullable=False)
     reply_to_document_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
     direction: Mapped[str] = mapped_column(String(16), nullable=False)
+    document_type: Mapped[str] = mapped_column(String(40), default="general", nullable=False)
+    classification: Mapped[str] = mapped_column(String(24), default="internal", nullable=False)
     subject: Mapped[str] = mapped_column(String(300), nullable=False)
     organization: Mapped[str | None] = mapped_column(String(180), nullable=True)
     owner_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
@@ -311,6 +313,35 @@ class DocumentVersion(Base):
     byte_size: Mapped[int] = mapped_column(Integer, nullable=False)
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     uploaded_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class DocumentPermission(Base):
+    """Explicit document ACL grant; enforcement is added only with the secured API layer."""
+
+    __tablename__ = "document_permissions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "document_id"],
+            ["documents.tenant_id", "documents.id"],
+            name="fk_document_permission_document_tenant",
+        ),
+        CheckConstraint(
+            "permission IN ('read', 'write', 'approve', 'download')",
+            name="ck_document_permission_value",
+        ),
+        Index("ix_document_permission_subject", "tenant_id", "document_id", "subject"),
+        Index("ix_document_permission_expiry", "tenant_id", "expires_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False)
+    document_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    permission: Mapped[str] = mapped_column(String(24), nullable=False)
+    granted_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
 
