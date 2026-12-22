@@ -47,11 +47,10 @@ def create_signature_request(
         DocumentPermission.subject == principal.subject,
         DocumentPermission.permission == "write",
         DocumentPermission.revoked_at.is_(None),
+        (DocumentPermission.expires_at.is_(None) | (DocumentPermission.expires_at > datetime.now(timezone.utc))),
     ).limit(1)) is not None
     if not can_write:
         raise HTTPException(status_code=403, detail="Document write permission required")
-    if principal.subject not in payload.participant_subjects:
-        raise HTTPException(status_code=422, detail="The requester must be included as a signer only when they are intended to sign")
     item = SignatureRequest(
         tenant_id=tenant_id, document_id=document.id,
         document_version_id=version.id, document_sha256=version.sha256,
