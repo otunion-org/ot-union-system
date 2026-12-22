@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import DocumentsModule from "./DocumentsModule";
+import GovernanceMeetingsModule from "./GovernanceMeetingsModule";
 import EngagementModule from "./EngagementModule";
 import AnalyticsModule from "./AnalyticsModule";
 import MembershipExitModule from "./MembershipExitModule";
@@ -119,6 +120,8 @@ function App() {
             <EngagementModule />
           ) : active === "analytics" ? (
             <AnalyticsModule />
+          ) : active === "meetings" ? (
+            <GovernanceMeetingsModule />
           ) : active === "documents" ? (
             <DocumentsModule />
           ) : active === "membership" ? (
