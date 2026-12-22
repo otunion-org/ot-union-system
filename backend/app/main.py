@@ -9,6 +9,7 @@ from app.routers.disputes import router as disputes_router
 from app.routers.governance_meetings import router as governance_meetings_router
 from app.routers.governance_tasks import router as governance_tasks_router
 from app.routers.members import router as members_router
+from app.routers.role_assignments import router as role_assignments_router
 from app.settings import settings
 
 app = FastAPI(
@@ -19,6 +20,7 @@ app = FastAPI(
 
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(members_router, prefix=settings.api_prefix)
+app.include_router(role_assignments_router, prefix=settings.api_prefix)
 app.include_router(circles_router, prefix=settings.api_prefix)
 app.include_router(documents_router, prefix=settings.api_prefix)
 app.include_router(audit_router, prefix=settings.api_prefix)

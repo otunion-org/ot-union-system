@@ -80,7 +80,7 @@ class RoleAssignment(Base):
 
     __tablename__ = "role_assignments"
     __table_args__ = (
-        UniqueConstraint("tenant_id", "user_id", "role", name="uq_user_tenant_role"),
+        Index("uq_active_tenant_user_role", "tenant_id", "user_id", "role", unique=True, sqlite_where=__import__("sqlalchemy").text("revoked_at IS NULL"), postgresql_where=__import__("sqlalchemy").text("revoked_at IS NULL")),
         ForeignKeyConstraint(["tenant_id", "user_id"], ["user_accounts.tenant_id", "user_accounts.id"], name="fk_role_assignment_user_tenant"),
         CheckConstraint("valid_until IS NULL OR valid_until > valid_from", name="ck_role_assignment_validity_order"),
         CheckConstraint(

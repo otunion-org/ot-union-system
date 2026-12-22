@@ -378,3 +378,40 @@ class DocumentPermissionRead(BaseModel):
     expires_at: datetime | None
     revoked_at: datetime | None
     created_at: datetime
+
+
+class RoleAssignmentCreate(BaseModel):
+    user_id: uuid.UUID
+    role: str = Field(min_length=2, max_length=60, pattern=r"^[a-z][a-z0-9:_-]*$")
+    authority_ref: str = Field(min_length=1, max_length=255, pattern=_SECURE_REF_PATTERN)
+    valid_from: datetime | None = None
+    valid_until: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_role_period(self):
+        if self.valid_from and self.valid_until and self.valid_until <= self.valid_from:
+            raise ValueError("valid_until must be after valid_from")
+        for value in (self.valid_from, self.valid_until):
+            if value is not None and value.tzinfo is None:
+                raise ValueError("Role validity timestamps must include a timezone")
+        return self
+
+
+class RoleAssignmentRevoke(BaseModel):
+    reason: str = Field(min_length=3, max_length=500)
+
+
+class RoleAssignmentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    user_id: uuid.UUID
+    role: str
+    granted_by_subject: str | None
+    authority_ref: str | None
+    valid_from: datetime
+    valid_until: datetime | None
+    revoked_at: datetime | None
+    revoked_by_subject: str | None
+    revocation_reason: str | None
+    created_at: datetime
