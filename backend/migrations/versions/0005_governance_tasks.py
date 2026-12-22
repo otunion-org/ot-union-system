@@ -34,7 +34,11 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
-        sa.ForeignKeyConstraint(["decision_id"], ["governance_decisions.id"]),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "decision_id"],
+            ["governance_decisions.tenant_id", "governance_decisions.id"],
+            name="fk_governance_task_decision_tenant",
+        ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("tenant_id", "task_number", name="uq_governance_task_number"),
     )
