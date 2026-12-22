@@ -166,23 +166,29 @@ def create_member(
         ))
         if circle is None:
             raise HTTPException(status_code=404, detail="Active circle not found")
-    member = Member(
-        tenant_id=tenant_id,
-        circle_id=payload.circle_id,
-        membership_number=_generate_membership_number(db, tenant_id),
-        status="pending",
-    )
-    db.add(member)
-    try:
-        db.flush()
-        db.add(AuditEvent(
-            tenant_id=tenant_id, actor_subject=principal.subject,
-            action="member.created", target_type="member", target_id=str(member.id),
-        ))
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="Membership number already exists") from exc
+    member = None
+    for _attempt in range(10):
+        candidate = _generate_membership_number(db, tenant_id)
+        try:
+            with db.begin_nested():
+                member = Member(
+                    tenant_id=tenant_id,
+                    circle_id=payload.circle_id,
+                    membership_number=candidate,
+                    status="pending",
+                )
+                db.add(member)
+                db.flush()
+            break
+        except IntegrityError:
+            member = None
+    if member is None:
+        raise HTTPException(status_code=503, detail="Could not allocate a unique membership number; retry registration")
+    db.add(AuditEvent(
+        tenant_id=tenant_id, actor_subject=principal.subject,
+        action="member.created", target_type="member", target_id=str(member.id),
+    ))
+    db.commit()
     db.refresh(member)
     return member
 
