@@ -419,6 +419,7 @@ class SignatureRequest(Base):
     document_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
     document_version_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
     document_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    workflow_mode: Mapped[str] = mapped_column(String(16), default="sequential", nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
     created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)

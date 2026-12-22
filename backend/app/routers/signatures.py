@@ -66,6 +66,7 @@ def create_signature_request(
     item = SignatureRequest(
         tenant_id=tenant_id, document_id=document.id,
         document_version_id=version.id, document_sha256=version.sha256,
+        workflow_mode=payload.workflow_mode,
         created_by_subject=principal.subject, status="pending",
     )
     db.add(item)
@@ -127,7 +128,7 @@ def get_signature_request(
     return SignatureRequestDetail(
         **{field: getattr(item, field) for field in (
             "id", "document_id", "document_version_id", "document_sha256",
-            "status", "created_by_subject", "created_at", "cancelled_at",
+            "workflow_mode", "status", "created_by_subject", "created_at", "cancelled_at",
         )},
         participants=[SignatureParticipantRead.model_validate(p) for p in participants],
     )
@@ -206,12 +207,14 @@ def start_sign_session(
     ))
     if participant is None or item.status not in {"pending", "partially_signed"}:
         raise HTTPException(status_code=404, detail="Pending signer participant not found")
-    earlier_pending = db.scalar(select(SignatureParticipant.id).where(
-        SignatureParticipant.tenant_id == tenant_id,
-        SignatureParticipant.request_id == item.id,
-        SignatureParticipant.sequence_number < participant.sequence_number,
-        SignatureParticipant.status == "pending",
-    ).limit(1))
+    earlier_pending = None
+    if item.workflow_mode == "sequential":
+        earlier_pending = db.scalar(select(SignatureParticipant.id).where(
+            SignatureParticipant.tenant_id == tenant_id,
+            SignatureParticipant.request_id == item.id,
+            SignatureParticipant.sequence_number < participant.sequence_number,
+            SignatureParticipant.status == "pending",
+        ).limit(1))
     if earlier_pending is not None:
         raise HTTPException(
             status_code=409,

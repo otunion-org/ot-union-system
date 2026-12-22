@@ -442,6 +442,7 @@ class RoleAssignmentRead(BaseModel):
 
 class SignatureRequestCreate(BaseModel):
     document_version_id: uuid.UUID
+    workflow_mode: Literal["sequential", "parallel"] = "sequential"
     participant_subjects: list[str] = Field(min_length=1, max_length=20)
 
     @model_validator(mode="after")
@@ -470,6 +471,7 @@ class SignatureRequestRead(BaseModel):
     document_id: uuid.UUID
     document_version_id: uuid.UUID
     document_sha256: str
+    workflow_mode: Literal["sequential", "parallel"]
     status: str
     created_by_subject: str
     created_at: datetime

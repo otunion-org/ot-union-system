@@ -33,3 +33,29 @@ def test_signature_request_trims_and_validates_signers():
         participant_subjects=[" member-123 "],
     )
     assert request.participant_subjects == ["member-123"]
+
+
+def test_signature_request_defaults_to_sequential_workflow():
+    request = SignatureRequestCreate(
+        document_version_id=uuid4(),
+        participant_subjects=["member-123"],
+    )
+    assert request.workflow_mode == "sequential"
+
+
+def test_signature_request_accepts_parallel_workflow():
+    request = SignatureRequestCreate(
+        document_version_id=uuid4(),
+        participant_subjects=["member-123", "member-456"],
+        workflow_mode="parallel",
+    )
+    assert request.workflow_mode == "parallel"
+
+
+def test_signature_request_rejects_unknown_workflow():
+    with pytest.raises(ValidationError):
+        SignatureRequestCreate(
+            document_version_id=uuid4(),
+            participant_subjects=["member-123"],
+            workflow_mode="immediate",
+        )
