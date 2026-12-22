@@ -21,16 +21,15 @@ def upgrade() -> None:
         "documents",
         sa.Column("classification", sa.String(length=24), server_default="internal", nullable=False),
     )
-    op.create_check_constraint(
-        "ck_document_classification",
-        "documents",
-        "classification IN ('public', 'internal', 'confidential', 'restricted')",
-    )
-    op.create_check_constraint(
-        "ck_document_type",
-        "documents",
-        "document_type IN ('general', 'correspondence', 'minutes', 'resolution', 'contract', 'dispute', 'evidence', 'other')",
-    )
+    with op.batch_alter_table("documents") as batch_op:
+        batch_op.create_check_constraint(
+            "ck_document_classification",
+            "classification IN ('public', 'internal', 'confidential', 'restricted')",
+        )
+        batch_op.create_check_constraint(
+            "ck_document_type",
+            "document_type IN ('general', 'correspondence', 'minutes', 'resolution', 'contract', 'dispute', 'evidence', 'other')",
+        )
     op.create_table(
         "document_permissions",
         sa.Column("id", sa.Uuid(), nullable=False),
