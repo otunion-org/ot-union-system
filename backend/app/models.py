@@ -411,6 +411,7 @@ class SignatureRequest(Base):
         ),
         CheckConstraint("status IN ('pending', 'partially_signed', 'signed', 'declined', 'cancelled', 'expired')", name="ck_signature_request_status"),
         CheckConstraint("length(document_sha256) = 64", name="ck_signature_request_hash_length"),
+        CheckConstraint("workflow_mode IN ('sequential', 'parallel')", name="ck_signature_request_workflow_mode"),
         Index("ix_signature_request_tenant_status", "tenant_id", "status", "created_at"),
     )
 

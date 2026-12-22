@@ -13,21 +13,18 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column(
-        "signature_requests",
-        sa.Column("workflow_mode", sa.String(16), nullable=False, server_default="sequential"),
-    )
-    op.create_check_constraint(
-        "ck_signature_request_workflow_mode",
-        "signature_requests",
-        "workflow_mode IN ('sequential', 'parallel')",
-    )
+    # Batch mode supports SQLite test databases and PostgreSQL deployments.
+    with op.batch_alter_table("signature_requests") as batch_op:
+        batch_op.add_column(
+            sa.Column("workflow_mode", sa.String(16), nullable=False, server_default="sequential")
+        )
+        batch_op.create_check_constraint(
+            "ck_signature_request_workflow_mode",
+            "workflow_mode IN ('sequential', 'parallel')",
+        )
 
 
 def downgrade() -> None:
-    op.drop_constraint(
-        "ck_signature_request_workflow_mode",
-        "signature_requests",
-        type_="check",
-    )
-    op.drop_column("signature_requests", "workflow_mode")
+    with op.batch_alter_table("signature_requests") as batch_op:
+        batch_op.drop_constraint("ck_signature_request_workflow_mode", type_="check")
+        batch_op.drop_column("workflow_mode")
