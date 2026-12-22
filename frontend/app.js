@@ -16,7 +16,8 @@ const pageInfo = {
   communications: ["Мэдээлэл, контент", "evlel.mn болон OT UNION-ийн мэдээллийн сувгуудын редакц, нийтлэл, контентын календарь."],
   hr: ["Хорооны хүний нөөц", "Хорооны ажилтны үүрэг, ажлын гүйцэтгэл, үнэлгээ болон сургалтын мэдээлэл."],
   integration: ["OT Union Hub холболт", "Гишүүнчлэлийн эх апптай сервер хоорондын зөвхөн унших API холболтын төлөв, синхрончлолын хяналт. Одоогоор бодит синхрончлол идэвхгүй."],
-  "sector-strategy": ["Уул уурхайн салбарын 50% стратеги", "Гишүүнчлэлийн хамрах хүрээг өргөжүүлэх, гэрээт ажилтнуудын эрх ашгийг хамгаалах, салбарын хамтын ажиллагаа болон KPI хяналт."]
+  "sector-strategy": ["Уул уурхайн салбарын 50% стратеги", "Гишүүнчлэлийн хамрах хүрээг өргөжүүлэх, гэрээт ажилтнуудын эрх ашгийг хамгаалах, салбарын хамтын ажиллагаа болон KPI хяналт."],
+  "ai-center": ["AI ухаалаг туслах төв", "Хууль, хамтын гэрээ, баримт бичиг, гишүүдийн санал, тайлан шинжилгээнд зориулсан нэгдсэн AI ажлын орчин."]
 };
 
 const navButtons = [...document.querySelectorAll("[data-view]")];
@@ -59,6 +60,10 @@ function openView(key) {
 
   if (key === "sector-strategy") {
     renderSectorStrategyWorkspace(section);
+  }
+
+  if (key === "ai-center") {
+    renderAiCenter(section);
   }
 
   if (key === "integration") {
@@ -350,4 +355,70 @@ function renderSectorStrategyWorkspace(section) {
   const records=document.createElement("div");records.className="legal-records";
   function renderUpdates(){records.innerHTML="<h3>Хэрэгжилтийн тэмдэглэл</h3>";if(!updates.length){const p=document.createElement("p");p.textContent="Одоогоор тэмдэглэл алга.";records.append(p);return;}updates.slice().reverse().forEach(item=>{const row=document.createElement("div");row.className="legal-record";const b=document.createElement("b");b.textContent=item.category+" · "+item.owner;const p=document.createElement("p");p.textContent=item.description;const small=document.createElement("small");small.textContent="Хугацаа: "+item.dueDate+" · "+new Date(item.createdAt).toLocaleString("mn-MN");row.append(b,p,small);records.append(row);});}
   formPanel.append(form,records);section.append(formPanel);renderUpdates();
+}
+
+
+function renderAiCenter(section) {
+  const wrap=document.createElement("div");
+  const notice=document.createElement("div");notice.className="notice";
+  const ns=document.createElement("span");ns.className="notice-symbol";ns.textContent="✧";
+  const nb=document.createElement("div");const strong=document.createElement("strong");strong.textContent="OT UNION · Ухаалаг туслахын ажлын орчин";
+  const p=document.createElement("p");p.textContent="Эдгээр нь AI-д суурилсан ажлын модулиудын интерфэйс. Одоогоор бодит AI үйлчилгээ болон байгууллагын өгөгдөлтэй холбогдоогүй; баримт, хувийн мэдээллийг энд оруулахгүй.";
+  nb.append(strong,p);notice.append(ns,nb);wrap.append(notice);
+
+  const groups=[
+    {title:"ХУУЛЬ, ЭРХ ЗҮЙ",items:[
+      ["legal-research","Хууль зүйн судлаач","Монгол Улсын хууль, олон улсын конвенц, дүрэм, журмын заалт хайж харьцуулах.","⚖"],
+      ["case-review","Маргаан, хэргийн шинжээч","Хэргийн үйл баримт, нотлох баримт, хугацаа, эрсдэлийн жагсаалт гаргах.","⌕"],
+      ["agreement-review","Хамтын гэрээний шинжээч","Гэрээний заалт, хэрэгжилт, зөрүү, нотлох баримтын матриц боловсруулах.","▤"]
+    ]},
+    {title:"БАРИМТ БИЧИГ, УДИРДЛАГА",items:[
+      ["document-drafter","Албан бичиг боловсруулагч","Шаардлага, хүсэлт, хариу, тогтоол, хурлын тэмдэглэлийн төсөл боловсруулах.","✎"],
+      ["meeting-assistant","Хурал, хэлэлцээний туслах","Хэлэлцэх асуудал, тэмдэглэл, шийдвэр, үүрэг даалгаврыг цэгцлэх.","☷"],
+      ["policy-builder","Бодлого, дүрмийн туслах","Дотоод журам, бодлого, стратеги, хэрэгжүүлэх төлөвлөгөө боловсруулах.","◎"]
+    ]},
+    {title:"ӨГӨГДӨЛ, ГИШҮҮДИЙН ОРОЛЦОО",items:[
+      ["analytics","Ухаалаг дата шинжилгээ","Гишүүнчлэл, санхүү, оролцоо, KPI-ийн тайлан, чиг хандлага шинжлэх.","▥"],
+      ["voice-of-members","Гишүүдийн саналын шинжилгээ","Санал асуулга, өргөдөл, санал хүсэлтийн сэдэв ба давтамжийг нэгтгэх.","♡"],
+      ["safety-insights","ХАБЭА эрсдэлийн шинжилгээ","Аюул, осол, зөрчлийн мэдээллээс давтагдах эрсдэлийг илрүүлэх.","＋"]
+    ]},
+    {title:"АЖЛЫН УРСГАЛ, МЭДЭЭЛЭЛ",items:[
+      ["knowledge-base","ҮЭХ мэдлэгийн сан","Баталгаатай дүрэм, гэрээ, шийдвэр, загвар баримтаас лавлах.","▣"],
+      ["translation","Орчуулга, найруулга","Монгол, англи болон бусад хэлний албан найруулга, орчуулга хийх.","文"],
+      ["workflow-ai","Ухаалаг ажлын урсгал","Хугацаа, хариуцагч, дараагийн алхам, сануулгын санал гаргах.","↗"]
+    ]}
+  ];
+  groups.forEach(group=>{
+    const panel=document.createElement("section");panel.className="panel";
+    const head=document.createElement("div");head.className="panel-heading";
+    const h=document.createElement("h2");h.textContent=group.title;head.append(h);panel.append(head);
+    const grid=document.createElement("div");grid.className="metric-grid";
+    group.items.forEach(([id,title,desc,ico])=>{
+      const card=document.createElement("button");card.type="button";card.className="metric-card";card.dataset.aiTool=id;
+      const top=document.createElement("span");top.className="metric-top";
+      const label=document.createElement("span");label.textContent="AI TOOL";
+      const icon=document.createElement("span");icon.className="metric-icon gold";icon.textContent=ico;top.append(label,icon);
+      const b=document.createElement("strong");b.textContent=title;
+      const small=document.createElement("small");small.textContent=desc;
+      const link=document.createElement("span");link.className="card-link";link.textContent="Туслахын мэдээлэл ↗";
+      card.append(top,b,small,link);grid.append(card);
+      card.addEventListener("click",()=>showAiTool(id,title,desc));
+    });
+    panel.append(grid);wrap.append(panel);
+  });
+  const detail=document.createElement("section");detail.className="panel";detail.id="aiToolDetail";
+  const dh=document.createElement("h2");dh.textContent="AI туслах сонгоно уу";
+  const dp=document.createElement("p");dp.textContent="Дээрх ухаалаг цэснээс нэгийг сонгоход зориулалт, ашиглах оролт, гаралтын загвар энд харагдана.";
+  detail.append(dh,dp);wrap.append(detail);section.append(wrap);
+
+  function showAiTool(id,title,desc){
+    detail.innerHTML="";
+    const h=document.createElement("h2");h.textContent=title;
+    const p=document.createElement("p");p.textContent=desc;
+    const status=document.createElement("span");status.className="module-state";status.textContent="Интерфэйсийн загвар · AI API холболт хийгдээгүй";
+    const next=document.createElement("p");next.textContent="Дараагийн хөгжүүлэлт: эрхийн шалгалт, эх сурвалжийн ишлэл, баримтын хамгаалалт, хэрэглэгчийн баталгаажуулалттай AI үйлчилгээний холболт.";
+    const close=document.createElement("button");close.type="button";close.className="legal-save";close.textContent="Сонголтыг цэвэрлэх";close.addEventListener("click",()=>{detail.innerHTML="";const a=document.createElement("h2");a.textContent="AI туслах сонгоно уу";const b=document.createElement("p");b.textContent="Дээрх ухаалаг цэснээс нэгийг сонгоно уу.";detail.append(a,b);});
+    detail.append(h,p,status,next,close);
+    detail.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
 }
