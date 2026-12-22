@@ -1,28 +1,41 @@
-import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import Session
 
+from app.database import Base
 from app.models import Document, DocumentPermission, Tenant
 from app.routers.documents import _require_document_permission
 
 
 @pytest.fixture
-def document_acl_context(isolated_db):
-    tenant = Tenant(name="ACL test", slug="acl-test")
-    isolated_db.add(tenant)
-    isolated_db.flush()
-    document = Document(
-        tenant_id=tenant.id,
-        document_id="ACL-001",
-        direction="internal",
-        subject="ACL test document",
-        created_by="owner",
-    )
-    isolated_db.add(document)
-    isolated_db.flush()
-    return isolated_db, tenant, document
+def document_acl_context():
+    engine = create_engine("sqlite:///:memory:")
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(dbapi_connection, _connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        tenant = Tenant(name="ACL test", slug="acl-test")
+        db.add(tenant)
+        db.flush()
+        document = Document(
+            tenant_id=tenant.id,
+            document_id="ACL-001",
+            direction="internal",
+            subject="ACL test document",
+            created_by="owner",
+        )
+        db.add(document)
+        db.flush()
+        yield db, tenant, document
+    engine.dispose()
 
 
 def test_active_document_permission_is_accepted(document_acl_context):
@@ -63,8 +76,8 @@ def test_inactive_or_mismatched_document_permission_is_denied(document_acl_conte
     assert exc.value.status_code == 403
 
 
-def test_document_permission_lookup_is_tenant_scoped(document_acl_context):
-    db, tenant, document = document_acl_context
+def test_cross_tenant_document_permission_is_rejected_by_database(document_acl_context):
+    db, _tenant, document = document_acl_context
     other_tenant = Tenant(name="Other tenant", slug="other-acl-tenant")
     db.add(other_tenant)
     db.flush()
@@ -75,7 +88,6 @@ def test_document_permission_lookup_is_tenant_scoped(document_acl_context):
         permission="read",
         granted_by_subject="owner",
     ))
-    # The composite FK intentionally rejects cross-tenant document grants.
     from sqlalchemy.exc import IntegrityError
     with pytest.raises(IntegrityError):
         db.flush()
