@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -170,6 +170,7 @@ class GovernanceDecision(Base):
     __tablename__ = "governance_decisions"
     __table_args__ = (
         UniqueConstraint("tenant_id", "decision_number", name="uq_governance_decision_number"),
+        UniqueConstraint("tenant_id", "id", name="uq_governance_decision_tenant_id"),
         Index("ix_governance_decision_tenant_meeting", "tenant_id", "meeting_id"),
     )
 
@@ -257,10 +258,15 @@ class Document(Base):
 
 
 class GovernanceTask(Base):
-    """Action item linked to a recorded governance decision."""
+    """Action item linked to a decision within the same tenant."""
 
     __tablename__ = "governance_tasks"
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "decision_id"],
+            ["governance_decisions.tenant_id", "governance_decisions.id"],
+            name="fk_governance_task_decision_tenant",
+        ),
         UniqueConstraint("tenant_id", "task_number", name="uq_governance_task_number"),
         Index("ix_governance_task_tenant_status_due", "tenant_id", "status", "due_at"),
         Index("ix_governance_task_tenant_decision", "tenant_id", "decision_id"),
@@ -268,7 +274,7 @@ class GovernanceTask(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
-    decision_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("governance_decisions.id"), nullable=False, index=True)
+    decision_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     task_number: Mapped[str] = mapped_column(String(60), nullable=False)
     title: Mapped[str] = mapped_column(String(240), nullable=False)
     description: Mapped[str | None] = mapped_column(String(2000), nullable=True)
