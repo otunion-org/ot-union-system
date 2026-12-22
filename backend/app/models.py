@@ -254,3 +254,33 @@ class Document(Base):
     created_by: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class GovernanceTask(Base):
+    """Action item linked to a recorded governance decision."""
+
+    __tablename__ = "governance_tasks"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "task_number", name="uq_governance_task_number"),
+        Index("ix_governance_task_tenant_status_due", "tenant_id", "status", "due_at"),
+        Index("ix_governance_task_tenant_decision", "tenant_id", "decision_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    decision_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("governance_decisions.id"), nullable=False, index=True)
+    task_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    assigned_to_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    start_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    progress_percent: Mapped[int] = mapped_column(default=0, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="open", nullable=False)
+    completion_note: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    evidence_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    reviewed_by_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
