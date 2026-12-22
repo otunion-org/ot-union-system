@@ -109,3 +109,12 @@ class LocalPrivateStorage:
                 actual_size += len(chunk)
                 digest.update(chunk)
         return actual_size == expected_size and digest.hexdigest() == expected_sha256
+
+    def delete(self, key: str) -> bool:
+        """Remove one validated object key; callers must prove it is unreferenced."""
+        path = self._path_for(key)
+        try:
+            path.unlink()
+            return True
+        except FileNotFoundError:
+            return False
