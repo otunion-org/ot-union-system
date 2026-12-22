@@ -43,6 +43,7 @@ class Member(Base):
     __tablename__ = "members"
     __table_args__ = (
         UniqueConstraint("tenant_id", "membership_number", name="uq_member_tenant_number"),
+        UniqueConstraint("tenant_id", "id", name="uq_member_tenant_id"),
         ForeignKeyConstraint(["tenant_id", "circle_id"], ["circles.tenant_id", "circles.id"], name="fk_member_circle_tenant"),
         Index("ix_member_tenant_status", "tenant_id", "status"),
     )
