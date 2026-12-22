@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -58,4 +59,35 @@ def test_signature_request_rejects_unknown_workflow():
             document_version_id=uuid4(),
             participant_subjects=["member-123"],
             workflow_mode="immediate",
+        )
+
+
+
+def test_signature_request_accepts_future_timezone_aware_expiry():
+    expiry = datetime.now(timezone.utc) + timedelta(days=2)
+    request = SignatureRequestCreate(
+        document_version_id=uuid4(),
+        participant_subjects=["member-123"],
+        expires_at=expiry,
+    )
+    assert request.expires_at == expiry
+
+
+def test_signature_request_rejects_expiry_without_timezone():
+    expiry = datetime.now() + timedelta(days=2)
+    with pytest.raises(ValidationError):
+        SignatureRequestCreate(
+            document_version_id=uuid4(),
+            participant_subjects=["member-123"],
+            expires_at=expiry,
+        )
+
+
+def test_signature_request_rejects_expiry_in_the_past():
+    expiry = datetime.now(timezone.utc) - timedelta(minutes=1)
+    with pytest.raises(ValidationError):
+        SignatureRequestCreate(
+            document_version_id=uuid4(),
+            participant_subjects=["member-123"],
+            expires_at=expiry,
         )
