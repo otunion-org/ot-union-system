@@ -80,3 +80,31 @@ def test_governance_relationships_enforce_same_tenant_in_database_metadata():
     assert [column.name for column in task.columns] == ["tenant_id", "decision_id"]
     assert [element.column.name for element in task.elements] == ["tenant_id", "id"]
     assert GovernanceMeeting.__table__.c.tenant_id is not None
+
+
+def test_membership_and_role_relationships_are_tenant_scoped_in_metadata():
+    from app.models import Circle, Member, RoleAssignment, UserAccount
+
+    member_circle = next(
+        constraint for constraint in Member.__table__.foreign_key_constraints
+        if constraint.name == "fk_member_circle_tenant"
+    )
+    user_member = next(
+        constraint for constraint in UserAccount.__table__.foreign_key_constraints
+        if constraint.name == "fk_user_account_member_tenant"
+    )
+    role_user = next(
+        constraint for constraint in RoleAssignment.__table__.foreign_key_constraints
+        if constraint.name == "fk_role_assignment_user_tenant"
+    )
+
+    assert [column.name for column in member_circle.columns] == ["tenant_id", "circle_id"]
+    assert [element.column.name for element in member_circle.elements] == ["tenant_id", "id"]
+    assert [column.name for column in user_member.columns] == ["tenant_id", "member_id"]
+    assert [element.column.name for element in user_member.elements] == ["tenant_id", "id"]
+    assert [column.name for column in role_user.columns] == ["tenant_id", "user_id"]
+    assert [element.column.name for element in role_user.elements] == ["tenant_id", "id"]
+    assert any(
+        constraint.name == "uq_circle_tenant_id"
+        for constraint in Circle.__table__.constraints
+    )
