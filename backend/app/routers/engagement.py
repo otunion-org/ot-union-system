@@ -7,16 +7,55 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, Circle, EngagementEvent, Member, UserAccount
+from app.models import AuditEvent, Circle, CircleUserAssignment, EngagementEvent, Member, RoleAssignment, UserAccount
 from app.schemas import EngagementEventCreate, EngagementEventRead, EngagementCircleBreakdown, EngagementEventReview, EngagementManagementReport, EngagementPeriodReport, EngagementSummary
 from app.security import Principal, require_scope
+from app.settings import settings
 
 router = APIRouter(prefix="/engagement", tags=["member engagement"])
+
+_COMMITTEE_REPORT_ROLES = {
+    "committee_chair", "committee_secretary", "presidium_member",
+    "committee_board_member", "executive_member",
+}
+
+
+def _allowed_report_circles(db: Session, principal: Principal) -> set[uuid.UUID] | None:
+    """None grants committee-wide reporting; otherwise return assigned circle IDs."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    account = db.scalar(select(UserAccount).where(
+        UserAccount.tenant_id == tenant_id,
+        UserAccount.issuer == settings.oidc_issuer,
+        UserAccount.subject == principal.subject,
+        UserAccount.is_active.is_(True),
+    ))
+    if account is None:
+        raise HTTPException(status_code=403, detail="Active provisioned account required")
+    now = datetime.now(timezone.utc)
+    role_id = db.scalar(select(RoleAssignment.id).where(
+        RoleAssignment.tenant_id == tenant_id,
+        RoleAssignment.user_id == account.id,
+        RoleAssignment.role.in_(_COMMITTEE_REPORT_ROLES),
+        RoleAssignment.revoked_at.is_(None),
+        RoleAssignment.valid_from <= now,
+        (RoleAssignment.valid_until.is_(None) | (RoleAssignment.valid_until > now)),
+    ).limit(1))
+    if role_id is not None:
+        return None
+    return set(db.scalars(select(CircleUserAssignment.circle_id).where(
+        CircleUserAssignment.tenant_id == tenant_id,
+        CircleUserAssignment.user_id == account.id,
+        CircleUserAssignment.revoked_at.is_(None),
+        CircleUserAssignment.valid_from <= now,
+        (CircleUserAssignment.valid_until.is_(None) | (CircleUserAssignment.valid_until > now)),
+    )).all())
+
 
 
 def _current_member(db: Session, principal: Principal) -> uuid.UUID:
     account = db.scalar(select(UserAccount).where(
         UserAccount.tenant_id == uuid.UUID(principal.tenant_id),
+        UserAccount.issuer == settings.oidc_issuer,
         UserAccount.subject == principal.subject,
         UserAccount.is_active.is_(True),
     ))
@@ -195,14 +234,23 @@ def engagement_management_report(
     if period_start.tzinfo is None or period_end.tzinfo is None or period_end <= period_start:
         raise HTTPException(status_code=422, detail="A valid timezone-aware period is required")
     tenant_id = uuid.UUID(principal.tenant_id)
-    rows = list(db.execute(
+    query = (
         select(EngagementEvent, Member.circle_id, Circle.name)
         .join(Member, (Member.id == EngagementEvent.member_id) & (Member.tenant_id == EngagementEvent.tenant_id))
         .outerjoin(Circle, (Circle.id == Member.circle_id) & (Circle.tenant_id == Member.tenant_id))
-        .where(EngagementEvent.tenant_id == tenant_id,
-               EngagementEvent.occurred_at >= period_start,
-               EngagementEvent.occurred_at < period_end)
-    ).all())
+        .where(
+            EngagementEvent.tenant_id == tenant_id,
+            EngagementEvent.occurred_at >= period_start,
+            EngagementEvent.occurred_at < period_end,
+        )
+    )
+    allowed = _allowed_report_circles(db, principal)
+    if allowed is None:
+        rows = list(db.execute(query).all())
+    elif allowed:
+        rows = list(db.execute(query.where(Member.circle_id.in_(allowed))).all())
+    else:
+        rows = []
     totals = {"approved": 0, "pending": 0, "rejected": 0}
     event_counts: dict[str, int] = {}
     grouped: dict[tuple[uuid.UUID | None, str], dict[str, int]] = {}
