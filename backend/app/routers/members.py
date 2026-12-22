@@ -1,4 +1,3 @@
-import secrets
 import uuid
 from datetime import datetime, timezone
 
@@ -69,19 +68,6 @@ def _accessible_circle_ids(db: Session, principal: Principal) -> set[uuid.UUID]:
     )).all())
 
 
-def _generate_membership_number(db: Session, tenant_id: uuid.UUID) -> str:
-    """Generate a cryptographically random, tenant-unique OT membership number."""
-    for _ in range(20):
-        candidate = f"OT-{secrets.randbelow(9_000_000_000) + 1_000_000_000}"
-        exists = db.scalar(select(Member.id).where(
-            Member.tenant_id == tenant_id,
-            Member.membership_number == candidate,
-        ))
-        if exists is None:
-            return candidate
-    raise HTTPException(status_code=503, detail="Could not allocate a unique membership number; retry registration")
-
-
 def _member_for_tenant(
     db: Session,
     member_id: uuid.UUID,
@@ -147,51 +133,9 @@ def get_member(
     return _member_for_tenant(db, member_id, uuid.UUID(principal.tenant_id))
 
 
-@router.post("", response_model=MemberRead, status_code=status.HTTP_201_CREATED)
-def create_member(
-    payload: MemberCreate,
-    principal: Principal = Depends(require_scope("members:write")),
-    db: Session = Depends(get_db),
-) -> Member:
-    tenant_id = uuid.UUID(principal.tenant_id)
-    if "members:write:all" not in principal.scopes:
-        circle_ids = _accessible_circle_ids(db, principal)
-        if payload.circle_id is None or payload.circle_id not in circle_ids:
-            raise HTTPException(status_code=403, detail="Cannot create a member outside assigned circles")
-    if payload.circle_id is not None:
-        circle = db.scalar(select(Circle).where(
-            Circle.id == payload.circle_id,
-            Circle.tenant_id == tenant_id,
-            Circle.is_active.is_(True),
-        ))
-        if circle is None:
-            raise HTTPException(status_code=404, detail="Active circle not found")
-    member = None
-    for _attempt in range(10):
-        candidate = _generate_membership_number(db, tenant_id)
-        try:
-            with db.begin_nested():
-                member = Member(
-                    tenant_id=tenant_id,
-                    circle_id=payload.circle_id,
-                    membership_number=candidate,
-                    status="pending",
-                )
-                db.add(member)
-                db.flush()
-            break
-        except IntegrityError:
-            member = None
-    if member is None:
-        raise HTTPException(status_code=503, detail="Could not allocate a unique membership number; retry registration")
-    db.add(AuditEvent(
-        tenant_id=tenant_id, actor_subject=principal.subject,
-        action="member.created", target_type="member", target_id=str(member.id),
-    ))
-    db.commit()
-    db.refresh(member)
-    return member
-
+# Member records are mastered by OT Union Hub. This portal intentionally
+# exposes no local member-creation endpoint; member sync is read-only until
+# the Hub owner approves a documented API contract.
 
 @router.patch("/{member_id}/status", response_model=MemberRead)
 def update_member_status(
