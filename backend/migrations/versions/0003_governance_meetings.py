@@ -56,6 +56,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
         sa.ForeignKeyConstraint(["meeting_id"], ["governance_meetings.id"]),
         sa.UniqueConstraint("tenant_id", "decision_number", name="uq_governance_decision_number"),
+        sa.UniqueConstraint("tenant_id", "id", name="uq_governance_decision_tenant_id"),
     )
     op.create_index("ix_governance_decisions_tenant_id", "governance_decisions", ["tenant_id"])
     op.create_index("ix_governance_decisions_meeting_id", "governance_decisions", ["meeting_id"])
