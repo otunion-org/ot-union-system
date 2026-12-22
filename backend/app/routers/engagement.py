@@ -212,12 +212,21 @@ def engagement_period_report(
 ) -> EngagementPeriodReport:
     if period_start.tzinfo is None or period_end.tzinfo is None or period_end <= period_start:
         raise HTTPException(status_code=422, detail="A valid timezone-aware period is required")
-    query = select(EngagementEvent).where(
-        EngagementEvent.tenant_id == uuid.UUID(principal.tenant_id),
+    tenant_id = uuid.UUID(principal.tenant_id)
+    query = select(EngagementEvent).join(
+        Member, (Member.id == EngagementEvent.member_id) & (Member.tenant_id == EngagementEvent.tenant_id)
+    ).where(
+        EngagementEvent.tenant_id == tenant_id,
         EngagementEvent.occurred_at >= period_start,
         EngagementEvent.occurred_at < period_end,
     )
-    rows = list(db.scalars(query).all())
+    allowed = _allowed_report_circles(db, principal)
+    if allowed is None:
+        rows = list(db.scalars(query).all())
+    elif allowed:
+        rows = list(db.scalars(query.where(Member.circle_id.in_(allowed))).all())
+    else:
+        rows = []
     counts: dict[str, int] = {}
     for row in rows:
         if row.status == "approved":
