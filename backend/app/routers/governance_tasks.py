@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AuditEvent, GovernanceDecision, GovernanceTask
-from app.schemas import GovernanceTaskCreate, GovernanceTaskProgressUpdate, GovernanceTaskRead, GovernanceTaskReview
+from app.schemas import GovernanceTaskCreate, GovernanceTaskProgressUpdate, GovernanceTaskRead, GovernanceTaskReview, AuditEventRead
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/governance/tasks", tags=["governance tasks"])
@@ -236,4 +236,25 @@ def review_task(
     db.commit()
     db.refresh(item)
     return item
+
+@router.get("/{task_id}/history", response_model=list[AuditEventRead])
+def task_history(
+    task_id: uuid.UUID,
+    limit: int = Query(default=100, ge=1, le=200),
+    principal: Principal = Depends(require_scope("governance:read")),
+    db: Session = Depends(get_db),
+) -> list[AuditEvent]:
+    """Return tenant-scoped audit metadata for a task, newest first."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _task(db, task_id, tenant_id)
+    return list(db.scalars(
+        select(AuditEvent)
+        .where(
+            AuditEvent.tenant_id == tenant_id,
+            AuditEvent.target_type == "governance_task",
+            AuditEvent.target_id == str(task_id),
+        )
+        .order_by(AuditEvent.occurred_at.desc())
+        .limit(limit)
+    ).all())
 
