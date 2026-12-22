@@ -534,6 +534,26 @@ class CircleUserAssignment(Base):
     revocation_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
+class MembershipExitRequest(Base):
+    """Auditable request only; final membership status remains mastered by OT Union Hub."""
+    __tablename__ = "membership_exit_requests"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "member_id"], ["members.tenant_id", "members.id"], name="fk_exit_request_member_tenant"),
+        CheckConstraint("status IN ('pending', 'approved_pending_hub_sync', 'rejected', 'withdrawn', 'hub_synced')", name="ck_exit_request_status"),
+        Index("ix_exit_request_tenant_status", "tenant_id", "status", "created_at"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    member_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    reason: Mapped[str] = mapped_column(String(1000), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="pending", nullable=False)
+    requested_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    reviewed_by_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
 class EngagementEvent(Base):
     """Append-only activity evidence linked to the Hub-synced membership cache."""
 
