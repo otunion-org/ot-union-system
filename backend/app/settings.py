@@ -15,7 +15,8 @@ class Settings(BaseSettings):
     ot_union_hub_timeout_seconds: float = 10.0
     ai_api_key: str | None = None
     ai_model: str = "gpt-4.1-mini"
-    ai_base_url: str | None = None\n    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    ai_base_url: str | None = None
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
 settings = Settings()
