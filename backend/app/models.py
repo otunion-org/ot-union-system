@@ -463,6 +463,11 @@ class SignatureEvidence(Base):
             ["signature_requests.tenant_id", "signature_requests.id"],
             name="fk_signature_evidence_request_tenant",
         ),
+        ForeignKeyConstraint(
+            ["tenant_id", "request_id", "participant_subject"],
+            ["signature_participants.tenant_id", "signature_participants.request_id", "signature_participants.subject"],
+            name="fk_signature_evidence_participant",
+        ),
         UniqueConstraint("tenant_id", "provider", "provider_evidence_id", name="uq_signature_provider_evidence"),
         CheckConstraint("length(document_sha256) = 64", name="ck_signature_evidence_hash_length"),
         Index("ix_signature_evidence_request", "tenant_id", "request_id"),
