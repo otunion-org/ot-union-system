@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, Circle, CircleUserAssignment, Member, UserAccount
+from app.models import AuditEvent, Circle, CircleUserAssignment, Member, RoleAssignment, UserAccount
 from app.schemas import MemberCircleUpdate, MemberCreate, MemberRead, MemberStatusUpdate
 from app.security import Principal, require_scope
 from app.settings import settings
@@ -15,8 +15,18 @@ from app.settings import settings
 router = APIRouter(prefix="/members", tags=["members"])
 
 
-def _accessible_circle_ids(db: Session, principal: Principal) -> set[uuid.UUID]:
-    """Return the authenticated user's currently effective circle assignments."""
+# These roles are the committee-wide member-directory roles. Grants must be
+# recorded in RoleAssignment with an approved authority_ref.
+COMMITTEE_WIDE_MEMBER_ROLES = {
+    "committee_chair",
+    "committee_secretary",
+    "presidium_member",
+    "committee_board_member",
+    "executive_member",
+}
+
+
+def _active_account(db: Session, principal: Principal) -> UserAccount:
     account = db.scalar(select(UserAccount).where(
         UserAccount.tenant_id == uuid.UUID(principal.tenant_id),
         UserAccount.issuer == settings.oidc_issuer,
@@ -25,9 +35,29 @@ def _accessible_circle_ids(db: Session, principal: Principal) -> set[uuid.UUID]:
     ))
     if account is None:
         raise HTTPException(status_code=403, detail="Provisioned user account required")
+    return account
+
+
+def _has_committee_wide_directory_access(db: Session, principal: Principal) -> bool:
+    account = _active_account(db, principal)
+    now = datetime.now(timezone.utc)
+    role = db.scalar(select(RoleAssignment.id).where(
+        RoleAssignment.tenant_id == account.tenant_id,
+        RoleAssignment.user_id == account.id,
+        RoleAssignment.role.in_(COMMITTEE_WIDE_MEMBER_ROLES),
+        RoleAssignment.revoked_at.is_(None),
+        RoleAssignment.valid_from <= now,
+        or_(RoleAssignment.valid_until.is_(None), RoleAssignment.valid_until > now),
+    ).limit(1))
+    return role is not None
+
+
+def _accessible_circle_ids(db: Session, principal: Principal) -> set[uuid.UUID]:
+    """Return only circles explicitly assigned to this account."""
+    account = _active_account(db, principal)
     now = datetime.now(timezone.utc)
     return set(db.scalars(select(CircleUserAssignment.circle_id).where(
-        CircleUserAssignment.tenant_id == uuid.UUID(principal.tenant_id),
+        CircleUserAssignment.tenant_id == account.tenant_id,
         CircleUserAssignment.user_id == account.id,
         CircleUserAssignment.revoked_at.is_(None),
         CircleUserAssignment.valid_from <= now,
@@ -58,18 +88,35 @@ def _member_for_tenant(
     return member
 
 
+@router.get("/me", response_model=MemberRead)
+def get_my_member_record(
+    principal: Principal = Depends(require_scope("members:read:self")),
+    db: Session = Depends(get_db),
+) -> Member:
+    """A regular member can retrieve only the membership record linked to their account."""
+    account = _active_account(db, principal)
+    if account.member_id is None:
+        raise HTTPException(status_code=404, detail="No membership record is linked to this account")
+    member = db.scalar(select(Member).where(
+        Member.id == account.member_id,
+        Member.tenant_id == account.tenant_id,
+    ))
+    if member is None:
+        raise HTTPException(status_code=404, detail="Membership record not found")
+    return member
+
+
 @router.get("", response_model=list[MemberRead])
 def list_members(
     principal: Principal = Depends(require_scope("members:read")),
     db: Session = Depends(get_db),
 ) -> list[Member]:
-    tenant_id = uuid.UUID(principal.tenant_id)
-    statement = select(Member).where(Member.tenant_id == tenant_id)
-    if "members:read:all" not in principal.scopes:
-        circle_ids = _accessible_circle_ids(db, principal)
-        if not circle_ids:
-            return []
-        statement = statement.where(Member.circle_id.in_(circle_ids))
+    """Only formally assigned committee-wide roles can browse the member directory."""
+    if not _has_committee_wide_directory_access(db, principal):
+        raise HTTPException(status_code=403, detail="Committee-wide member directory access required")
+    statement = select(Member).where(
+        Member.tenant_id == uuid.UUID(principal.tenant_id)
+    )
     return list(db.scalars(
         statement.order_by(Member.created_at.desc()).limit(200)
     ).all())
@@ -81,8 +128,9 @@ def get_member(
     principal: Principal = Depends(require_scope("members:read")),
     db: Session = Depends(get_db),
 ) -> Member:
-    allowed = None if "members:read:all" in principal.scopes else _accessible_circle_ids(db, principal)
-    return _member_for_tenant(db, member_id, uuid.UUID(principal.tenant_id), allowed)
+    if not _has_committee_wide_directory_access(db, principal):
+        raise HTTPException(status_code=403, detail="Committee-wide member directory access required")
+    return _member_for_tenant(db, member_id, uuid.UUID(principal.tenant_id))
 
 
 @router.post("", response_model=MemberRead, status_code=status.HTTP_201_CREATED)
