@@ -15,7 +15,8 @@ const pageInfo = {
   community: ["Гишүүдийн оролцоо", "OT Union Hub-ийн гишүүдийн булан, оролцооны үзүүлэлт болон зөвшөөрөгдсөн агуулгын хяналт."],
   communications: ["Мэдээлэл, контент", "evlel.mn болон OT UNION-ийн мэдээллийн сувгуудын редакц, нийтлэл, контентын календарь."],
   hr: ["Хорооны хүний нөөц", "Хорооны ажилтны үүрэг, ажлын гүйцэтгэл, үнэлгээ болон сургалтын мэдээлэл."],
-  integration: ["OT Union Hub холболт", "Гишүүнчлэлийн эх апптай сервер хоорондын зөвхөн унших API холболтын төлөв, синхрончлолын хяналт. Одоогоор бодит синхрончлол идэвхгүй."]
+  integration: ["OT Union Hub холболт", "Гишүүнчлэлийн эх апптай сервер хоорондын зөвхөн унших API холболтын төлөв, синхрончлолын хяналт. Одоогоор бодит синхрончлол идэвхгүй."],
+  "sector-strategy": ["Уул уурхайн салбарын 50% стратеги", "Гишүүнчлэлийн хамрах хүрээг өргөжүүлэх, гэрээт ажилтнуудын эрх ашгийг хамгаалах, салбарын хамтын ажиллагаа болон KPI хяналт."]
 };
 
 const navButtons = [...document.querySelectorAll("[data-view]")];
@@ -54,6 +55,10 @@ function openView(key) {
 
   if (key === "information-requests") {
     renderInformationRequestWorkspace(section);
+  }
+
+  if (key === "sector-strategy") {
+    renderSectorStrategyWorkspace(section);
   }
 
   if (key === "integration") {
@@ -270,4 +275,79 @@ function renderInformationRequestWorkspace(section) {
   panel.append(records);
   section.append(panel);
   renderList();
+}
+
+
+function renderSectorStrategyWorkspace(section) {
+  const key = "otunion_sector_strategy_demo_v1";
+  let updates = [];
+  try { updates = JSON.parse(localStorage.getItem(key) || "[]"); } catch (_) { updates = []; }
+  const notice = document.createElement("div");
+  notice.className = "notice";
+  notice.innerHTML = "<span class='notice-symbol'>!</span><div><strong>Стратегийн ажлын модуль · Туршилтын горим</strong><p>Энэ модуль нь стратегийн зорилго, чиглэл, хэрэгжилтийн үзүүлэлтийг удирдлагын вебэд харуулна. Одоогоор зөвхөн энэ төхөөрөмжийн browser-д хадгална. Бодит гишүүдийн хувийн мэдээлэл оруулахгүй.</p></div>";
+  section.append(notice);
+
+  const intro = document.createElement("div");
+  intro.className = "panel";
+  const introTitle = document.createElement("h2");
+  introTitle.textContent = "342 · Уул уурхайн салбарын 50%-ийн стратеги";
+  const introText = document.createElement("p");
+  introText.textContent = "Уул уурхайн салбарын нийт ажиллагчдын 50%-д үйлдвэрчний эвлэлийн зохион байгуулалттай хамтын төлөөлөл, эрх хамгааллын боломж хүргэх урт хугацааны зорилго. Энэ нь батлагдсан статистик биш, стратегийн зорилтот түвшин юм.";
+  intro.append(introTitle, introText);
+  section.append(intro);
+
+  const pillars = [
+    ["01","Гишүүнчлэлийн хамрах хүрээ","Суурь судалгаа, сайн дурын элсэлт, гишүүнчлэлийн баталгаажуулалт."],
+    ["02","Гэрээт ажилтны эрх ашиг","Хөдөлмөрийн нөхцөл, цалин, ээлж, ХАБЭА, нийгмийн хамгааллын судалгаа ба дэмжлэг."],
+    ["03","Салбарын хамтын ажиллагаа","Уул уурхайн үйлдвэрчний эвлэлүүдийн мэдээлэл солилцоо, хамтарсан санаачилга."],
+    ["04","Хамтын хэлэлцээ","Төлөөлөх эрх, хэлэлцээний талуудын эрх зүйн үндэслэлд тулгуурласан салбарын бодлогын санал."],
+    ["05","Цахим мэдээллийн дэд бүтэц","OT UNION HUB, evlel.mn болон удирдлагын системийн зөвшөөрөлтэй уялдаа."]
+  ];
+  const grid = document.createElement("div");
+  grid.className = "metric-grid";
+  pillars.forEach(([num,title,desc]) => {
+    const card=document.createElement("div"); card.className="metric-card";
+    const top=document.createElement("span");top.className="metric-top";
+    const n=document.createElement("span");n.textContent=num;
+    const badge=document.createElement("span");badge.className="metric-icon gold";badge.textContent="◎";
+    top.append(n,badge);
+    const h=document.createElement("strong");h.textContent=title;
+    const p=document.createElement("small");p.textContent=desc;
+    card.append(top,h,p);grid.append(card);
+  });
+  section.append(grid);
+
+  const timeline=document.createElement("div");timeline.className="panel";
+  const th=document.createElement("h2");th.textContent="2027–2030 оны хэрэгжилтийн үе шат";
+  timeline.append(th);
+  [["2027","Суурь судалгаа","Салбарын ажиллагчдын тоо, одоогийн эвлэлүүд, гишүүнчлэлийн баталгаатай суурь үзүүлэлт тогтоох."],["2028","Зохион байгуулалт","Гэрээт байгууллагын ажилтнуудтай сайн дурын уулзалт, мэдээлэл, хууль зүйн дэмжлэг."],["2029","Салбарын хамтын ажиллагаа","Үйлдвэрчний эвлэлүүдийн зөвлөлдөх сүлжээ, хамтарсан судалгаа, бодлогын санал."],["2030","50%-ийн зорилтот түвшин","Суурь судалгаагаар баталгаажсан нийт ажиллагчдын 50%-д хүрэх ахицыг үнэлэх."]].forEach(([year,title,desc])=>{
+    const row=document.createElement("div");row.className="principle";
+    const y=document.createElement("span");y.textContent=year;
+    const body=document.createElement("div");const b=document.createElement("b");b.textContent=title;const p=document.createElement("small");p.textContent=desc;body.append(b,p);row.append(y,body);timeline.append(row);
+  });
+  section.append(timeline);
+
+  const kpi=document.createElement("div");kpi.className="panel";
+  const kh=document.createElement("h2");kh.textContent="Стратегийн KPI хяналт";
+  const kp=document.createElement("p");kp.textContent="Бодит тоон суурь мэдээлэл баталгаажаагүй тул одоогоор зорилтот хувийг бодит гүйцэтгэл гэж харуулахгүй.";
+  const list=document.createElement("ul");
+  ["Салбарын нийт ажиллагчдын баталгаажсан тоо","Идэвхтэй, давхардаагүй ҮЭ-ийн гишүүдийн тоо","Гишүүнчлэлийн хамрах хувь","Шинээр зохион байгуулагдсан, хууль ёсоор бүртгэгдсэн эвлэл","Гэрээт ажилтнуудад үзүүлсэн эрх хамгааллын үйлчилгээ","Хамтын ажиллагааны санамж бичиг, хамтарсан судалгааны тоо"].forEach(t=>{const li=document.createElement("li");li.textContent=t;list.append(li);});
+  kpi.append(kh,kp,list);section.append(kpi);
+
+  const formPanel=document.createElement("div");formPanel.className="legal-form-panel";
+  const form=document.createElement("form");form.className="legal-form";
+  const fh=document.createElement("h3");fh.textContent="Хэрэгжилтийн ажлын тэмдэглэл";
+  form.append(fh);
+  [["Ажлын чиглэл","category","select"],["Хийгдсэн ажил / үр дүн","description","textarea"],["Хариуцсан нэгж / ажилтан","owner","text"],["Дараагийн алхам","nextStep","textarea"],["Хугацаа","dueDate","date"]].forEach(([label,name,type])=>{
+    const wrap=document.createElement("label");wrap.className="legal-field";wrap.textContent=label;let input;
+    if(type==="textarea"){input=document.createElement("textarea");input.rows=3;}
+    else if(type==="select"){input=document.createElement("select");["Суурь судалгаа","Гишүүнчлэл","Гэрээт ажилтны эрх ашиг","Салбарын хамтын ажиллагаа","Хамтын хэлэлцээ","Цахим систем","KPI хяналт"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;input.append(o);});}
+    else{input=document.createElement("input");input.type=type;}
+    input.name=name;input.required=true;wrap.append(input);form.append(wrap);
+  });
+  const save=document.createElement("button");save.type="submit";save.className="legal-save";save.textContent="Тэмдэглэл хадгалах";form.append(save);
+  form.addEventListener("submit",ev=>{ev.preventDefault();const data=Object.fromEntries(new FormData(form).entries());updates.push({id:"STR-"+Date.now(),createdAt:new Date().toISOString(),...data});localStorage.setItem(key,JSON.stringify(updates));form.reset();renderUpdates();});
+  const records=document.createElement("div");records.className="legal-records";
+  function renderUpdates(){records.innerHTML="<h3>Хэрэгжилтийн тэмдэглэл</h3>";if(!updates.length){const p=document.createElement("p");p.textContent="Одоогоор тэмдэглэл алга.";records.append(p);return;}updates.slice().reverse().forEach(item=>{const row=document.createElement("div");row.className="legal-record";const b=document.createElement("b");b.textContent=item.category+" · "+item.owner;const p=document.createElement("p");p.textContent=item.description;const small=document.createElement("small");small.textContent="Хугацаа: "+item.dueDate+" · "+new Date(item.createdAt).toLocaleString("mn-MN");row.append(b,p,small);records.append(row);});}
+  formPanel.append(form,records);section.append(formPanel);renderUpdates();
 }
