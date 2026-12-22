@@ -377,25 +377,38 @@ function renderAiCenter(section) {
   const note=document.createElement("div");note.className="notice";
   const n=document.createElement("span");n.className="notice-symbol";n.textContent="✧";
   const body=document.createElement("div");const strong=document.createElement("strong");strong.textContent="OT UNION · AI ажлын төв";
-  const p=document.createElement("p");p.textContent="AI туслахын төрөл сонгож, даалгавраа оруулан AI-д илгээх бэлэн хүсэлт үүсгэнэ. Бодит AI хариулт авахын тулд backend AI provider-ийн нууц түлхүүр болон эрхийн холболт шаардлагатай.";
+  const p=document.createElement("p");p.textContent="Бодит AI хариулт авахын тулд хамгаалалттай backend, AI_API_KEY болон нэвтрэлтийн үйлчилгээ идэвхтэй байх шаардлагатай. API түлхүүрийг энэ хуудсанд бүү оруул.";
   body.append(strong,p);note.append(n,body);section.append(note);
   const panel=document.createElement("section");panel.className="panel";
   const h=document.createElement("h2");h.textContent="Ухаалаг туслахаа сонгох";
   const select=document.createElement("select");select.className="legal-field";
   tools.forEach(([id,title])=>{const o=document.createElement("option");o.value=id;o.textContent=title;select.append(o);});
   const taskLabel=document.createElement("label");taskLabel.className="legal-field";taskLabel.textContent="Даалгавар / асуулт";
-  const task=document.createElement("textarea");task.rows=6;task.placeholder="Жишээ: Хамтын гэрээний 10.2-т заасан мэдээлэл солилцох үүргийн хэрэгжилтийг үнэлэх шалгуур гарга...";
+  const task=document.createElement("textarea");task.rows=6;task.placeholder="Жишээ: Хамтын гэрээний хэрэгжилтийг үнэлэх шалгуур гарга...";
   taskLabel.append(task);
   const contextLabel=document.createElement("label");contextLabel.className="legal-field";contextLabel.textContent="Нэмэлт нөхцөл, баримтын товч агуулга (заавал биш)";
-  const context=document.createElement("textarea");context.rows=4;context.placeholder="Хувийн болон нууц мэдээлэл оруулахгүй.";
+  const context=document.createElement("textarea");context.rows=4;context.placeholder="Нууц болон хувийн мэдээлэл оруулахгүй.";
   contextLabel.append(context);
   const actions=document.createElement("div");actions.className="form-actions";
-  const build=document.createElement("button");build.type="button";build.className="legal-save";build.textContent="AI хүсэлт бэлтгэх";
-  const copy=document.createElement("button");copy.type="button";copy.className="secondary-button";copy.textContent="Хүсэлтийг хуулах";
-  actions.append(build,copy);
-  const output=document.createElement("textarea");output.rows=10;output.readOnly=true;output.placeholder="Бэлтгэсэн AI хүсэлт энд гарна.";
-  const status=document.createElement("p");status.className="module-state";status.textContent="AI үйлчилгээний холболт тохируулаагүй · Хүсэлт бэлтгэх боломжтой";
-  build.addEventListener("click",()=>{const chosen=tools.find(x=>x[0]===select.value);if(!task.value.trim()){status.textContent="Эхлээд даалгавраа бичнэ үү.";return;}output.value="Та OT UNION-ийн "+chosen[1]+"-ийн үүргийг гүйцэтгэнэ.\n\nГүйцэтгэх заавар: "+chosen[2]+"\n\nХэрэглэгчийн даалгавар:\n"+task.value.trim()+"\n\nНэмэлт нөхцөл, баримтын агуулга:\n"+context.value.trim()+"\n\nШаардлага: Монгол хэлээр хариул. Баримтаар батлагдаагүй зүйл бүү зохио. Хуулийн асуудалд хүчин төгөлдөр эх сурвалж, огноог ялгаж, тодорхойгүй хэсгийг тэмдэглэ. Нууц болон хувийн мэдээллийг ил гаргахгүй.";status.textContent="AI хүсэлтийн загвар бэлэн боллоо. Бодит хариулт авахын тулд AI үйлчилгээний серверийн холболт шаардлагатай.";});
-  copy.addEventListener("click",async()=>{if(!output.value){status.textContent="Эхлээд AI хүсэлт бэлтгэнэ үү.";return;}try{await navigator.clipboard.writeText(output.value);status.textContent="AI хүсэлтийг хууллаа.";}catch(_){output.focus();output.select();status.textContent="Текстийг сонголоо. Утасны Copy командыг ашиглана уу."; }});
+  const send=document.createElement("button");send.type="button";send.className="legal-save";send.textContent="AI-д илгээх";
+  const copy=document.createElement("button");copy.type="button";copy.className="secondary-button";copy.textContent="Хариуг хуулах";
+  actions.append(send,copy);
+  const output=document.createElement("textarea");output.rows=12;output.readOnly=true;output.placeholder="AI-ийн бодит хариу энд гарна.";
+  const status=document.createElement("p");status.className="module-state";status.textContent="Холболтын төлөв: backend сервер болон эрхийн тохиргоо шаардлагатай.";
+  send.addEventListener("click",async()=>{
+    if(!task.value.trim()){status.textContent="Эхлээд даалгавраа бичнэ үү.";return;}
+    const apiBase="https://api.otunion.org";
+    send.disabled=true;send.textContent="AI боловсруулж байна...";status.textContent="Сервертэй холбогдож байна...";
+    try{
+      const response=await fetch(apiBase+"/api/v1/ai/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({assistant:select.value,task:task.value.trim(),context:context.value.trim()})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok){const detail=data.detail||("HTTP "+response.status);throw new Error(detail);}
+      output.value=data.answer||"AI хариу буцаасангүй.";
+      status.textContent="Амжилттай · "+(data.model||"AI загвар");
+    }catch(error){
+      status.textContent="Холболт амжилтгүй: "+(error.message||"серверт хүрсэнгүй")+". Backend, HTTPS, CORS болон нэвтрэлтийн тохиргоог шалгана уу.";
+    }finally{send.disabled=false;send.textContent="AI-д илгээх";}
+  });
+  copy.addEventListener("click",async()=>{if(!output.value){status.textContent="Хуулах AI хариу алга байна.";return;}try{await navigator.clipboard.writeText(output.value);status.textContent="AI хариуг хууллаа.";}catch(_){output.focus();output.select();status.textContent="Текстийг сонголоо. Copy командыг ашиглана уу."; }});
   panel.append(h,select,taskLabel,contextLabel,actions,output,status);section.append(panel);
 }
