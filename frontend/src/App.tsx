@@ -1,5 +1,6 @@
 import { useState } from "react";
 import DocumentsModule from "./DocumentsModule";
+import EngagementModule from "./EngagementModule";
 import {
   Activity, BookOpen, CalendarDays, ChevronRight, CircleHelp,
   FileText, Handshake, Home, Landmark, Menu, ShieldCheck,
