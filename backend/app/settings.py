@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     ai_model: str = "gpt-4.1-mini"
     # Private filesystem root for document bytes; never expose this path publicly.
     document_storage_root: str | None = None
+    # Preview stays disabled until malware scanning and production security gates are approved.
+    document_preview_enabled: bool = False
 
     @field_validator("ai_api_base_url")
     @classmethod
