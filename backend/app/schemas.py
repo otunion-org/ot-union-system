@@ -85,3 +85,38 @@ class LegalRecordRead(BaseModel):
 class LegalDeadlineApproval(BaseModel):
     due_date: datetime
     note: str = Field(min_length=5, max_length=2000)
+
+
+INNOVATION_MODULES = {
+    "command", "compliance", "disputes", "safetyhub", "tasks", "insights",
+    "signatures", "transparency", "newsroom", "performance", "knowledge", "circlepulse",
+}
+
+
+class InnovationRecordCreate(BaseModel):
+    module_key: str = Field(min_length=3, max_length=40)
+    title: str = Field(min_length=2, max_length=240)
+    status: str = Field(default="new", min_length=1, max_length=40)
+    due_date: datetime | None = None
+    payload: dict = Field(default_factory=dict)
+
+
+class InnovationRecordUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=240)
+    status: str | None = Field(default=None, min_length=1, max_length=40)
+    due_date: datetime | None = None
+    payload: dict | None = None
+
+
+class InnovationRecordRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    module_key: str
+    title: str
+    status: str
+    due_date: datetime | None
+    payload: dict
+    created_by: str
+    updated_by: str
+    created_at: datetime
+    updated_at: datetime
