@@ -1,5 +1,8 @@
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
+from app.database import engine
 from app.routers.audit import router as audit_router
 from app.routers.circles import router as circles_router
 from app.routers.dashboard import router as dashboard_router
@@ -28,8 +31,22 @@ app.include_router(innovation_router, prefix=settings.api_prefix)
 
 @app.get("/health", tags=["system"])
 def health_check() -> dict[str, str]:
-    """Basic liveness endpoint; does not verify database or identity readiness."""
+    """Basic liveness endpoint; confirms the API process is responding."""
     return {"status": "ok", "environment": settings.app_env}
+
+
+@app.get("/ready", tags=["system"])
+def readiness_check():
+    """Verify that the configured database accepts a simple query."""
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        return {"status": "ready", "database": "connected"}
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "database": "unavailable"},
+        )
 
 
 @app.get(f"{settings.api_prefix}/status", tags=["system"])
