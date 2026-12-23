@@ -72,7 +72,14 @@ function openView(key) {
   state.textContent = "Дараагийн хөгжүүлэлтийн шатанд API-тай холбогдоно";
   section.append(heading, description, state);
 
-  if (window.OTUnionInnovation && window.OTUnionInnovation.render(section, key)) {\n    content.append(section);\n    animateWorkspace();\n    setMobileMenu(false);\n    return;\n  }\n\n  if (key === "legal") {
+  if (window.OTUnionInnovation && window.OTUnionInnovation.render(section, key)) {
+    content.append(section);
+    animateWorkspace();
+    setMobileMenu(false);
+    return;
+  }
+
+  if (key === "legal") {
     renderLegalWorkspace(section);
   }
 
@@ -293,7 +300,8 @@ function renderInformationRequestWorkspace(section) {
       agreementClause: data.agreementClause,
       periodStart: data.periodStart,
       periodEnd: data.periodEnd,
-      requestedItems: data.requestedItems.split("\n").map(x=>x.trim()).filter(Boolean),
+      requestedItems: data.requestedItems.split("
+").map(x=>x.trim()).filter(Boolean),
       confidentiality: data.confidentiality,
       response: "",
       refusalReason: ""
