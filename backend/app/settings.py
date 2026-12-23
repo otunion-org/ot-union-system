@@ -16,7 +16,17 @@ class Settings(BaseSettings):
     ai_api_key: str | None = None
     ai_model: str = "gpt-4.1-mini"
     ai_base_url: str | None = None
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    def normalized_database_url(self) -> str:
+        """Normalize Render's PostgreSQL URL for the installed psycopg 3 driver."""
+        url = self.database_url
+        if url.startswith("postgres://"):
+            return "postgresql+psycopg://" + url.removeprefix("postgres://")
+        if url.startswith("postgresql://"):
+            return "postgresql+psycopg://" + url.removeprefix("postgresql://")
+        return url
 
 
 settings = Settings()
