@@ -19,6 +19,8 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    env:
+      PYTHONPATH: ${{ github.workspace }}/backend
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,6 +33,6 @@ jobs:
       - name: Compile Python
         run: python -m compileall -q app migrations tests
       - name: Run tests
-        run: pytest -q
+        run: python -m pytest -q
       - name: Validate database migration
         run: alembic upgrade head
