@@ -80,6 +80,9 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     codes = [code for code, _description, _module, _sensitivity in PERMISSIONS]
-    op.execute(sa.text("DELETE FROM permissions WHERE code IN :codes").bindparams(
-        sa.bindparam("codes", expanding=True)
-    ).execution_options(synchronize_session=False))
+    connection = op.get_bind()
+    for code in codes:
+        connection.execute(
+            sa.text("DELETE FROM permissions WHERE code = :code"),
+            {"code": code},
+        )
