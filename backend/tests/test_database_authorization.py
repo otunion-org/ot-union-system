@@ -145,3 +145,50 @@ def test_missing_token_scope_denies_even_with_database_grant(monkeypatch):
         assert has_effective_permission(db, no_scope, "documents:read") is False
     finally:
         db.close()
+
+
+def test_revoked_role_grant_denies_permission(monkeypatch):
+    db = make_db()
+    try:
+        tenant, account, principal = seed_identity(db, monkeypatch)
+        permission = Permission(
+            code="documents:read",
+            description="Read ordinary documents",
+            module="documents",
+            is_active=True,
+        )
+        db.add(permission)
+        db.flush()
+        db.add(RolePermission(
+            tenant_id=tenant.id,
+            role="document_officer",
+            permission_id=permission.id,
+            granted_by_subject="governing-body",
+            authority_ref="DECISION-TEST-004",
+        ))
+        db.add(RoleAssignment(
+            tenant_id=tenant.id,
+            user_id=account.id,
+            role="document_officer",
+            valid_from=datetime.now(timezone.utc) - timedelta(days=1),
+            revoked_at=datetime.now(timezone.utc) - timedelta(minutes=1),
+            revoked_by_subject="authorized-revoker",
+            revocation_reason="Test revocation",
+        ))
+        db.flush()
+        assert has_effective_permission(db, principal, "documents:read") is False
+    finally:
+        db.close()
+
+
+def test_inactive_tenant_and_account_deny_permission(monkeypatch):
+    db = make_db()
+    try:
+        tenant, account, principal = seed_identity(db, monkeypatch)
+        tenant.is_active = False
+        assert has_effective_permission(db, principal, "documents:read") is False
+        tenant.is_active = True
+        account.is_active = False
+        assert has_effective_permission(db, principal, "documents:read") is False
+    finally:
+        db.close()
