@@ -1,7 +1,6 @@
 """Add tenant-scoped records for the twelve innovation modules."""
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
 
 revision = "0004_innovation_records"
 down_revision = "0003_legal_records"
@@ -12,7 +11,7 @@ depends_on = None
 def upgrade() -> None:
     op.create_table(
         "innovation_records",
-        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False),
+        sa.Column("id", sa.Uuid(), primary_key=True, nullable=False),
         sa.Column("tenant_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("tenants.id"), nullable=False),
         sa.Column("module_key", sa.String(length=40), nullable=False),
         sa.Column("title", sa.String(length=240), nullable=False),
