@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     ai_api_key: str | None = None
     ai_api_base_url: str = "https://api.openai.com/v1"
     ai_model: str = "gpt-4.1-mini"
+    # Private filesystem root for document bytes; never expose this path publicly.
+    document_storage_root: str | None = None
 
     @field_validator("ai_api_base_url")
     @classmethod
