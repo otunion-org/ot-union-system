@@ -98,3 +98,19 @@ No production readiness claim until account resolution, database-backed role-per
 ## 9. Next implementation unit
 
 Implement and test the authorization data model and service in isolation before changing business routers. Then migrate one low-risk module behind the new service, validate negative tests, and migrate remaining modules incrementally. Do not turn on OIDC login until the IdP configuration and complete authorization test suite are approved.
+
+
+## 10. Implemented foundation — database role permissions
+
+**Branch:** `security/database-rbac-foundation`  
+**Status:** Foundational schema and resolver added; not yet wired into business routers.
+
+The branch adds:
+- A global `permissions` vocabulary with active/inactive state and sensitivity metadata.
+- Tenant-scoped `role_permissions` mappings with a required grant actor and authority reference.
+- Alembic revision `0020_database_role_permissions`.
+- `has_effective_permission()` and `require_permission()` helpers.
+
+The resolver requires both the existing coarse JWT scope and an active database path through tenant → provisioned account → effective role assignment → explicit tenant role mapping → active permission. Unknown mappings, missing assignments, expired/revoked grants and inactive tenants/accounts deny by default.
+
+**Important limitation:** Existing routers still use `require_scope()`; this increment does not silently change production authorization behavior or grant any roles. Router-by-router migration must follow an approved role/permission matrix, with circle and restricted-record checks added independently. No permission seed data is included.
