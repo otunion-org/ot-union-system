@@ -204,3 +204,20 @@ h1{font-size:30px;letter-spacing:-1.1px;margin:0;color:var(--navy);font-weight:7
 .innovation-record{display:grid;gap:5px;padding:11px 0;border-top:1px solid #eef1f5;font-size:10px}
 .innovation-record span,.innovation-empty{color:var(--muted);font-size:10px;line-height:1.6}
 @media(max-width:700px){.innovation-stats{gap:7px}.innovation-stats>div{padding:12px}.innovation-stats strong{font-size:16px}.innovation-stats small{font-size:8px}.innovation-grid{grid-template-columns:1fr}.innovation-banner{align-items:flex-start;flex-direction:column}}
+
+
+/* Collective agreement: 84-clause progress overview */
+.innovation-form textarea{width:100%;min-height:76px;border:1px solid #dfe5ed;border-radius:9px;padding:10px 11px;background:#fff;color:var(--ink);font:inherit;font-size:11px;resize:vertical}
+.compliance-overview{display:grid;gap:12px}
+.compliance-summary-note{font-size:9px;color:var(--muted);line-height:1.5}
+.compliance-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.compliance-kpis>div{padding:12px;border-radius:10px;background:#f6f8fb}
+.compliance-kpis strong,.compliance-kpis small{display:block}
+.compliance-kpis strong{font-size:18px;color:var(--navy)}
+.compliance-kpis small{margin-top:4px;font-size:9px;color:var(--muted)}
+.compliance-clause-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:340px;overflow:auto}
+.compliance-clause-row{display:grid;grid-template-columns:1fr auto;gap:3px 7px;padding:8px;border:1px solid #edf0f4;border-radius:8px;font-size:9px}
+.compliance-clause-row b{color:var(--navy)}
+.compliance-clause-row span{color:var(--muted)}
+.compliance-clause-row span:last-child{grid-column:2;grid-row:1;font-weight:700;color:#987638}
+@media(max-width:700px){.compliance-clause-list{grid-template-columns:repeat(2,minmax(0,1fr))}.compliance-summary-note{max-width:48%}}
