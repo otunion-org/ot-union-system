@@ -1,0 +1,101 @@
+import uuid
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import AuditEvent, Document
+from app.schemas import DocumentCreate, DocumentRead, DocumentStatusUpdate
+from app.security import Principal, require_scope
+
+router = APIRouter(prefix="/documents", tags=["documents"])
+
+
+def _document_for_tenant(db: Session, document_uuid: uuid.UUID, tenant_id: uuid.UUID) -> Document:
+    item = db.scalar(select(Document).where(
+        Document.id == document_uuid,
+        Document.tenant_id == tenant_id,
+    ))
+    if item is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return item
+
+
+@router.get("", response_model=list[DocumentRead])
+def list_documents(
+    q: str | None = Query(default=None, max_length=200),
+    document_status: str | None = Query(default=None, alias="status", pattern=r"^(registered|in_progress|waiting_reply|closed)$"),
+    limit: int = Query(default=100, ge=1, le=200),
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> list[Document]:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    statement = select(Document).where(Document.tenant_id == tenant_id)
+    if document_status:
+        statement = statement.where(Document.status == document_status)
+    if q and q.strip():
+        term = f"%{q.strip()}%"
+        statement = statement.where(or_(
+            Document.document_id.ilike(term),
+            Document.subject.ilike(term),
+            Document.organization.ilike(term),
+            Document.owner_subject.ilike(term),
+        ))
+    return list(db.scalars(statement.order_by(Document.created_at.desc()).limit(limit)).all())
+
+
+@router.post("", response_model=DocumentRead, status_code=status.HTTP_201_CREATED)
+def create_document(
+    payload: DocumentCreate,
+    principal: Principal = Depends(require_scope("documents:write")),
+    db: Session = Depends(get_db),
+) -> Document:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    item = Document(
+        tenant_id=tenant_id,
+        document_id=payload.document_id,
+        direction=payload.direction,
+        subject=payload.subject.strip(),
+        organization=payload.organization.strip() if payload.organization else None,
+        owner_subject=payload.owner_subject,
+        due_at=payload.due_at,
+        notes=payload.notes,
+        created_by=principal.subject,
+        status="registered",
+    )
+    db.add(item)
+    try:
+        db.flush()
+        db.add(AuditEvent(
+            tenant_id=tenant_id, actor_subject=principal.subject,
+            action="document.created", target_type="document", target_id=str(item.id),
+        ))
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Document number already exists in this organization") from exc
+    db.refresh(item)
+    return item
+
+
+@router.patch("/{document_uuid}/status", response_model=DocumentRead)
+def update_document_status(
+    document_uuid: uuid.UUID,
+    payload: DocumentStatusUpdate,
+    principal: Principal = Depends(require_scope("documents:write")),
+    db: Session = Depends(get_db),
+) -> Document:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    item = _document_for_tenant(db, document_uuid, tenant_id)
+    if item.status == payload.status:
+        return item
+    item.status = payload.status
+    db.add(AuditEvent(
+        tenant_id=tenant_id, actor_subject=principal.subject,
+        action="document.status_changed", target_type="document", target_id=str(item.id),
+    ))
+    db.commit()
+    db.refresh(item)
+    return item

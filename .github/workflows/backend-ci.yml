@@ -31,6 +31,8 @@ jobs:
       - name: Compile Python
         run: python -m compileall -q app migrations tests
       - name: Run tests
+        env:
+          PYTHONPATH: .
         run: pytest -q
       - name: Validate database migration
         run: alembic upgrade head
