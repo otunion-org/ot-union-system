@@ -440,9 +440,11 @@ _PREVIEW_CONTENT_TYPES = {
 }
 
 
-def _private_document_storage() -> LocalPrivateStorage:
+def _private_document_storage(*, preview: bool = False) -> LocalPrivateStorage:
     from app.settings import settings
 
+    if preview and not settings.document_preview_enabled:
+        raise HTTPException(status_code=503, detail="Inline preview is not enabled")
     if not settings.document_storage_root:
         raise HTTPException(status_code=503, detail="Secure document storage is not configured")
     try:
@@ -479,7 +481,7 @@ def _stream_document_version(
     if not download and version.content_type not in _PREVIEW_CONTENT_TYPES:
         raise HTTPException(status_code=415, detail="This file type is not supported for inline preview")
 
-    storage = _private_document_storage()
+    storage = _private_document_storage(preview=not download)
     try:
         if not storage.verify(version.storage_key, version.sha256, version.byte_size):
             db.add(AuditEvent(
