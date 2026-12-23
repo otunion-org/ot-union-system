@@ -12,7 +12,7 @@ def upgrade() -> None:
     op.create_table(
         "innovation_records",
         sa.Column("id", sa.Uuid(), primary_key=True, nullable=False),
-        sa.Column("tenant_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("tenants.id"), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id"), nullable=False),
         sa.Column("module_key", sa.String(length=40), nullable=False),
         sa.Column("title", sa.String(length=240), nullable=False),
         sa.Column("status", sa.String(length=40), nullable=False, server_default="new"),
