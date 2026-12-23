@@ -1,0 +1,35 @@
+/* OT UNION — 12 innovation workspaces (preview only; no production data) */
+(() => {
+  const modules = {
+    command:{title:"Ухаалаг удирдлагын төв",desc:"Хорооны ажлын явц, хугацаа, хариуцагч, эрсдэлийн нэгдсэн хяналт.",fields:["Ажлын нэр","Хариуцагч","Дуусах огноо","Төлөв"],items:["Хамтын гэрээний хэрэгжилтийн тайлан","Тойргийн улирлын уулзалт","Гишүүдийн саналын нэгтгэл"]},
+    compliance:{title:"Хамтын гэрээний хэрэгжилтийн хяналт",desc:"2025–2027 оны хамтын гэрээний 84 заалтын биелэлт, нотлох баримт, хугацааны хяналт.",fields:["Заалтын дугаар","Хариуцсан тал","Хугацаа","Биелэлтийн төлөв"],items:["1-р бүлэг · Хөдөлмөрийн нөхцөл","2-р бүлэг · Цалин, урамшуулал","3-р бүлэг · ХАБЭА"]},
+    disputes:{title:"Хууль зүйн хэрэг, маргааны удирдлага",desc:"Хэрэг тус бүрийн материал, шүүхийн тов, хүсэлт, тайлбар, шийдвэрлэлтийн мөр.",fields:["Хэргийн нэр / дугаар","Маргааны төрөл","Дараагийн хугацаа","Төлөв"],items:["Хэрэг нээхдээ зөвшөөрөлтэй эрхээр бүртгэнэ","Нотлох баримтын жагсаалт","Шүүхийн тов, процессын тэмдэглэл"]},
+    safetyhub:{title:"Уурхайчны аюулгүй байдлын мэдээллийн төв",desc:"Аюултай нөхцөл, осол, зөрчлийг мэдээлж, арга хэмжээний явцыг хянах туршилтын орчин.",fields:["Мэдээллийн төрөл","Байршил / хэсэг","Огноо","Тайлбар"],items:["Аюултай нөхцөл мэдээлэх","Осол, дөхсөн тохиолдол бүртгэх","Зураг, баримтын жагсаалт"]},
+    tasks:{title:"Ухаалаг даалгавар, шийдвэрийн систем",desc:"Хурлын шийдвэрээс даалгавар үүсгэж, хариуцагч, хугацаа, нотолгоог хянана.",fields:["Шийдвэр / даалгавар","Хариуцагч","Хугацаа","Гүйцэтгэлийн төлөв"],items:["Хурлын шийдвэрийг даалгавар болгох","Хугацаа дөхсөн ажлын хяналт","Гүйцэтгэлийн тайлан"]},
+    insights:{title:"Гишүүдийн саналын ухаалаг шинжилгээ",desc:"Санал хүсэлтийг сэдвээр ангилж, давтамж ба тулгамдсан асуудлыг нэгтгэнэ.",fields:["Саналын сэдэв","Асуудлын тайлбар","Нууцлал","Огноо"],items:["Цалин, урамшуулал","ХАБЭА, ажлын байр","Хамтын гэрээ, хөдөлмөрийн нөхцөл"]},
+    signatures:{title:"Цахим баримт бичиг, гарын үсгийн төв",desc:"Албан бичиг, шийдвэр, хурлын тэмдэглэлийн хувилбар ба баталгаажуулалтын хяналт.",fields:["Баримт бичгийн нэр","Баримтын төрөл","Хянагч","Гарын үсгийн төлөв"],items:["Баримт бичгийн бүртгэл","Хувилбарын түүх","Гарын үсгийн баталгаажуулалтын мөр"]},
+    transparency:{title:"Санхүүгийн ил тод байдлын систем",desc:"Төсөв, орлого, зарлага, гүйлгээний баримт, зөвшөөрөл ба аудитын мөр.",fields:["Гүйлгээний утга","Орлого / зарлага","Дүн (₮)","Баталгаажуулалтын төлөв"],items:["Төсвийн мөрийн хяналт","Баримтын бүрдэл","Зөвшөөрөл ба аудитын түүх"]},
+    newsroom:{title:"Эвлэл.мн редакцын удирдлага",desc:"Редакцын төлөвлөгөө, нийтлэлийн хяналт, медиа сан, нийтлэх календарь.",fields:["Нийтлэлийн гарчиг","Контентын төрөл","Хариуцсан редактор","Нийтлэх огноо"],items:["Сэдвийн санал","Редакторын хяналт","Нийтлэх календарь"]},
+    performance:{title:"Ажилтны гүйцэтгэлийн үнэлгээ",desc:"Хорооны ажилтан, тойргийн тэргүүлэгчдийн төлөвлөгөө, KPI, хагас жилийн үнэлгээ.",fields:["Ажил / зорилт","Албан үүрэг","Үнэлгээний хугацаа","Гүйцэтгэлийн төлөв"],items:["Хагас жилийн ажлын төлөвлөгөө","KPI ба нотлох үр дүн","Үнэлгээний тэмдэглэл"]},
+    knowledge:{title:"OT UNION AI мэдлэгийн сан",desc:"Зөвшөөрөгдсөн дүрэм, гэрээ, хууль, хурлын шийдвэрээс эх сурвалжтай хайлт хийх загвар.",fields:["Хайх асуулт","Баримтын төрөл","Хамаарах огноо"],items:["Хорооны дүрэм, журам","Хамтын гэрээний 84 заалт","Хууль, тогтоол, хурлын шийдвэр"]},
+    circlepulse:{title:"Тойргийн амьд ажиллагааны самбар",desc:"Одоогийн 9 тойргийн идэвх, санал, хурал, асуудлын тайлан; 15 тойрогт тэлэх бүтэц.",fields:["Тойрог","Уулзалтын огноо","Төлөөлөгч","Төлөв"],items:["9 тойргийн хяналтын самбар","Тойргийн хурлын бүртгэл","Санал, асуудлын нэгтгэл"]}
+  };
+  const esc = s => String(s ?? "").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function render(section,key){
+    const m=modules[key]; if(!m)return false;
+    const saved=JSON.parse(localStorage.getItem("otunion-preview-"+key)||"[]");
+    const wrap=document.createElement("div"); wrap.className="innovation-workspace";
+    wrap.innerHTML='<div class="innovation-banner"><b>ТУРШИЛТЫН ОРЧИН</b><span>Оруулсан мэдээлэл зөвхөн энэ төхөөрөмжийн browser-д хадгалагдана. Бодит гишүүний болон компанийн нууц мэдээлэл бүү оруул.</span></div>'+
+      '<div class="innovation-stats"><div><strong>'+saved.length+'</strong><small>Туршилтын бүртгэл</small></div><div><strong>Local</strong><small>Хадгалалтын горим</small></div><div><strong>API</strong><small>Холболт хүлээгдэж байна</small></div></div>'+
+      '<div class="innovation-grid"><section class="innovation-panel"><h3>Үндсэн боломжууд</h3><ul>'+m.items.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></section>'+
+      '<section class="innovation-panel"><h3>Шинэ бүртгэл</h3><form class="innovation-form">'+m.fields.map((f,i)=>'<label>'+esc(f)+(i===m.fields.length-1&&/Төлөв|төлөв/.test(f)?'<select name="f'+i+'"><option>Шинэ</option><option>Хянагдаж байна</option><option>Хэрэгжиж байна</option><option>Биелсэн</option><option>Хугацаа хэтэрсэн</option></select>':'<input name="f'+i+'" '+(i===0?'required':'')+' placeholder="Мэдээлэл оруулах">')+'</label>').join("")+'<button class="innovation-save" type="submit">Туршилтын бүртгэл хадгалах</button></form></section></div>'+
+      '<section class="innovation-panel innovation-records"><div class="innovation-record-head"><h3>Бүртгэлийн жагсаалт</h3><button type="button" class="innovation-export">CSV татах</button></div><div class="innovation-record-list"></div></section>';
+    section.append(wrap);
+    const list=wrap.querySelector(".innovation-record-list");
+    function draw(){const rows=JSON.parse(localStorage.getItem("otunion-preview-"+key)||"[]");list.innerHTML=rows.length?rows.map((r,i)=>'<article class="innovation-record"><b>#'+(i+1)+' · '+esc(r[0]||"Бүртгэл")+'</b><span>'+esc(r.slice(1).filter(Boolean).join(" · "))+'</span></article>').join(""):'<p class="innovation-empty">Одоогоор бүртгэл алга. Дээрх маягтаар туршилтын бүртгэл нэмнэ үү.</p>';}
+    wrap.querySelector("form").addEventListener("submit",e=>{e.preventDefault();const vals=[...new FormData(e.currentTarget).values()].map(x=>String(x).trim());const rows=JSON.parse(localStorage.getItem("otunion-preview-"+key)||"[]");rows.unshift(vals);localStorage.setItem("otunion-preview-"+key,JSON.stringify(rows));e.currentTarget.reset();draw();});
+    wrap.querySelector(".innovation-export").addEventListener("click",()=>{const rows=JSON.parse(localStorage.getItem("otunion-preview-"+key)||"[]");const csv=[m.fields,...rows].map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download=key+"-preview.csv";a.click();URL.revokeObjectURL(a.href);});
+    draw();return true;
+  }
+  window.OTUnionInnovation={render,modules};
+})();
