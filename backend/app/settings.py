@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     app_name: str = "OT UNION API"
     app_env: str = "development"
     api_prefix: str = "/api/v1"
+    cors_allowed_origins: str = "https://otunion-org.github.io"
     database_url: str = "sqlite:///./ot_union_dev.db"
     oidc_issuer: str | None = None
     oidc_audience: str | None = None
