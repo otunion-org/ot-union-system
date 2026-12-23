@@ -49,8 +49,10 @@ function openView(key) {
   const info = pageInfo[key] || pageInfo.overview;
   navButtons.forEach(button => button.classList.toggle("active", button.dataset.view === key));
   document.getElementById("crumbTitle").textContent = info[0];
-  document.getElementById("pageTitle").textContent = info[0];
-  document.getElementById("pageDescription").textContent = info[1];
+  const pageTitle = document.getElementById("pageTitle");
+  const pageDescription = document.getElementById("pageDescription");
+  if (pageTitle) pageTitle.textContent = info[0];
+  if (pageDescription) pageDescription.textContent = info[1];
 
   if (key === "overview") {
     content.innerHTML = initialContent;
@@ -78,7 +80,7 @@ function openView(key) {
     content.append(section);
     animateWorkspace();
     setMobileMenu(false);
-    section.scrollIntoView({ behavior: "smooth", block: "start" });
+    section.scrollIntoView({ behavior: "auto", block: "start" });
     return;
   }
 
@@ -145,7 +147,7 @@ function openView(key) {
 
   content.append(section);
   animateWorkspace();
-  document.getElementById("sidebar").classList.remove("open");
+  setMobileMenu(false);
   section.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
