@@ -59,8 +59,10 @@ function openView(key) {
     return;
   }
 
-  const old = content.querySelector(".module-placeholder");
-  if (old) old.remove();
+  // Replace the dashboard view with the selected module.
+  // Previously the module was appended below the dashboard, making it appear
+  // as if navigation did nothing on a phone.
+  content.innerHTML = "";
   const section = document.createElement("section");
   section.className = "module-placeholder";
   const heading = document.createElement("h2");
@@ -76,6 +78,7 @@ function openView(key) {
     content.append(section);
     animateWorkspace();
     setMobileMenu(false);
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
 
@@ -143,6 +146,7 @@ function openView(key) {
   content.append(section);
   animateWorkspace();
   document.getElementById("sidebar").classList.remove("open");
+  section.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function bindNavigation() {
