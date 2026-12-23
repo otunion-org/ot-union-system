@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.database import engine
@@ -17,6 +18,14 @@ app = FastAPI(
     title="OT UNION — Нэгдсэн цахим системийн API",
     version="0.4.0",
     description="OT UNION нэгдсэн цахим системийн үйлчилгээний интерфэйс. Хэрэглэгчид харагдах үндсэн хэл нь монгол хэл байна.",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in settings.cors_allowed_origins.split(",") if origin.strip()],
+    allow_credentials=False,
+    allow_methods=["GET", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 app.include_router(members_router, prefix=settings.api_prefix)
