@@ -6,6 +6,7 @@ from sqlalchemy import engine_from_config, pool
 from app.database import Base
 from app import models  # noqa: F401 - registers model metadata
 from app import document_models  # noqa: F401 - registers document metadata
+from app import compliance_models  # noqa: F401 - registers legal compliance metadata
 from app.settings import settings
 
 config = context.config
