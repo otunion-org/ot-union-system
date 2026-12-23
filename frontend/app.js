@@ -57,7 +57,7 @@ function openView(key) {
   state.textContent = "Дараагийн хөгжүүлэлтийн шатанд API-тай холбогдоно";
   section.append(heading, description, state);
 
-  if (key === "legal") {
+  if (window.OTUnionInnovation && window.OTUnionInnovation.render(section, key)) {\n    content.append(section);\n    animateWorkspace();\n    setMobileMenu(false);\n    return;\n  }\n\n  if (key === "legal") {
     renderLegalWorkspace(section);
   }
 
