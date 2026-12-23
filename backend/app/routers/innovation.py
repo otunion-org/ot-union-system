@@ -1,0 +1,105 @@
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import AuditEvent, InnovationRecord
+from app.schemas import INNOVATION_MODULES, InnovationRecordCreate, InnovationRecordRead, InnovationRecordUpdate
+from app.security import Principal, require_scope
+
+router = APIRouter(prefix="/innovation-records", tags=["twelve-innovation-modules"])
+
+
+def _module_or_422(module_key: str) -> str:
+    if module_key not in INNOVATION_MODULES:
+        raise HTTPException(status_code=422, detail="Unknown OT UNION module")
+    return module_key
+
+
+@router.get("", response_model=list[InnovationRecordRead])
+def list_records(
+    module_key: str | None = Query(default=None),
+    status_filter: str | None = Query(default=None, alias="status", max_length=40),
+    limit: int = Query(default=50, ge=1, le=200),
+    principal: Principal = Depends(require_scope("innovation:read")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    stmt = select(InnovationRecord).where(InnovationRecord.tenant_id == tenant_id)
+    if module_key:
+        stmt = stmt.where(InnovationRecord.module_key == _module_or_422(module_key))
+    if status_filter:
+        stmt = stmt.where(InnovationRecord.status == status_filter)
+    return list(db.scalars(stmt.order_by(InnovationRecord.created_at.desc()).limit(limit)).all())
+
+
+@router.post("", response_model=InnovationRecordRead, status_code=status.HTTP_201_CREATED)
+def create_record(
+    payload: InnovationRecordCreate,
+    principal: Principal = Depends(require_scope("innovation:write")),
+    db: Session = Depends(get_db),
+):
+    module_key = _module_or_422(payload.module_key)
+    tenant_id = uuid.UUID(principal.tenant_id)
+    record = InnovationRecord(
+        tenant_id=tenant_id, module_key=module_key, title=payload.title,
+        status=payload.status, due_date=payload.due_date, payload=payload.payload,
+        created_by=principal.subject, updated_by=principal.subject,
+    )
+    db.add(record)
+    db.flush()
+    db.add(AuditEvent(tenant_id=tenant_id, actor_subject=principal.subject,
+                      action="innovation_record.created", target_type=module_key, target_id=str(record.id)))
+    db.commit()
+    db.refresh(record)
+    return record
+
+
+@router.patch("/{record_id}", response_model=InnovationRecordRead)
+def update_record(
+    record_id: uuid.UUID,
+    payload: InnovationRecordUpdate,
+    principal: Principal = Depends(require_scope("innovation:write")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    record = db.scalar(select(InnovationRecord).where(
+        InnovationRecord.id == record_id, InnovationRecord.tenant_id == tenant_id
+    ))
+    if record is None:
+        raise HTTPException(status_code=404, detail="Record not found")
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=422, detail="At least one field is required")
+    for key, value in changes.items():
+        setattr(record, key, value)
+    record.updated_by = principal.subject
+    record.updated_at = datetime.now(timezone.utc)
+    db.add(AuditEvent(tenant_id=tenant_id, actor_subject=principal.subject,
+                      action="innovation_record.updated", target_type=record.module_key, target_id=str(record.id)))
+    db.commit()
+    db.refresh(record)
+    return record
+
+
+@router.delete("/{record_id}", status_code=status.HTTP_204_NO_CONTENT)
+def archive_record(
+    record_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("innovation:write")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    record = db.scalar(select(InnovationRecord).where(
+        InnovationRecord.id == record_id, InnovationRecord.tenant_id == tenant_id
+    ))
+    if record is None:
+        raise HTTPException(status_code=404, detail="Record not found")
+    record.status = "archived"
+    record.updated_by = principal.subject
+    record.updated_at = datetime.now(timezone.utc)
+    db.add(AuditEvent(tenant_id=tenant_id, actor_subject=principal.subject,
+                      action="innovation_record.archived", target_type=record.module_key, target_id=str(record.id)))
+    db.commit()
