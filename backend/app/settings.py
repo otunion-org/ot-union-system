@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     document_storage_root: str | None = None
     # Preview stays disabled until malware scanning and production security gates are approved.
     document_preview_enabled: bool = False
+    # ClamAV is opt-in; unset host keeps the fail-closed scanner active.
+    clamav_host: str | None = None
+    clamav_port: int = 3310
+    clamav_timeout_seconds: float = 10.0
 
     @field_validator("ai_api_base_url")
     @classmethod
