@@ -180,3 +180,27 @@ h1{font-size:30px;letter-spacing:-1.1px;margin:0;color:var(--navy);font-weight:7
 @media(prefers-reduced-motion:reduce){
   .sidebar,.sidebar-backdrop,.sidebar .brand,.sidebar .nav-item{animation:none!important;transition:none!important}
 }
+
+
+/* Twelve innovation workspaces */
+.innovation-caption{margin-top:18px;padding-top:14px;border-top:1px solid #ffffff18}
+.innovation-workspace{display:grid;gap:15px;margin-top:18px}
+.innovation-banner{display:flex;gap:12px;align-items:center;padding:13px 16px;border:1px solid #f0e4c9;border-radius:12px;background:#fffaf0;color:#806638;font-size:10px;line-height:1.6}
+.innovation-banner b{white-space:nowrap;letter-spacing:.8px;font-size:9px}
+.innovation-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.innovation-stats>div,.innovation-panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px;min-width:0}
+.innovation-stats strong,.innovation-stats small{display:block}
+.innovation-stats strong{font-size:19px;color:var(--navy)}
+.innovation-stats small{font-size:9px;color:var(--muted);margin-top:4px}
+.innovation-grid{display:grid;grid-template-columns:1fr 1.2fr;gap:14px}
+.innovation-panel h3{font-size:13px;color:var(--navy);margin:0 0 13px}
+.innovation-panel ul{padding-left:18px;margin:0;color:#637188;font-size:11px;line-height:2.1}
+.innovation-form{display:grid;gap:10px}
+.innovation-form label{display:grid;gap:6px;font-size:10px;font-weight:700;color:#53627a}
+.innovation-form input,.innovation-form select{width:100%;min-height:38px;border:1px solid #dfe5ed;border-radius:9px;padding:9px 11px;background:#fff;color:var(--ink);font:inherit;font-weight:500}
+.innovation-save,.innovation-export{border:0;border-radius:9px;padding:11px 14px;background:var(--navy);color:#fff;font:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.innovation-record-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.innovation-export{background:#f5f1e8;color:#826632}
+.innovation-record{display:grid;gap:5px;padding:11px 0;border-top:1px solid #eef1f5;font-size:10px}
+.innovation-record span,.innovation-empty{color:var(--muted);font-size:10px;line-height:1.6}
+@media(max-width:700px){.innovation-stats{gap:7px}.innovation-stats>div{padding:12px}.innovation-stats strong{font-size:16px}.innovation-stats small{font-size:8px}.innovation-grid{grid-template-columns:1fr}.innovation-banner{align-items:flex-start;flex-direction:column}}
