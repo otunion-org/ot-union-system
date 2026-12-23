@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.database import Base
 from app import models  # noqa: F401 - registers model metadata
+from app import authorization_models  # noqa: F401 - registers permission metadata
 from app.settings import settings
 
 config = context.config

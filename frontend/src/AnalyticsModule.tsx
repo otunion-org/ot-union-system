@@ -1,0 +1,30 @@
+import { useMemo, useState } from "react";
+import { BarChart3, Clock3, Eye, RefreshCw, Users } from "lucide-react";
+
+type Channel = "all" | "hub" | "website" | "facebook";
+const age = [{label:"18–24",value:8},{label:"25–34",value:28},{label:"35–44",value:42},{label:"45–54",value:17},{label:"55+",value:5}];
+const hours = [{label:"08",value:12},{label:"10",value:25},{label:"12",value:39},{label:"14",value:54},{label:"15",value:68},{label:"16",value:83},{label:"17",value:100},{label:"18",value:72},{label:"20",value:31},{label:"22",value:10}];
+const content = [{title:"Ажилтны эрх, мэдээлэл",channel:"Facebook",views:1240,engagement:8.4},{title:"Хорооны мэдэгдэл",channel:"evlel.mn",views:980,engagement:6.8},{title:"Сургалтын видео",channel:"Facebook",views:870,engagement:11.2},{title:"Гишүүдийн санал асуулга",channel:"OT Union Hub",views:640,engagement:14.1}];
+const channelLabel:Record<Channel,string>={all:"Бүх суваг",hub:"OT Union Hub",website:"evlel.mn",facebook:"Facebook"};
+
+function Bar({label,value,max=100}:{label:string;value:number;max?:number}) {
+ return <div className="analytics-bar-row"><span>{label}</span><div className="analytics-track"><i style={{width:(value/max*100)+"%"}}/></div><b>{value}</b></div>
+}
+export default function AnalyticsModule(){
+ const [channel,setChannel]=useState<Channel>("all");
+ const [period,setPeriod]=useState("30");
+ const [tab,setTab]=useState<"audience"|"activity"|"content">("audience");
+ const filtered=useMemo(()=>content.filter(x=>channel==="all"||(channel==="hub"&&x.channel==="OT Union Hub")||(channel==="website"&&x.channel==="evlel.mn")||(channel==="facebook"&&x.channel==="Facebook")),[channel]);
+ return <section className="analytics-view">
+  <div className="analytics-heading"><div><div className="eyebrow">COMMUNICATIONS INTELLIGENCE</div><h1>Статистик, аналитик</h1><p>Гишүүдийн ерөнхий бүтэц, сувгийн идэвх, контентын үр дүнг нэг дороос.</p></div><span className="analytics-demo">ДЕМО ӨГӨГДӨЛ</span></div>
+  <div className="analytics-warning"><BarChart3 size={18}/><span>Эдгээр нь зөвхөн дэлгэцийн туршилтын жишээ тоо. Бодит OT UNION, Facebook, evlel.mn мэдээлэлтэй холбогдоогүй.</span></div>
+  <div className="analytics-filters"><label>Суваг<select value={channel} onChange={e=>setChannel(e.target.value as Channel)}>{Object.entries(channelLabel).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><label>Хугацаа<select value={period} onChange={e=>setPeriod(e.target.value)}><option value="7">Сүүлийн 7 хоног</option><option value="30">Сүүлийн 30 хоног</option><option value="90">Сүүлийн 90 хоног</option><option value="365">Энэ жил</option></select></label><button className="secondary-button" disabled title="Бодит өгөгдлийн холболт хараахан хийгдээгүй"><RefreshCw size={14}/> Шинэчлэх</button></div>
+  <div className="analytics-kpis"><article><Users/><span>Хүрсэн хэрэглэгч</span><strong>—</strong><small>Бодит холболт хүлээгдэж байна</small></article><article><Eye/><span>Үзэлт</span><strong>—</strong><small>Сувгийн өгөгдөл шаардлагатай</small></article><article><BarChart3/><span>Харилцан үйлдэл</span><strong>—</strong><small>Реакц, сэтгэгдэл, хуваалцалт</small></article></div>
+  <div className="analytics-tabs"><button className={tab==="audience"?"selected":""} onClick={()=>setTab("audience")}>Үзэгчдийн бүтэц</button><button className={tab==="activity"?"selected":""} onClick={()=>setTab("activity")}>Идэвхтэй цаг</button><button className={tab==="content"?"selected":""} onClick={()=>setTab("content")}>Контентын үр дүн</button></div>
+  {tab==="audience"&&<div className="analytics-grid"><article className="analytics-panel"><h2>Насны ангилал</h2><p>Сайн дурын, эх сурвалжаар баталгаажсан өгөгдөл</p>{age.map(x=><Bar key={x.label} label={x.label} value={x.value}/>)}</article><article className="analytics-panel"><h2>Хүйсийн бүтэц</h2><p>Мэдээлээгүй утгыг тусад нь хадгална</p><div className="analytics-gender"><div><strong>—</strong><span>Эрэгтэй</span></div><div><strong>—</strong><span>Эмэгтэй</span></div><div><strong>—</strong><span>Мэдээлээгүй</span></div></div><div className="analytics-note">Бодит хүйсийн статистикийг зөвхөн гишүүний сайн дурын мэдээлэл, зөвшөөрөгдсөн эх сурвалжаас гаргана.</div></article></div>}
+  {tab==="activity"&&<div className="analytics-grid"><article className="analytics-panel"><h2>Цагаар идэвх</h2><p>Жишээ хуваарилалт · Улаанбаатарын цагаар</p>{hours.map(x=><Bar key={x.label} label={x.label+":00"} value={x.value}/>)}</article><article className="analytics-panel"><h2>Долоо хоногийн идэвх</h2><p>Өдөр тус бүрийн харьцуулалт</p>{["Даваа","Мягмар","Лхагва","Пүрэв","Баасан","Бямба","Ням"].map((d,i)=><Bar key={d} label={d} value={[92,75,80,68,61,34,25][i]}/>) }<div className="analytics-note"><Clock3 size={14}/> Хамгийн идэвхтэй цагийг бодит өгөгдөл ирсний дараа автоматаар тодорхойлно.</div></article></div>}
+  {tab==="content"&&<article className="analytics-panel"><h2>Контентын үзүүлэлт</h2><p>Жишээ өгөгдөл · Үзэлт болон харилцан үйлдлийг тусад нь хэмжинэ</p>{filtered.length===0?<p>Сонгосон сувагт демо нийтлэл алга.</p>:<div className="analytics-content-list">{filtered.map(x=><div key={x.title}><strong>{x.title}</strong><span>{x.channel}</span><b>{x.views.toLocaleString("mn-MN")} үзэлт</b><em>{x.engagement}% харилцан үйлдэл</em></div>)}</div>}</article>}
+  <div className="analytics-source"><strong>Өгөгдлийн холболтын төлөв</strong><span>OT Union Hub: API гэрээ шаардлагатай</span><span>evlel.mn: аналитик экспорт/API шаардлагатай</span><span>Facebook Page: Meta-ийн зөвшөөрөгдсөн Insights API шаардлагатай</span><span>Хаалттай групп: API-аар боломжтой үзүүлэлтээр хязгаарлана</span></div>
+  <p className="analytics-footnote">Демографик мэдээллийг нэр, зурагнаас таамаглахгүй. Шашин, улс төрийн үзэл зэрэг эмзэг шинжээр ангилахгүй. Цөөн хүний бүлгийн мэдээллийг нууцлалын үүднээс нэгтгэнэ.</p>
+ </section>
+}

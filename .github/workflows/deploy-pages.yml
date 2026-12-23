@@ -1,0 +1,56 @@
+name: Deploy OT UNION demo to GitHub Pages
+
+on:
+  push:
+    branches:
+      - integration/combined-platform
+    paths:
+      - "frontend/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm install
+      - name: Build mobile-first demo
+        working-directory: frontend
+        env:
+          VITE_BASE_PATH: ${{ vars.OT_UNION_CUSTOM_DOMAIN != '' && '/' || '/ot-union-system/' }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          OT_UNION_CUSTOM_DOMAIN: ${{ vars.OT_UNION_CUSTOM_DOMAIN }}
+        run: |
+          npm run build
+          if [ -n "$OT_UNION_CUSTOM_DOMAIN" ]; then
+            printf "%s\\n" "$OT_UNION_CUSTOM_DOMAIN" > dist/CNAME
+          fi
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
