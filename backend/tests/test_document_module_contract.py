@@ -15,7 +15,7 @@ def test_document_tables_are_registered():
 
 
 def test_document_api_routes_are_registered():
-    paths = {route.path for route in app.routes}
+    paths = set(app.openapi()["paths"])
     assert "/api/v1/documents" in paths
     assert "/api/v1/documents/{document_id}/versions" in paths
     assert "/api/v1/documents/{document_id}/versions/{version_id}/download" in paths
