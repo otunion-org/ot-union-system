@@ -17,9 +17,9 @@ from app.document_models import (
 )
 from app.document_schemas import (
     AccessGrantCreate, CategoryCreate, CategoryRead, DocumentCreate, DocumentRead,
-    VersionRead, WorkflowAction,
+    VersionRead, WorkflowAction, WorkflowEventRead,
 )
-from app.models import AuditEvent
+from app.models import AuditEvent, Tenant
 from app.security import Principal, require_scope
 from app.settings import settings
 
@@ -118,6 +118,8 @@ def create_document(
     db: Session = Depends(get_db),
 ):
     tenant_id = _tenant(principal)
+    # Serialize number allocation per tenant on PostgreSQL.
+    db.scalar(select(Tenant).where(Tenant.id == tenant_id).with_for_update())
     if payload.category_id and db.scalar(select(DocumentCategory.id).where(
         DocumentCategory.id == payload.category_id,
         DocumentCategory.tenant_id == tenant_id,
@@ -340,6 +342,38 @@ def grant_document_access(
     _audit(db, principal, "document.access_granted", "document", doc.id)
     db.commit()
     return {"status": "granted"}
+
+
+@router.get("/{document_id}/workflow-history", response_model=list[WorkflowEventRead])
+def workflow_history(
+    document_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+):
+    doc = _get_document(db, document_id, principal)
+    return list(db.scalars(select(DocumentWorkflowEvent).where(
+        DocumentWorkflowEvent.tenant_id == _tenant(principal),
+        DocumentWorkflowEvent.document_id == doc.id,
+    ).order_by(DocumentWorkflowEvent.created_at.asc())).all())
+
+
+@router.get("/alerts/retention-due", response_model=list[DocumentRead])
+def retention_due(
+    days: int = Query(default=30, ge=0, le=365),
+    principal: Principal = Depends(require_scope("documents:admin")),
+    db: Session = Depends(get_db),
+):
+    now = datetime.now(timezone.utc)
+    cutoff = now.replace(hour=23, minute=59, second=59, microsecond=999999)
+    from datetime import timedelta
+    cutoff = cutoff + timedelta(days=days)
+    rows = db.scalars(select(Document).where(
+        Document.tenant_id == _tenant(principal),
+        Document.retention_until.is_not(None),
+        Document.retention_until <= cutoff,
+        Document.status != "archived",
+    ).order_by(Document.retention_until.asc()).limit(200)).all()
+    return [row for row in rows if _can_read(db, row, principal)]
 
 
 @router.post("/{document_id}/archive", response_model=DocumentRead)
