@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071a33">
+<meta name="description" content="OT UNION — Баримт бичгийг систем дотроо шууд үзэх.">
+<title>Баримт бичиг үзэх — OT UNION</title>
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
+</head>
+<body class="docs-page">
+<header class="site-header"><div class="container nav-wrap">
+<a class="brand" href="./index.html"><span class="brand-mark"><span>OT</span><i></i></span><span class="brand-copy"><strong>OT UNION</strong><small>TOGETHER STRONGER</small></span></a>
+<nav class="main-nav"><a href="./index.html">Нүүр хуудас</a><a href="./index.html#modules">Системийн боломжууд</a></nav>
+<a class="nav-cta" href="./index.html">Нүүр хуудас ↗</a>
+</div></header>
+<main class="container docs-main">
+<div class="docs-kicker">OT UNION / DOCUMENT CENTER</div>
+<h1>Баримт бичгийг<br><em>шууд үзэх</em></h1>
+<p class="docs-lead">PDF болон PNG, JPG зургийг төхөөрөмжөөсөө сонгон энэ веб хуудсанд татаж авахгүйгээр нээж үзнэ.</p>
+<div class="docs-notice"><strong>Туршилтын үзүүлэгч</strong><span>Энэ хувилбарт таны сонгосон файл зөвхөн таны төхөөрөмжийн браузерт нээгдэнэ. Серверт илгээгдэхгүй, бусад хэрэглэгчид харагдахгүй. Байгууллагын дотоод баримтын эрхтэй сан хараахан холбогдоогүй.</span></div>
+<section class="docs-picker" id="dropZone">
+<div class="docs-picker-icon">▤</div><h2>Баримтаа сонгоно уу</h2><p>PDF, PNG, JPG · 25 MB хүртэл</p>
+<label class="docs-select">Файл сонгох<input id="fileInput" type="file" accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"></label>
+<p class="docs-or">эсвэл файлаа энд чирж оруулна уу</p><p class="docs-error" id="fileError" role="alert"></p>
+</section>
+<section class="docs-viewer" id="viewer" hidden>
+<div class="docs-viewer-head"><div><strong id="fileName">Баримт</strong><small id="fileMeta"></small></div><div class="docs-viewer-actions"><a id="downloadLink" download>Татах</a><button id="closeViewer" type="button">Хаах ✕</button></div></div>
+<div class="docs-canvas" id="canvas"></div>
+</section>
+</main>
+<footer class="site-footer"><div class="container"><span>OT UNION · TOGETHER STRONGER</span><a href="./index.html">Үндсэн веб рүү буцах ↑</a></div></footer>
+<script src="./documents.js"></script>
+</body></html>
