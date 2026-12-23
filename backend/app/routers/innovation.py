@@ -103,3 +103,41 @@ def archive_record(
     db.add(AuditEvent(tenant_id=tenant_id, actor_subject=principal.subject,
                       action="innovation_record.archived", target_type=record.module_key, target_id=str(record.id)))
     db.commit()
+
+@router.get("/overdue", response_model=list[InnovationRecordRead])
+def overdue_records(
+    limit: int = Query(default=100, ge=1, le=500),
+    principal: Principal = Depends(require_scope("innovation:read")),
+    db: Session = Depends(get_db),
+):
+    """Return tenant-owned, dated records whose deadline has passed."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    now = datetime.now(timezone.utc)
+    stmt = select(InnovationRecord).where(
+        InnovationRecord.tenant_id == tenant_id,
+        InnovationRecord.due_date.is_not(None),
+        InnovationRecord.due_date < now,
+        InnovationRecord.status.not_in(["done", "archived"]),
+    ).order_by(InnovationRecord.due_date.asc()).limit(limit)
+    return list(db.scalars(stmt).all())
+
+
+@router.get("/due-soon", response_model=list[InnovationRecordRead])
+def due_soon_records(
+    days: int = Query(default=7, ge=1, le=90),
+    limit: int = Query(default=100, ge=1, le=500),
+    principal: Principal = Depends(require_scope("innovation:read")),
+    db: Session = Depends(get_db),
+):
+    """Return tenant-owned records due within the requested number of days."""
+    from datetime import timedelta
+    tenant_id = uuid.UUID(principal.tenant_id)
+    now = datetime.now(timezone.utc)
+    stmt = select(InnovationRecord).where(
+        InnovationRecord.tenant_id == tenant_id,
+        InnovationRecord.due_date.is_not(None),
+        InnovationRecord.due_date >= now,
+        InnovationRecord.due_date <= now + timedelta(days=days),
+        InnovationRecord.status.not_in(["done", "archived"]),
+    ).order_by(InnovationRecord.due_date.asc()).limit(limit)
+    return list(db.scalars(stmt).all())
