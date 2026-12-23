@@ -492,6 +492,17 @@ def _stream_document_version(
             db.commit()
             raise HTTPException(status_code=409, detail="Document integrity verification failed")
         source = storage.open(version.storage_key)
+        if not download:
+            signature = source.read(8)
+            source.seek(0)
+            expected_signatures = {
+                "application/pdf": (b"%PDF-",),
+                "image/png": (b"\\x89PNG\\r\\n\\x1a\\n",),
+                "image/jpeg": (b"\\xff\\xd8\\xff",),
+            }
+            if not any(signature.startswith(item) for item in expected_signatures[version.content_type]):
+                source.close()
+                raise HTTPException(status_code=415, detail="File signature does not match its preview type")
     except HTTPException:
         raise
     except (OSError, ValueError) as exc:
