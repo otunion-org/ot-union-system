@@ -705,3 +705,29 @@ class ImportedMailMessage(Base):
     review_status: Mapped[str] = mapped_column(String(24), default="pending_review", nullable=False)
     document_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
     imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class MailboxOAuthState(Base):
+    """Single-use OAuth transaction bound to one actor, tenant and mailbox.
+
+    PKCE verifier is stored only as an opaque external secret-store reference.
+    """
+
+    __tablename__ = "mailbox_oauth_states"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "mailbox_id"], ["mailbox_connections.tenant_id", "mailbox_connections.id"], name="fk_mailbox_oauth_state_mailbox_tenant"),
+        UniqueConstraint("state_hash", name="uq_mailbox_oauth_state_hash"),
+        CheckConstraint("length(state_hash) >= 64", name="ck_mailbox_oauth_state_hash"),
+        Index("ix_mailbox_oauth_state_expiry", "expires_at", "consumed_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    mailbox_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    actor_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    state_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    nonce_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    pkce_verifier_secret_ref: Mapped[str] = mapped_column(String(512), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
