@@ -2,6 +2,10 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import StreamingResponse
+from urllib.parse import quote
+
+from app.storage import LocalPrivateStorage
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -426,3 +430,133 @@ def get_document_version(
     if version is None:
         raise HTTPException(status_code=404, detail="Document version not found")
     return version
+
+
+
+_PREVIEW_CONTENT_TYPES = {
+    "application/pdf": ".pdf",
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+}
+
+
+def _private_document_storage() -> LocalPrivateStorage:
+    from app.settings import settings
+
+    if not settings.document_storage_root:
+        raise HTTPException(status_code=503, detail="Secure document storage is not configured")
+    try:
+        return LocalPrivateStorage(settings.document_storage_root)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail="Secure document storage is unavailable") from exc
+
+
+def _stream_document_version(
+    document_uuid: uuid.UUID,
+    version_uuid: uuid.UUID,
+    principal: Principal,
+    db: Session,
+    *,
+    download: bool,
+) -> StreamingResponse:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_uuid, tenant_id)
+    _require_document_permission(
+        db, document_uuid, tenant_id, principal.subject,
+        "download" if download else "read",
+    )
+    version = db.scalar(
+        select(DocumentVersion).where(
+            DocumentVersion.id == version_uuid,
+            DocumentVersion.tenant_id == tenant_id,
+            DocumentVersion.document_id == document_uuid,
+        )
+    )
+    if version is None:
+        raise HTTPException(status_code=404, detail="Document version not found")
+
+    # Never render active content (HTML/SVG/XML/Office/macros/archives) inline.
+    if not download and version.content_type not in _PREVIEW_CONTENT_TYPES:
+        raise HTTPException(status_code=415, detail="This file type is not supported for inline preview")
+
+    storage = _private_document_storage()
+    try:
+        if not storage.verify(version.storage_key, version.sha256, version.byte_size):
+            db.add(AuditEvent(
+                tenant_id=tenant_id,
+                actor_subject=principal.subject,
+                action="document.integrity_check_failed",
+                target_type="document_version",
+                target_id=str(version.id),
+            ))
+            db.commit()
+            raise HTTPException(status_code=409, detail="Document integrity verification failed")
+        source = storage.open(version.storage_key)
+    except HTTPException:
+        raise
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=404, detail="Document content is unavailable") from exc
+
+    safe_name = version.original_filename.replace("\\", "_").replace("/", "_").replace('"', "_")
+    disposition = "attachment" if download else "inline"
+    media_type = version.content_type if not download else "application/octet-stream"
+
+    def chunks():
+        try:
+            with source:
+                while True:
+                    chunk = source.read(64 * 1024)
+                    if not chunk:
+                        break
+                    yield chunk
+        finally:
+            source.close()
+
+    db.add(AuditEvent(
+        tenant_id=tenant_id,
+        actor_subject=principal.subject,
+        action="document.downloaded" if download else "document.previewed",
+        target_type="document_version",
+        target_id=str(version.id),
+    ))
+    db.commit()
+
+    return StreamingResponse(
+        chunks(),
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f"{disposition}; filename*=UTF-8''{quote(safe_name)}",
+            "Content-Length": str(version.byte_size),
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+            "Cache-Control": "private, no-store, max-age=0",
+            "Pragma": "no-cache",
+            "Referrer-Policy": "no-referrer",
+        },
+    )
+
+
+@router.get("/{document_uuid}/versions/{version_uuid}/preview")
+def preview_document_version(
+    document_uuid: uuid.UUID,
+    version_uuid: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+):
+    """Stream an allowlisted PDF/image inline after tenant ACL and SHA-256 checks."""
+    return _stream_document_version(
+        document_uuid, version_uuid, principal, db, download=False
+    )
+
+
+@router.get("/{document_uuid}/versions/{version_uuid}/download")
+def download_document_version(
+    document_uuid: uuid.UUID,
+    version_uuid: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+):
+    """Download the original only with an explicit, separate download grant."""
+    return _stream_document_version(
+        document_uuid, version_uuid, principal, db, download=True
+    )
