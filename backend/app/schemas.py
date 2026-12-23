@@ -2,7 +2,10 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+_SECURE_REF_PATTERN = r"^[A-Za-z0-9._:-]+$"
 
 
 class MemberCreate(BaseModel):
@@ -58,3 +61,192 @@ class AuditEventRead(BaseModel):
     target_type: str
     target_id: str
     occurred_at: datetime
+
+
+class DisputeCaseCreate(BaseModel):
+    case_number: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-z0-9._/-]+$")
+    case_type: Literal["individual", "collective", "other"]
+    issue_category: Literal[
+        "dismissal", "wages", "working_conditions", "collective_agreement",
+        "disciplinary_action", "other"
+    ]
+    deadline_at: datetime | None = None
+    assigned_to_subject: str | None = Field(default=None, max_length=255)
+    secure_record_ref: str | None = Field(
+        default=None, max_length=255, pattern=_SECURE_REF_PATTERN
+    )
+
+
+class DisputeCaseStatusUpdate(BaseModel):
+    status: Literal[
+        "received", "jurisdiction_review", "accepted_for_review",
+        "hearing_scheduled", "under_review", "decision_recorded",
+        "referred", "withdrawn", "closed"
+    ]
+
+
+class DisputeCaseRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    case_number: str
+    case_type: str
+    issue_category: str
+    status: str
+    received_at: datetime
+    deadline_at: datetime | None
+    assigned_to_subject: str | None
+    secure_record_ref: str | None
+
+
+class DisputeHearingCreate(BaseModel):
+    hearing_type: Literal[
+        "regular", "special", "evidence_review", "party_hearing",
+        "follow_up", "reporting"
+    ]
+    scheduled_at: datetime
+    location_code: str | None = Field(default=None, max_length=80)
+    notice_sent_at: datetime | None = None
+    agenda_document_ref: str | None = Field(
+        default=None, max_length=255, pattern=_SECURE_REF_PATTERN
+    )
+
+
+class DisputeHearingUpdate(BaseModel):
+    status: Literal["held", "postponed", "cancelled"] | None = None
+    minutes_document_ref: str | None = Field(
+        default=None, max_length=255, pattern=_SECURE_REF_PATTERN
+    )
+    decision_document_ref: str | None = Field(
+        default=None, max_length=255, pattern=_SECURE_REF_PATTERN
+    )
+
+
+class DisputeHearingRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    case_id: uuid.UUID
+    hearing_type: str
+    scheduled_at: datetime
+    location_code: str | None
+    status: str
+    notice_sent_at: datetime | None
+    agenda_document_ref: str | None
+    minutes_document_ref: str | None
+    decision_document_ref: str | None
+
+
+class GovernanceMeetingCreate(BaseModel):
+    meeting_number: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-z0-9._/-]+$")
+    meeting_type: Literal["governing_body", "circle", "working_group"]
+    convening_body: str = Field(min_length=1, max_length=120)
+    title: str = Field(min_length=1, max_length=240)
+    scheduled_at: datetime
+    authority_basis_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+    agenda_document_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+
+class GovernanceMeetingStatusUpdate(BaseModel):
+    status: Literal["held", "postponed", "cancelled"]
+
+
+class GovernanceMeetingRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    meeting_number: str
+    meeting_type: str
+    convening_body: str
+    title: str
+    scheduled_at: datetime
+    held_at: datetime | None
+    status: str
+    authority_basis_ref: str | None
+    agenda_document_ref: str | None
+    minutes_document_ref: str | None
+
+
+class GovernanceDecisionCreate(BaseModel):
+    decision_number: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-z0-9._/-]+$")
+    decision_type: Literal["resolution", "recommendation", "assignment", "information"]
+    title: str = Field(min_length=1, max_length=240)
+    resolution_summary: str = Field(min_length=1, max_length=1200)
+    authority_basis_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+    effect_scope: Literal["committee", "circle", "working_group", "members", "external_party"]
+    responsible_subject: str | None = Field(default=None, max_length=255)
+    due_at: datetime | None = None
+    decision_document_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+
+class GovernanceDecisionStatusUpdate(BaseModel):
+    status: Literal["in_progress", "implemented", "overdue", "cancelled"]
+
+
+class GovernanceDecisionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    meeting_id: uuid.UUID
+    decision_number: str
+    decision_type: str
+    title: str
+    resolution_summary: str
+    authority_basis_ref: str | None
+    effect_scope: str
+    responsible_subject: str | None
+    due_at: datetime | None
+    status: str
+    decision_document_ref: str | None
+
+
+class GovernanceAttendanceCreate(BaseModel):
+    participant_subject: str = Field(min_length=1, max_length=255)
+    participant_role: Literal["elected_leader", "circle_representative", "working_group_member", "secretary", "guest"]
+    attendance_status: Literal["present", "absent", "excused", "remote"] = "present"
+
+
+class GovernanceAttendanceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    meeting_id: uuid.UUID
+    participant_subject: str
+    participant_role: str
+    attendance_status: str
+
+
+class DisputeDeadlineEventCreate(BaseModel):
+    event_type: Literal["unresolved_to_tripartite_10d", "resolved_record_court_confirmation_5d"]
+    trigger_received_at: datetime
+    due_at: datetime
+    due_date_verified_by: str = Field(min_length=1, max_length=255)
+    due_date_verification_ref: str | None = Field(default=None, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+    @model_validator(mode="after")
+    def validate_due_date_order(self):
+        if self.due_at <= self.trigger_received_at:
+            raise ValueError("due_at must be after trigger_received_at")
+        return self
+
+
+class DisputeDeadlineFilingUpdate(BaseModel):
+    filed_at: datetime
+    filing_document_ref: str = Field(min_length=1, max_length=255, pattern=_SECURE_REF_PATTERN)
+
+
+class DisputeDeadlineEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    case_id: uuid.UUID
+    event_type: str
+    legal_basis: str
+    trigger_received_at: datetime
+    due_at: datetime
+    due_date_verified_by: str
+    due_date_verification_ref: str | None
+    status: str
+    filed_at: datetime | None
+    filing_document_ref: str | None
+    created_at: datetime

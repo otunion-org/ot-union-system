@@ -95,3 +95,139 @@ class AuditEvent(Base):
     target_type: Mapped[str] = mapped_column(String(80), nullable=False)
     target_id: Mapped[str] = mapped_column(String(80), nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class DisputeCase(Base):
+    """Minimal tenant-scoped dispute record; case documents stay in secure document storage."""
+
+    __tablename__ = "dispute_cases"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "case_number", name="uq_dispute_tenant_case_number"),
+        Index("ix_dispute_case_tenant_status", "tenant_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    case_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    case_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    issue_category: Mapped[str] = mapped_column(String(60), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), default="received", nullable=False)
+    received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    assigned_to_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    secure_record_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class DisputeHearing(Base):
+    """A scheduled commission hearing; minutes and decisions are referenced securely."""
+
+    __tablename__ = "dispute_hearings"
+    __table_args__ = (Index("ix_dispute_hearing_tenant_time", "tenant_id", "scheduled_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("dispute_cases.id"), nullable=False, index=True)
+    hearing_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    scheduled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    location_code: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="scheduled", nullable=False)
+    notice_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    agenda_document_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    minutes_document_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    decision_document_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class GovernanceMeeting(Base):
+    """Internal union governance meeting; legal authority is recorded, never inferred."""
+
+    __tablename__ = "governance_meetings"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "meeting_number", name="uq_governance_meeting_number"),
+        Index("ix_governance_meeting_tenant_time", "tenant_id", "scheduled_at"),
+        Index("ix_governance_meeting_tenant_type", "tenant_id", "meeting_type"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    meeting_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    meeting_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    convening_body: Mapped[str] = mapped_column(String(120), nullable=False)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    scheduled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    held_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="planned", nullable=False)
+    authority_basis_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    agenda_document_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    minutes_document_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class GovernanceDecision(Base):
+    """Decision record with explicit scope/effect and source-of-authority reference."""
+
+    __tablename__ = "governance_decisions"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "decision_number", name="uq_governance_decision_number"),
+        Index("ix_governance_decision_tenant_meeting", "tenant_id", "meeting_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("governance_meetings.id"), nullable=False, index=True)
+    decision_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    decision_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    resolution_summary: Mapped[str] = mapped_column(String(1200), nullable=False)
+    authority_basis_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    effect_scope: Mapped[str] = mapped_column(String(32), nullable=False)
+    responsible_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="recorded", nullable=False)
+    decision_document_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class GovernanceAttendance(Base):
+    """Attendance metadata; it does not calculate quorum or voting eligibility."""
+
+    __tablename__ = "governance_attendance"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "meeting_id", "participant_subject", name="uq_governance_attendance_person"),
+        Index("ix_governance_attendance_meeting", "tenant_id", "meeting_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("governance_meetings.id"), nullable=False, index=True)
+    participant_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    participant_role: Mapped[str] = mapped_column(String(80), nullable=False)
+    attendance_status: Mapped[str] = mapped_column(String(24), default="present", nullable=False)
+    recorded_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+
+
+class DisputeDeadlineEvent(Base):
+    """Separate statutory deadline trigger and completion record for a dispute case."""
+
+    __tablename__ = "dispute_deadline_events"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "case_id", "event_type", name="uq_dispute_case_deadline_event"),
+        Index("ix_dispute_deadline_tenant_due", "tenant_id", "due_at"),
+        Index("ix_dispute_deadline_tenant_status", "tenant_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("dispute_cases.id"), nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    legal_basis: Mapped[str] = mapped_column(String(120), nullable=False)
+    trigger_received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    due_date_verified_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    due_date_verification_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="open", nullable=False)
+    filed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    filing_document_ref: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_by_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
