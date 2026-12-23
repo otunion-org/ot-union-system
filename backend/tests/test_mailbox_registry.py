@@ -2,7 +2,7 @@ import pytest
 
 from app.mailbox_registry import (
     GMAIL_READONLY_SCOPE,
-    MailboxSyncState,
+    MailboxProvider,\n    MailboxSyncState,
     MailboxStatus,
     SyncMode,
     advance_sync_state,
@@ -34,7 +34,7 @@ def test_mailbox_address_is_normalized_and_validated():
 
 def test_import_key_is_mailbox_scoped_and_idempotent():
     key = message_import_key(
-        provider=__import__("app.mailbox_registry", fromlist=["MailboxProvider"]).MailboxProvider.GMAIL,
+        provider=MailboxProvider.GMAIL,
         mailbox_email="USER@gmail.com",
         provider_message_id="abc123",
     )
