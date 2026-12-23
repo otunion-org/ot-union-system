@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     oidc_issuer: str | None = None
     oidc_audience: str | None = None
     oidc_jwks_url: str | None = None
+    document_storage_path: str = "./private_document_storage"
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
