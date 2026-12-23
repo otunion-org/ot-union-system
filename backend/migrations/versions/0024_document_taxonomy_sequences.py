@@ -47,7 +47,6 @@ def upgrade() -> None:
         sa.UniqueConstraint("tenant_id", "code", name="uq_document_category_tenant_code"),
         sa.UniqueConstraint("tenant_id", "id", name="uq_document_category_tenant_id"),
     )
-    op.create_index("ix_document_categories_tenant_id", "document_categories", ["tenant_id"])
     op.create_index("ix_document_category_tenant_active", "document_categories", ["tenant_id", "is_active"])
 
     op.create_table(
@@ -66,7 +65,6 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("tenant_id", "year", "direction", "category_code", name="uq_document_number_sequence_bucket"),
     )
-    op.create_index("ix_document_number_sequences_tenant_id", "document_number_sequences", ["tenant_id"])
     op.create_index("ix_document_number_sequence_tenant", "document_number_sequences", ["tenant_id"])
 
     bind = op.get_bind()
@@ -92,8 +90,6 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_index("ix_document_number_sequence_tenant", table_name="document_number_sequences")
-    op.drop_index("ix_document_number_sequences_tenant_id", table_name="document_number_sequences")
     op.drop_table("document_number_sequences")
     op.drop_index("ix_document_category_tenant_active", table_name="document_categories")
-    op.drop_index("ix_document_categories_tenant_id", table_name="document_categories")
     op.drop_table("document_categories")
