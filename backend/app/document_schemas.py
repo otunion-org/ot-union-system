@@ -30,6 +30,7 @@ class DocumentCreate(BaseModel):
 
 
 class DocumentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
     id: uuid.UUID
     document_number: str
     title: str
@@ -66,3 +67,14 @@ class WorkflowAction(BaseModel):
 
 class AccessGrantCreate(BaseModel):
     user_subject: str = Field(min_length=1, max_length=255)
+
+
+class WorkflowEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    action: str
+    actor_subject: str
+    assigned_to: str | None
+    comment: str | None
+    due_at: datetime | None
+    created_at: datetime
