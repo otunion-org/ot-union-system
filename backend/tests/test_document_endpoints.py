@@ -524,3 +524,39 @@ def test_document_dashboard_due_items_combines_deadlines_and_is_tenant_scoped(db
     assert len(upcoming_only) == 1
     assert upcoming_only[0].document_id == upcoming.id
 
+
+
+def test_automatic_document_numbers_are_scoped_by_series_year_and_tenant(db, tenants):
+    first, second = tenants
+
+    def create_auto(tenant, direction, document_type="letter", document_date=None):
+        return create_document(
+            DocumentCreate(
+                title="Автомат дугаарлалт",
+                direction=direction,
+                document_type=document_type,
+                document_date=document_date,
+            ),
+            principal(tenant.id),
+            db,
+        )
+
+    incoming_1 = create_auto(first, "incoming", document_date=date(2027, 2, 1))
+    incoming_2 = create_auto(first, "incoming", document_date=date(2027, 2, 2))
+    outgoing_1 = create_auto(first, "outgoing", document_date=date(2027, 2, 2))
+    minutes_1 = create_auto(first, "internal", "minutes", date(2027, 2, 2))
+    other_tenant_1 = create_auto(second, "incoming", document_date=date(2027, 2, 2))
+    next_year_1 = create_auto(first, "incoming", document_date=date(2028, 1, 1))
+
+    assert incoming_1.document_number == "ҮЭХ/ИР-2027/0001"
+    assert incoming_2.document_number == "ҮЭХ/ИР-2027/0002"
+    assert outgoing_1.document_number == "ҮЭХ/ЯВ-2027/0001"
+    assert minutes_1.document_number == "ҮЭХ/ХТ-2027/0001"
+    assert other_tenant_1.document_number == "ҮЭХ/ИР-2027/0001"
+    assert next_year_1.document_number == "ҮЭХ/ИР-2028/0001"
+
+
+def test_manual_document_number_is_preserved(db, tenants):
+    first, _ = tenants
+    record = create_document(payload("ҮЭХ/ГАР-2027/0099"), principal(first.id), db)
+    assert record.document_number == "ҮЭХ/ГАР-2027/0099"
