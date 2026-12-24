@@ -1,0 +1,116 @@
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import AuditEvent, DocumentRecord
+from app.schemas import DocumentCreate, DocumentRead, DocumentStatusUpdate
+from app.security import Principal, require_scope
+
+router = APIRouter(prefix="/documents", tags=["documents"])
+
+
+def _document_for_tenant(db: Session, document_id: uuid.UUID, tenant_id: uuid.UUID) -> DocumentRecord:
+    document = db.scalar(select(DocumentRecord).where(
+        DocumentRecord.id == document_id,
+        DocumentRecord.tenant_id == tenant_id,
+    ))
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return document
+
+
+def _audit(db: Session, tenant_id: uuid.UUID, actor: str, action: str, document_id: uuid.UUID) -> None:
+    db.add(AuditEvent(
+        tenant_id=tenant_id, actor_subject=actor, action=action,
+        target_type="document", target_id=str(document_id),
+    ))
+
+
+@router.get("", response_model=list[DocumentRead])
+def list_documents(
+    q: str | None = Query(default=None, max_length=120),
+    document_status: str | None = Query(default=None, alias="status", max_length=32),
+    limit: int = Query(default=50, ge=1, le=200),
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> list[DocumentRecord]:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    statement = select(DocumentRecord).where(DocumentRecord.tenant_id == tenant_id)
+    if document_status:
+        statement = statement.where(DocumentRecord.status == document_status)
+    if q and q.strip():
+        term = f"%{q.strip()}%"
+        statement = statement.where(or_(
+            DocumentRecord.document_number.ilike(term),
+            DocumentRecord.title.ilike(term),
+            DocumentRecord.counterparty.ilike(term),
+        ))
+    return list(db.scalars(statement.order_by(DocumentRecord.created_at.desc()).limit(limit)).all())
+
+
+@router.get("/{document_id}", response_model=DocumentRead)
+def get_document(
+    document_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> DocumentRecord:
+    return _document_for_tenant(db, document_id, uuid.UUID(principal.tenant_id))
+
+
+@router.post("", response_model=DocumentRead, status_code=status.HTTP_201_CREATED)
+def create_document(
+    payload: DocumentCreate,
+    principal: Principal = Depends(require_scope("documents:write")),
+    db: Session = Depends(get_db),
+) -> DocumentRecord:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    # Temporary collision-resistant ID. Sequential numbering needs a DB counter
+    # and an approved official register-numbering policy before production.
+    year = datetime.now(timezone.utc).strftime("%Y")
+    record = DocumentRecord(
+        tenant_id=tenant_id,
+        document_number=f"OT-{year}-{uuid.uuid4().hex[:8].upper()}",
+        document_type=payload.document_type,
+        title=payload.title.strip(),
+        counterparty=payload.counterparty,
+        document_date=payload.document_date,
+        responsible_unit=payload.responsible_unit,
+        due_date=payload.due_date,
+        summary=payload.summary,
+        status="registered",
+        created_by=principal.subject,
+    )
+    db.add(record)
+    try:
+        db.flush()
+        _audit(db, tenant_id, principal.subject, "document.created", record.id)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Document register number conflict") from exc
+    db.refresh(record)
+    return record
+
+
+@router.patch("/{document_id}/status", response_model=DocumentRead)
+def update_document_status(
+    document_id: uuid.UUID,
+    payload: DocumentStatusUpdate,
+    principal: Principal = Depends(require_scope("documents:write")),
+    db: Session = Depends(get_db),
+) -> DocumentRecord:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    record = _document_for_tenant(db, document_id, tenant_id)
+    if record.status == payload.status:
+        return record
+    record.status = payload.status
+    record.updated_at = datetime.now(timezone.utc)
+    _audit(db, tenant_id, principal.subject, "document.status_changed", record.id)
+    db.commit()
+    db.refresh(record)
+    return record
