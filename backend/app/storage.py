@@ -15,6 +15,11 @@ from typing import BinaryIO, Protocol
 
 from app.settings import settings
 
+try:
+    import boto3
+except ImportError:  # pragma: no cover - exercised only when S3 is configured
+    boto3 = None
+
 
 @dataclass(frozen=True)
 class StoredObject:
@@ -93,6 +98,81 @@ def get_document_storage() -> DocumentStorage:
                 "Filesystem document storage is forbidden outside development/test"
             )
         return PrivateFilesystemStorage(settings.document_storage_root)
+    raise StorageNotConfigured(
+        "Private document storage is not configured; uploads must remain disabled"
+    )
+
+
+class S3PrivateDocumentStorage:
+    """S3-compatible private bucket adapter; bucket policy must deny public access."""
+
+    def __init__(self, *, bucket: str, region: str | None = None,
+                 endpoint_url: str | None = None, client=None):
+        if not bucket:
+            raise StorageNotConfigured("Private object storage bucket is required")
+        if client is not None:
+            self.client = client
+        else:
+            if boto3 is None:
+                raise StorageNotConfigured("boto3 dependency is not installed")
+            self.client = boto3.client(
+                "s3", region_name=region, endpoint_url=endpoint_url
+            )
+        self.bucket = bucket
+
+    def put(self, stream: BinaryIO, *, max_bytes: int) -> StoredObject:
+        if max_bytes <= 0:
+            raise ValueError("max_bytes must be positive")
+        object_key = str(uuid.uuid4())
+        digest = hashlib.sha256()
+        size = 0
+        # Stream bounded chunks; never trust a caller-supplied key or ACL.
+        import tempfile
+        with tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b") as body:
+            while True:
+                chunk = stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                size += len(chunk)
+                if size > max_bytes:
+                    raise ValueError("Document exceeds configured size limit")
+                digest.update(chunk)
+                body.write(chunk)
+            body.seek(0)
+            self.client.put_object(
+                Bucket=self.bucket,
+                Key=object_key,
+                Body=body,
+                ContentLength=size,
+                ServerSideEncryption="AES256",
+                Metadata={"sha256": digest.hexdigest()},
+            )
+        return StoredObject(object_key, size, digest.hexdigest())
+
+    def delete(self, object_key: str) -> None:
+        try:
+            parsed = uuid.UUID(object_key)
+        except (ValueError, TypeError, AttributeError) as exc:
+            raise ValueError("Invalid storage object key") from exc
+        self.client.delete_object(Bucket=self.bucket, Key=str(parsed))
+
+
+def get_document_storage() -> DocumentStorage:
+    backend = settings.document_storage_backend.lower()
+    if backend == "filesystem":
+        if settings.app_env.lower() not in {"development", "test"}:
+            raise StorageNotConfigured(
+                "Filesystem document storage is forbidden outside development/test"
+            )
+        return PrivateFilesystemStorage(settings.document_storage_root)
+    if backend == "s3":
+        if not settings.document_storage_bucket:
+            raise StorageNotConfigured("Private object storage bucket is not configured")
+        return S3PrivateDocumentStorage(
+            bucket=settings.document_storage_bucket,
+            region=settings.document_storage_region,
+            endpoint_url=settings.document_storage_endpoint_url,
+        )
     raise StorageNotConfigured(
         "Private document storage is not configured; uploads must remain disabled"
     )
