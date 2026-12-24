@@ -65,6 +65,14 @@ class DocumentCreate(BaseModel):
     title: str = Field(min_length=1, max_length=240)
     direction: Literal["incoming", "outgoing", "internal"]
     document_type: Literal["letter", "decision", "minutes", "agreement", "report", "other"]
+    category_code: Literal["GOV", "COR", "CBA", "MTG", "LEG", "HSE", "FIN", "MEM", "EVD", "MED", "TMP"] = "COR"
+    counterparty: str | None = Field(default=None, max_length=180)
+    document_date: date | None = None
+    received_at: datetime | None = None
+    sent_at: datetime | None = None
+    responsible_unit: str | None = Field(default=None, max_length=160)
+    due_date: date | None = None
+    summary: str | None = Field(default=None, max_length=2000)
     classification: Literal["internal", "confidential", "restricted"] = "internal"
 
 
@@ -92,6 +100,14 @@ class DocumentRead(BaseModel):
     title: str
     direction: str
     document_type: str
+    category_code: str
+    counterparty: str | None
+    document_date: date | None
+    received_at: datetime | None
+    sent_at: datetime | None
+    responsible_unit: str | None
+    due_date: date | None
+    summary: str | None
     classification: str
     status: str
     created_by: str
