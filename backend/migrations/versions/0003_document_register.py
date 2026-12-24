@@ -35,9 +35,34 @@ def upgrade() -> None:
     op.create_index("ix_document_records_tenant_id", "document_records", ["tenant_id"])
     op.create_index("ix_document_tenant_created", "document_records", ["tenant_id", "created_at"])
     op.create_index("ix_document_tenant_status", "document_records", ["tenant_id", "status"])
+    op.create_table(
+        "document_assignments",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=False),
+        sa.Column("document_id", sa.Uuid(), nullable=False),
+        sa.Column("assignee_subject", sa.String(length=255), nullable=False),
+        sa.Column("assigned_by", sa.String(length=255), nullable=False),
+        sa.Column("responsible_unit", sa.String(length=120), nullable=True),
+        sa.Column("due_date", sa.Date(), nullable=True),
+        sa.Column("note", sa.Text(), nullable=True),
+        sa.Column("status", sa.String(length=24), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.ForeignKeyConstraint(["document_id"], ["document_records.id"]),
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_index("ix_document_assignments_tenant_id", "document_assignments", ["tenant_id"])
+    op.create_index("ix_document_assignments_document_id", "document_assignments", ["document_id"])
+    op.create_index("ix_document_assignment_tenant_document", "document_assignments", ["tenant_id", "document_id"])
+    op.create_index("ix_document_assignment_tenant_assignee", "document_assignments", ["tenant_id", "assignee_subject"])
 
 
 def downgrade() -> None:
+    op.drop_index("ix_document_assignment_tenant_assignee", table_name="document_assignments")
+    op.drop_index("ix_document_assignment_tenant_document", table_name="document_assignments")
+    op.drop_index("ix_document_assignments_document_id", table_name="document_assignments")
+    op.drop_index("ix_document_assignments_tenant_id", table_name="document_assignments")
+    op.drop_table("document_assignments")
     op.drop_index("ix_document_tenant_status", table_name="document_records")
     op.drop_index("ix_document_tenant_created", table_name="document_records")
     op.drop_index("ix_document_records_tenant_id", table_name="document_records")
