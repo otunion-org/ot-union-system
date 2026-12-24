@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 import pytest
 from fastapi import HTTPException
@@ -242,3 +243,28 @@ def test_document_status_transition_rejects_skipping_registration(db, tenants):
             db,
         )
     assert error.value.status_code == 409
+
+
+
+def test_document_register_persists_structured_correspondence_metadata(db, tenants):
+    first, _ = tenants
+    payload_with_metadata = DocumentCreate(
+        document_number="ҮЭХ/2026/МЕТА-001",
+        title="Хамтын гэрээний хэрэгжилтийн албан бичиг",
+        direction="incoming",
+        document_type="letter",
+        category_code="CBA",
+        counterparty="Оюу Толгой ХХК",
+        document_date=date(2026, 12, 24),
+        responsible_unit="Хөдөлмөрийн харилцааны нэгж",
+        due_date=date(2027, 1, 10),
+        summary="Хамтын гэрээний хэрэгжилтийн талаарх албан харилцаа.",
+    )
+    record = create_document(payload_with_metadata, principal(first.id), db)
+
+    assert record.category_code == "CBA"
+    assert record.counterparty == "Оюу Толгой ХХК"
+    assert record.document_date == date(2026, 12, 24)
+    assert record.responsible_unit == "Хөдөлмөрийн харилцааны нэгж"
+    assert record.due_date == date(2027, 1, 10)
+    assert record.summary.startswith("Хамтын гэрээний хэрэгжилт")
