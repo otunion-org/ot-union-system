@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     document_storage_bucket: str | None = None
     document_storage_region: str | None = None
     document_storage_endpoint_url: str | None = None
+    clamav_host: str | None = None
+    clamav_port: int = 3310
+    clamav_timeout_seconds: int = 30
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
