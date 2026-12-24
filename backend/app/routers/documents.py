@@ -7,8 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, DocumentRecord
-from app.schemas import DocumentCreate, DocumentRead, DocumentStatusUpdate
+from app.models import AuditEvent, DocumentAssignment, DocumentRecord
+from app.schemas import (\n    DocumentAssignmentCreate, DocumentAssignmentRead, DocumentAssignmentStatusUpdate,\n    DocumentCreate, DocumentRead, DocumentStatusUpdate,\n)
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -114,3 +114,75 @@ def update_document_status(
     db.commit()
     db.refresh(record)
     return record
+
+
+@router.get("/{document_id}/assignments", response_model=list[DocumentAssignmentRead])
+def list_document_assignments(
+    document_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> list[DocumentAssignment]:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_id, tenant_id)
+    return list(db.scalars(
+        select(DocumentAssignment)
+        .where(
+            DocumentAssignment.document_id == document_id,
+            DocumentAssignment.tenant_id == tenant_id,
+        )
+        .order_by(DocumentAssignment.created_at.desc())
+        .limit(100)
+    ).all())
+
+
+@router.post(
+    "/{document_id}/assignments",
+    response_model=DocumentAssignmentRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_document_assignment(
+    document_id: uuid.UUID,
+    payload: DocumentAssignmentCreate,
+    principal: Principal = Depends(require_scope("documents:assign")),
+    db: Session = Depends(get_db),
+) -> DocumentAssignment:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    document = _document_for_tenant(db, document_id, tenant_id)
+    assignment = DocumentAssignment(
+        tenant_id=tenant_id,
+        document_id=document.id,
+        assignee_subject=payload.assignee_subject.strip(),
+        assigned_by=principal.subject,
+        responsible_unit=payload.responsible_unit,
+        due_date=payload.due_date,
+        note=payload.note,
+        status="open",
+    )
+    db.add(assignment)
+    db.flush()
+    _audit(db, tenant_id, principal.subject, "document.assigned", document.id)
+    db.commit()
+    db.refresh(assignment)
+    return assignment
+
+
+@router.patch("/assignments/{assignment_id}/status", response_model=DocumentAssignmentRead)
+def update_document_assignment_status(
+    assignment_id: uuid.UUID,
+    payload: DocumentAssignmentStatusUpdate,
+    principal: Principal = Depends(require_scope("documents:assign")),
+    db: Session = Depends(get_db),
+) -> DocumentAssignment:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    assignment = db.scalar(select(DocumentAssignment).where(
+        DocumentAssignment.id == assignment_id,
+        DocumentAssignment.tenant_id == tenant_id,
+    ))
+    if assignment is None:
+        raise HTTPException(status_code=404, detail="Document assignment not found")
+    if assignment.status != payload.status:
+        assignment.status = payload.status
+        _audit(db, tenant_id, principal.subject, "document.assignment_status_changed", assignment.document_id)
+        db.commit()
+        db.refresh(assignment)
+    return assignment
