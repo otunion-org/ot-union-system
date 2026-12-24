@@ -70,3 +70,13 @@ Scope нь дангаараа хангалтгүй: tenant, объектын э�
 ## Одоогийн хэрэгжилтийн зааг
 
 Одоогийн API зөвхөн баримтын метадата болон хувилбарын бүртгэл үүсгэнэ. Бинар файл upload/download, object storage adapter, malware scan, signed URL, MFA, бодит OIDC provider болон production эрхийн бодлого хараахан хэрэгжээгүй. Иймээс бодит болон нууц баримт байршуулахгүй.
+
+
+## 8. Одоогийн кодын storage adapter
+
+- `PrivateFilesystemStorage`: зөвхөн development/test орчинд.
+- `S3PrivateDocumentStorage`: S3-compatible private bucket руу серверээс upload/delete хийх эхний adapter.
+- Тохиргоо: `DOCUMENT_STORAGE_BACKEND=s3`, `DOCUMENT_STORAGE_BUCKET`, optional `DOCUMENT_STORAGE_REGION`, `DOCUMENT_STORAGE_ENDPOINT_URL`. Credential-ийг boto3-ийн стандарт credential chain/secret manager-аас авна; repository-д хадгалахгүй.
+- Upload бүр серверийн UUID object key, SHA-256 metadata болон server-side AES256 encryption хүснэ. Public ACL огт тохируулахгүй.
+
+Энэ adapter нь зөвхөн storage primitive. Upload/download HTTP route, signed URL, malware scan/quarantine, bucket public-access block болон bucket policy-г код дангаараа баталгаажуулахгүй. Иймээс бодит баримт ашиглахын өмнө provider дээр public access block, TLS-only policy, encryption/KMS, versioning/retention, least-privilege IAM, malware scanning, audit болон restore туршилтыг тусад нь тохируулж шалгана. S3 adapter production-д холбогдсон эсвэл бодит bucket дээр туршигдсан гэж үзэхгүй.
