@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -64,9 +64,9 @@ class DocumentCreate(BaseModel):
     document_type: Literal["incoming", "outgoing", "decision", "meeting_minutes", "other"]
     title: str = Field(min_length=1, max_length=180)
     counterparty: str | None = Field(default=None, max_length=180)
-    document_date: datetime.date
+    document_date: date
     responsible_unit: str | None = Field(default=None, max_length=120)
-    due_date: datetime.date | None = None
+    due_date: date | None = None
     summary: str | None = Field(default=None, max_length=4000)
 
 
