@@ -9,7 +9,7 @@ from app.database import Base
 from app.models import AuditEvent, DocumentAssignment, DocumentRecord, Tenant
 from app.routers.documents import (
     create_document, create_document_assignment, list_document_assignments,
-    list_documents, update_document_assignment_status, update_document_status,
+    list_document_versions, list_documents, update_document_assignment_status, update_document_status,
 )
 from app.schemas import (
     DocumentAssignmentCreate, DocumentAssignmentStatusUpdate,
@@ -59,6 +59,10 @@ def test_document_crud_is_tenant_scoped_and_audited():
             db,
         )
         assert changed.status == "resolved"
+        versions = list_document_versions(created.id, principal_a, db)
+        assert [version.version_number for version in versions] == [2, 1]
+        assert versions[0].status == "resolved"
+        assert versions[1].change_note == "Анхны бүртгэл"
 
         assignment = create_document_assignment(
             created.id,
@@ -89,6 +93,10 @@ def test_document_crud_is_tenant_scoped_and_audited():
         events = list(db.scalars(select(AuditEvent).where(AuditEvent.tenant_id == tenant_a.id)).all())
         assert {event.action for event in events} == {"document.created", "document.status_changed", "document.assigned", "document.assignment_status_changed"}
 
+
+        with pytest.raises(HTTPException) as version_error:
+            list_document_versions(created.id, principal_b, db)
+        assert version_error.value.status_code == 404
 
         # A different tenant cannot fetch this document by its UUID.
         import pytest
