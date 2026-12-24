@@ -1,0 +1,44 @@
+"""Add tenant-scoped document register.
+
+Revision ID: 0003_document_register
+"""
+from alembic import op
+import sqlalchemy as sa
+
+revision = "0003_document_register"
+down_revision = "0002_audit_events"
+branch_labels = None
+depends_on = None
+
+
+def upgrade() -> None:
+    op.create_table(
+        "document_records",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=False),
+        sa.Column("document_number", sa.String(length=40), nullable=False),
+        sa.Column("document_type", sa.String(length=40), nullable=False),
+        sa.Column("title", sa.String(length=180), nullable=False),
+        sa.Column("counterparty", sa.String(length=180), nullable=True),
+        sa.Column("document_date", sa.Date(), nullable=False),
+        sa.Column("responsible_unit", sa.String(length=120), nullable=True),
+        sa.Column("due_date", sa.Date(), nullable=True),
+        sa.Column("summary", sa.Text(), nullable=True),
+        sa.Column("status", sa.String(length=32), nullable=False),
+        sa.Column("created_by", sa.String(length=255), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("tenant_id", "document_number", name="uq_document_tenant_number"),
+    )
+    op.create_index("ix_document_records_tenant_id", "document_records", ["tenant_id"])
+    op.create_index("ix_document_tenant_created", "document_records", ["tenant_id", "created_at"])
+    op.create_index("ix_document_tenant_status", "document_records", ["tenant_id", "status"])
+
+
+def downgrade() -> None:
+    op.drop_index("ix_document_tenant_status", table_name="document_records")
+    op.drop_index("ix_document_tenant_created", table_name="document_records")
+    op.drop_index("ix_document_records_tenant_id", table_name="document_records")
+    op.drop_table("document_records")
