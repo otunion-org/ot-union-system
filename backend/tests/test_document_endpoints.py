@@ -635,4 +635,8 @@ def test_deadline_queue_excludes_closed_archived_documents_and_completed_assignm
         db=db,
     )
 
-    assert items == []
+    # The active draft document itself remains due; its completed assignment is excluded.
+    assert len(items) == 1
+    assert items[0].item_type == "document"
+    assert items[0].document_id == active.id
+    assert items[0].assignment_id is None
