@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071a33">
+<meta name="description" content="OT UNION удирдлагын порталын интерфэйсийн туршилтын хувилбар.">
+<title>Удирдлагын портал — OT UNION</title>
+<link rel="stylesheet" href="./styles.css">
+<style>
+:root{--mp-navy:#071a33;--mp-blue:#102b49;--mp-gold:#d8b66a;--mp-ink:#172b43;--mp-muted:#718095;--mp-line:#e5eaf0;--mp-bg:#f3f6f9}
+body.portal{background:var(--mp-bg);color:var(--mp-ink);font-family:"DM Sans",Arial,sans-serif}
+.portal-shell{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}
+.portal-side{background:var(--mp-navy);color:#fff;padding:26px 18px;display:flex;flex-direction:column;gap:28px}
+.portal-brand{display:flex;align-items:center;gap:12px;padding:0 8px;color:#fff}
+.portal-brand .brand-mark{flex:none}.portal-brand strong{display:block;font:800 15px Manrope,sans-serif;letter-spacing:1px}.portal-brand small{display:block;color:#9aabc0;font-size:8px;letter-spacing:1.5px;margin-top:4px}
+.side-label{padding:0 11px;color:#8193aa;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.side-nav{display:grid;gap:5px}.side-nav a{display:flex;align-items:center;gap:12px;padding:12px 11px;border-radius:5px;color:#c0cada;font-size:12px;transition:.18s}.side-nav a:hover,.side-nav a[aria-current=page]{background:#ffffff13;color:#fff}.side-nav a[aria-current=page]{box-shadow:inset 3px 0 var(--mp-gold)}.side-icon{width:20px;text-align:center;color:var(--mp-gold);font-size:15px}.side-foot{margin-top:auto;border-top:1px solid #ffffff1b;padding:18px 8px 0;color:#8fa1b8;font-size:10px;line-height:1.7}
+.portal-main{min-width:0}.portal-topbar{height:76px;background:#fff;border-bottom:1px solid var(--mp-line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,4vw,46px);gap:18px}.crumb{font-size:11px;color:var(--mp-muted)}.crumb strong{color:var(--mp-ink)}.top-actions{display:flex;align-items:center;gap:14px}.demo-pill{border:1px solid #ead9b5;background:#fff9eb;color:#84652d;border-radius:30px;padding:7px 11px;font-size:9px;font-weight:800;letter-spacing:.6px}.profile{display:flex;align-items:center;gap:9px}.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e9edf3;color:#314863;font-weight:800;font-size:11px}.profile small{display:block;color:var(--mp-muted);font-size:9px}.profile strong{display:block;font-size:11px}
+.portal-content{max-width:1440px;margin:auto;padding:34px clamp(18px,4vw,46px) 70px}.welcome{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:25px}.welcome .eyebrow{color:#a7833e;font-size:9px;letter-spacing:1.8px;font-weight:800}.welcome h1{font:800 clamp(27px,3.4vw,38px)/1.2 Manrope,sans-serif;letter-spacing:-1.4px;color:var(--mp-navy);margin:10px 0 7px}.welcome p{font-size:12px;color:var(--mp-muted);margin:0}.date-chip{font-size:10px;color:#65758a;background:#fff;border:1px solid var(--mp-line);padding:10px 13px;white-space:nowrap}
+.demo-note{background:#fff9eb;border:1px solid #ead9b5;border-left:4px solid var(--mp-gold);padding:12px 15px;color:#70582c;font-size:11px;line-height:1.7;margin-bottom:20px}
+.metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:22px}.metric{background:#fff;border:1px solid var(--mp-line);padding:17px 18px;min-width:0}.metric-top{display:flex;justify-content:space-between;align-items:center;color:var(--mp-muted);font-size:10px}.metric-icon{width:30px;height:30px;display:grid;place-items:center;background:#f6f1e6;color:#9a783c;border-radius:7px;font-size:15px}.metric strong{display:block;font:800 27px Manrope,sans-serif;color:var(--mp-navy);margin:12px 0 5px}.metric small{font-size:9px;color:#8b98a8}
+.portal-grid-main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.8fr);gap:16px;align-items:start}.panel{background:#fff;border:1px solid var(--mp-line);padding:20px;min-width:0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.panel-head h2{font:800 14px Manrope,sans-serif;color:var(--mp-navy);margin:0}.panel-head a{font-size:10px;color:#98783f}.work-list{display:grid}.work-row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 0;border-top:1px solid #edf0f4}.work-mark{width:34px;height:34px;display:grid;place-items:center;background:#f2f5f8;color:#8b6b35;border-radius:7px}.work-row strong{display:block;font-size:11px;color:var(--mp-ink);margin-bottom:4px}.work-row small{font-size:9px;color:var(--mp-muted)}.status{font-size:9px;padding:5px 8px;border-radius:20px;background:#f2f5f8;color:#627286;white-space:nowrap}.status.pending{background:#fff5e1;color:#98702b}.status.done{background:#eaf6ef;color:#347451}
+.shortcut-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.shortcut{border:1px solid var(--mp-line);padding:14px;min-height:94px;transition:.18s}.shortcut:hover{border-color:#c8ad72;transform:translateY(-1px)}.shortcut span{display:block;color:#a7833e;font-size:17px;margin-bottom:10px}.shortcut strong{display:block;font-size:10px;color:var(--mp-navy)}.shortcut small{display:block;font-size:9px;color:var(--mp-muted);margin-top:5px}
+.side-stack{display:grid;gap:16px}.notice-list{display:grid;gap:12px}.notice{display:grid;grid-template-columns:8px 1fr;gap:10px;font-size:10px;line-height:1.6;color:#596a7e}.notice i{width:7px;height:7px;background:var(--mp-gold);border-radius:50%;margin-top:5px}.notice strong{display:block;color:var(--mp-ink);font-size:10px;margin-bottom:2px}
+.portal-bottom{margin-top:18px;display:flex;justify-content:space-between;gap:12px;color:#8b98a8;font-size:9px}
+.mobile-menu{display:none;background:none;border:0;color:var(--mp-navy);font-size:22px}
+@media(max-width:1000px){.portal-shell{grid-template-columns:210px minmax(0,1fr)}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-grid-main{grid-template-columns:1fr}.side-stack{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.portal-shell{display:block}.portal-side{display:none;position:fixed;z-index:20;inset:0 auto 0 0;width:min(82vw,290px);box-shadow:15px 0 40px #071a3350}.portal-side.open{display:flex}.portal-topbar{height:64px;padding:0 17px}.mobile-menu{display:block}.crumb{display:none}.top-actions{margin-left:auto}.profile>div:last-child{display:none}.portal-content{padding:25px 16px 50px}.welcome{display:block}.date-chip{display:inline-block;margin-top:14px}.metric-grid{gap:8px}.metric{padding:13px}.metric strong{font-size:23px}.metric-top{font-size:9px}.side-stack{grid-template-columns:1fr}.panel{padding:16px}.work-row{grid-template-columns:32px minmax(0,1fr)}.work-row .status{grid-column:2;justify-self:start}.portal-bottom{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="portal">
+<div class="portal-shell">
+<aside class="portal-side" id="portalSide" aria-label="Удирдлагын цэс">
+<a class="portal-brand" href="./index.html"><span class="brand-mark"><span>OT</span><i></i></span><span><strong>OT UNION</strong><small>TOGETHER STRONGER</small></span></a>
+<div><div class="side-label">ҮНДСЭН ЦЭС</div><nav class="side-nav">
+<a href="./management.html" aria-current="page"><span class="side-icon">⌂</span>Ерөнхий самбар</a>
+<a href="./document-register.html"><span class="side-icon">▤</span>Баримт бичиг</a>
+<a href="./meetings.html"><span class="side-icon">▦</span>Хурал, тэмдэглэл</a>
+<a href="./collective-agreement.html"><span class="side-icon">◷</span>Хамтын гэрээ</a>
+<a href="./members.html"><span class="side-icon">◎</span>Гишүүдийн мэдээлэл</a>
+<a href="./transparency.html"><span class="side-icon">◈</span>Ил тод байдал</a>
+</nav></div>
+<div><div class="side-label">УДИРДЛАГА</div><nav class="side-nav">
+<a href="mailto:adminotunion.org@gmail.com?subject=Санхүүгийн%20модуль"><span class="side-icon">▥</span>Санхүү, тайлан</a>
+<a href="mailto:adminotunion.org@gmail.com?subject=Эрхийн%20тохиргоо"><span class="side-icon">⚙</span>Эрхийн тохиргоо</a>
+</nav></div>
+<div class="side-foot">НЭГДМЭЛ ХҮЧ · НЭГДСЭН ИРЭЭДҮЙ<br>OT UNION / MANAGEMENT PORTAL</div>
+</aside>
+<main class="portal-main">
+<header class="portal-topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Цэс нээх" aria-expanded="false">☰</button><div class="crumb">OT UNION <span> / </span> <strong>Ерөнхий самбар</strong></div><div class="top-actions"><span class="demo-pill">DEMO · ТУРШИЛТЫН ХУВИЛБАР</span><div class="profile"><span class="avatar">ҮЭ</span><div><strong>Удирдлагын портал</strong><small>Эрх баталгаажаагүй</small></div></div></div></header>
+<div class="portal-content">
+<section class="welcome"><div><div class="eyebrow">TOGETHER STRONGER / MANAGEMENT</div><h1>Тавтай морилно уу.</h1><p>Байгууллагын өдөр тутмын ажлыг нэг цэгээс харах удирдлагын орчин.</p></div><div class="date-chip" id="today">Огноо ачаалж байна…</div></section>
+<div class="demo-note"><strong>Туршилтын интерфэйс.</strong> Доорх тоон үзүүлэлт, ажлын жагсаалт нь зөвхөн загварын жишээ бөгөөд бодит байгууллагын өгөгдөл биш. Нэвтрэлт, хэрэглэгчийн эрх, серверийн API холбогдоогүй тул нууц болон гишүүний мэдээлэл оруулахгүй.</div>
+<section class="metric-grid" aria-label="Жишээ үзүүлэлтүүд">
+<article class="metric"><div class="metric-top">Баримт бичиг <span class="metric-icon">▤</span></div><strong>128</strong><small>Жишээ тоон үзүүлэлт</small></article>
+<article class="metric"><div class="metric-top">Хүлээгдэж буй ажил <span class="metric-icon">◷</span></div><strong>12</strong><small>Жишээ тоон үзүүлэлт</small></article>
+<article class="metric"><div class="metric-top">Хурлын шийдвэр <span class="metric-icon">▦</span></div><strong>08</strong><small>Жишээ тоон үзүүлэлт</small></article>
+<article class="metric"><div class="metric-top">Хяналтын сануулга <span class="metric-icon">⚑</span></div><strong>03</strong><small>Жишээ тоон үзүүлэлт</small></article>
+</section>
+<div class="portal-grid-main">
+<section class="panel"><div class="panel-head"><h2>Ажлын явцын тойм</h2><a href="./document-register.html">Бүртгэл рүү очих ↗</a></div><div class="work-list">
+<div class="work-row"><span class="work-mark">▤</span><div><strong>Ирсэн албан бичгийн бүртгэл</strong><small>Баримт бичгийн удирдлага · Жишээ ажил</small></div><span class="status pending">Хянагдаж буй</span></div>
+<div class="work-row"><span class="work-mark">▦</span><div><strong>Тэргүүлэгчдийн хурлын тэмдэглэл</strong><small>Хурал, шийдвэр · Жишээ ажил</small></div><span class="status">Ноорог</span></div>
+<div class="work-row"><span class="work-mark">◷</span><div><strong>Хамтын гэрээний хэрэгжилтийн хяналт</strong><small>Хамтын гэрээ · Жишээ ажил</small></div><span class="status done">Дууссан</span></div>
+<div class="work-row"><span class="work-mark">✉</span><div><strong>Тойргуудаас ирсэн санал нэгтгэх</strong><small>Харилцаа · Жишээ ажил</small></div><span class="status pending">Хүлээгдэж буй</span></div>
+</div></section>
+<div class="side-stack">
+<section class="panel"><div class="panel-head"><h2>Шуурхай үйлдэл</h2></div><div class="shortcut-grid">
+<a class="shortcut" href="./document-register.html"><span>＋</span><strong>Баримт бүртгэх</strong><small>Ирсэн, явсан бичиг</small></a>
+<a class="shortcut" href="./meetings.html"><span>▦</span><strong>Хурал төлөвлөх</strong><small>Хэлэлцэх асуудал</small></a>
+<a class="shortcut" href="./collective-agreement.html"><span>◷</span><strong>Гэрээ хянах</strong><small>Заалтын хэрэгжилт</small></a>
+<a class="shortcut" href="mailto:adminotunion.org@gmail.com?subject=Системийн%20тусламж"><span>✧</span><strong>Тусламж авах</strong><small>Системийн санал</small></a>
+</div></section>
+<section class="panel"><div class="panel-head"><h2>Системийн сануулга</h2><span class="demo-pill">ЖИШЭЭ</span></div><div class="notice-list">
+<div class="notice"><i></i><div><strong>Нэвтрэлтийн хамгаалалт</strong>Бодит хэрэглээнд OIDC болон олон хүчин зүйлийн баталгаажуулалт шаардлагатай.</div></div>
+<div class="notice"><i></i><div><strong>Баримтын хамгаалалт</strong>Нууц баримтыг зөвхөн эрх бүхий хэрэглэгч үзэхээр тохируулна.</div></div>
+<div class="notice"><i></i><div><strong>Аудитын бүртгэл</strong>Өөрчлөлт, таталт, баталгаажуулалтын мөрийг хадгална.</div></div>
+</div></section>
+</div>
+</div>
+<div class="portal-bottom"><span>OT UNION · MANAGEMENT PORTAL · INTERFACE PREVIEW</span><a href="./index.html">Нийтийн веб рүү буцах ↑</a></div>
+</div>
+</main>
+</div>
+<script>
+(()=>{const side=document.getElementById('portalSide'),btn=document.getElementById('mobileMenu');btn.addEventListener('click',()=>{const open=side.classList.toggle('open');btn.setAttribute('aria-expanded',String(open));btn.setAttribute('aria-label',open?'Цэс хаах':'Цэс нээх')});side.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{side.classList.remove('open');btn.setAttribute('aria-expanded','false')}));const date=new Intl.DateTimeFormat('mn-MN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});document.getElementById('today').textContent=date.format(new Date())})();
+</script>
+</body>
+</html>
