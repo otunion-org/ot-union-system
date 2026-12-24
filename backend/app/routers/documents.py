@@ -154,6 +154,10 @@ def upload_document_pdf(
     filename = (file.filename or "").strip()
     if not filename.lower().endswith(".pdf") or file.content_type != "application/pdf":
         raise HTTPException(status_code=415, detail="Only PDF uploads are accepted")
+    # Reject non-PDF payloads before requiring storage or scanner infrastructure.
+    if file.file.read(5) != b"%PDF-":
+        raise HTTPException(status_code=415, detail="Only valid PDF documents are accepted")
+    file.file.seek(0)
 
     try:
         storage = get_document_storage()
