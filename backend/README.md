@@ -66,7 +66,10 @@ Only membership number, status, circle, ID, and creation time are exposed. No na
 - `GET /api/v1/documents/{document_id}` — requires `documents:read`; returns a record only within the token tenant.
 - `POST /api/v1/documents` — requires `documents:write`; creates incoming, outgoing, decision, meeting-minutes, or other document metadata and records `document.created`.
 - `PATCH /api/v1/documents/{document_id}/status` — requires `documents:write`; changes the workflow status and records `document.status_changed`.
-- Add `documents:read` and `documents:write` to the identity provider's access-token scopes before granting access.
+- `GET /api/v1/documents/{document_id}/assignments` — requires `documents:read`; lists assignments within the token tenant.
+- `POST /api/v1/documents/{document_id}/assignments` — requires `documents:assign`; assigns the record to an OIDC subject, with optional unit, due date, and note.
+- `PATCH /api/v1/documents/assignments/{assignment_id}/status` — requires `documents:assign`; moves an assignment through open, in-progress, completed, or cancelled and records an audit event.
+- Add `documents:read`, `documents:write`, and `documents:assign` to the identity provider's access-token scopes before granting access.
 
 The current document number is a collision-resistant temporary identifier, not an approved sequential official register number. File attachments, private object storage, version history, assignment workflow, notifications, and sequential register counters are not implemented. This API remains unavailable for real documents until a production identity provider, authorization policy, private storage, backups, monitoring, and security review are completed.
 
