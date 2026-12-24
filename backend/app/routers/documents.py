@@ -2,7 +2,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -34,6 +34,8 @@ def list_documents(
     offset: int = Query(default=0, ge=0),
     q: str | None = Query(default=None, min_length=1, max_length=120),
     direction: str | None = Query(default=None, pattern=r"^(incoming|outgoing|internal)$"),
+    category_code: str | None = Query(default=None, pattern=r"^(GOV|COR|CBA|MTG|LEG|HSE|FIN|MEM|EVD|MED|TMP)$"),
+    document_status: str | None = Query(default=None, alias="status", pattern=r"^(draft|registered|in_review|assigned|responded|closed|archived)$"),
     principal: Principal = Depends(require_scope("documents:read")),
     db: Session = Depends(get_db),
 ) -> list[DocumentRecord]:
@@ -42,11 +44,18 @@ def list_documents(
     term = q.strip() if q is not None else ""
     if term:
         pattern = f"%{term}%"
-        statement = statement.where(
-            DocumentRecord.title.ilike(pattern) | DocumentRecord.document_number.ilike(pattern)
-        )
+        statement = statement.where(or_(
+            DocumentRecord.title.ilike(pattern),
+            DocumentRecord.document_number.ilike(pattern),
+            DocumentRecord.counterparty.ilike(pattern),
+            DocumentRecord.summary.ilike(pattern),
+        ))
     if direction:
         statement = statement.where(DocumentRecord.direction == direction)
+    if category_code:
+        statement = statement.where(DocumentRecord.category_code == category_code)
+    if document_status:
+        statement = statement.where(DocumentRecord.status == document_status)
     return list(db.scalars(
         statement.order_by(DocumentRecord.updated_at.desc()).offset(offset).limit(limit)
     ).all())
