@@ -34,10 +34,11 @@ def list_documents(
 ) -> list[DocumentRecord]:
     tenant_id = uuid.UUID(principal.tenant_id)
     statement = select(DocumentRecord).where(DocumentRecord.tenant_id == tenant_id)
-    if q:
-        term = f"%{q.strip()}%"
+    term = q.strip() if q is not None else ""
+    if term:
+        pattern = f"%{term}%"
         statement = statement.where(
-            DocumentRecord.title.ilike(term) | DocumentRecord.document_number.ilike(term)
+            DocumentRecord.title.ilike(pattern) | DocumentRecord.document_number.ilike(pattern)
         )
     if direction:
         statement = statement.where(DocumentRecord.direction == direction)
