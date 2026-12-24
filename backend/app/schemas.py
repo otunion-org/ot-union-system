@@ -117,3 +117,7 @@ class DocumentAssignmentRead(BaseModel):
     note: str | None
     status: str
     created_at: datetime
+
+
+class DocumentAssignmentStatusUpdate(BaseModel):
+    status: Literal["open", "in_progress", "completed", "cancelled"]
