@@ -2,15 +2,15 @@ import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, DocumentAssignment, DocumentRecord
+from app.models import AuditEvent, DocumentAssignment, DocumentRecord, DocumentVersion
 from app.schemas import (
     DocumentAssignmentCreate, DocumentAssignmentRead, DocumentAssignmentStatusUpdate,
-    DocumentCreate, DocumentRead, DocumentStatusUpdate,
+    DocumentCreate, DocumentRead, DocumentStatusUpdate, DocumentVersionRead,
 )
 from app.security import Principal, require_scope
 
@@ -33,6 +33,14 @@ def _audit(db: Session, tenant_id: uuid.UUID, actor: str, action: str, document_
         target_type="document", target_id=str(document_id),
     ))
 
+
+
+
+def _add_document_version(db: Session, document: DocumentRecord, actor: str, change_note: str | None) -> DocumentVersion:
+    current = db.scalar(select(func.max(DocumentVersion.version_number)).where(DocumentVersion.tenant_id == document.tenant_id, DocumentVersion.document_id == document.id)) or 0
+    version = DocumentVersion(tenant_id=document.tenant_id, document_id=document.id, version_number=current + 1, title=document.title, status=document.status, summary=document.summary, changed_by=actor, change_note=change_note)
+    db.add(version)
+    return version
 
 @router.get("", response_model=list[DocumentRead])
 def list_documents(
@@ -91,6 +99,7 @@ def create_document(
     db.add(record)
     try:
         db.flush()
+        _add_document_version(db, record, principal.subject, "Анхны бүртгэл")
         _audit(db, tenant_id, principal.subject, "document.created", record.id)
         db.commit()
     except IntegrityError as exc:
@@ -111,8 +120,10 @@ def update_document_status(
     record = _document_for_tenant(db, document_id, tenant_id)
     if record.status == payload.status:
         return record
+    previous_status = record.status
     record.status = payload.status
     record.updated_at = datetime.now(timezone.utc)
+    _add_document_version(db, record, principal.subject, f"Төлөв өөрчилсөн: {previous_status} -> {payload.status}")
     _audit(db, tenant_id, principal.subject, "document.status_changed", record.id)
     db.commit()
     db.refresh(record)
@@ -189,3 +200,10 @@ def update_document_assignment_status(
         db.commit()
         db.refresh(assignment)
     return assignment
+
+
+@router.get("/{document_id}/versions", response_model=list[DocumentVersionRead])
+def list_document_versions(document_id: uuid.UUID, principal: Principal = Depends(require_scope("documents:read")), db: Session = Depends(get_db)) -> list[DocumentVersion]:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_id, tenant_id)
+    return list(db.scalars(select(DocumentVersion).where(DocumentVersion.document_id == document_id, DocumentVersion.tenant_id == tenant_id).order_by(DocumentVersion.version_number.desc()).limit(100)).all())
