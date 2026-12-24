@@ -1,0 +1,68 @@
+import datetime
+import uuid
+
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.database import Base
+from app.models import AuditEvent, DocumentRecord, Tenant
+from app.routers.documents import create_document, list_documents, update_document_status
+from app.schemas import DocumentCreate, DocumentStatusUpdate
+from app.security import Principal
+
+
+def make_session() -> Session:
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    return Session(engine, expire_on_commit=False)
+
+
+def test_document_crud_is_tenant_scoped_and_audited():
+    with make_session() as db:
+        tenant_a = Tenant(name="OT UNION test A", slug=f"test-a-{uuid.uuid4().hex}")
+        tenant_b = Tenant(name="OT UNION test B", slug=f"test-b-{uuid.uuid4().hex}")
+        db.add_all([tenant_a, tenant_b])
+        db.commit()
+
+        principal_a = Principal("test-user-a", str(tenant_a.id), frozenset({"documents:read", "documents:write"}))
+        principal_b = Principal("test-user-b", str(tenant_b.id), frozenset({"documents:read", "documents:write"}))
+
+        payload = DocumentCreate(
+            document_type="incoming",
+            title="  Хамтын гэрээний албан бичиг ",
+            document_date=datetime.date(2026, 12, 24),
+        )
+        created = create_document(payload, principal_a, db)
+        assert created.title == "Хамтын гэрээний албан бичиг"
+        assert created.document_number.startswith("OT-")
+
+        visible_to_a = list_documents(None, None, 50, principal_a, db)
+        visible_to_b = list_documents(None, None, 50, principal_b, db)
+        assert [item.id for item in visible_to_a] == [created.id]
+        assert visible_to_b == []
+
+        changed = update_document_status(
+            created.id,
+            DocumentStatusUpdate(status="resolved"),
+            principal_a,
+            db,
+        )
+        assert changed.status == "resolved"
+
+        events = list(db.scalars(select(AuditEvent).where(AuditEvent.tenant_id == tenant_a.id)).all())
+        assert {event.action for event in events} == {"document.created", "document.status_changed"}
+
+        # A different tenant cannot fetch this document by its UUID.
+        import pytest
+        from fastapi import HTTPException
+        from app.routers.documents import get_document
+        with pytest.raises(HTTPException) as error:
+            get_document(created.id, principal_b, db)
+        assert error.value.status_code == 404
+
+        db.close()
