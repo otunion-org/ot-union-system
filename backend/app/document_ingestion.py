@@ -1,6 +1,7 @@
 """Private quarantine-first document ingestion service."""
 from __future__ import annotations
 
+from contextlib import closing
 from typing import BinaryIO
 
 from app.malware import ClamAVScanner, MalwareDetected
@@ -31,7 +32,7 @@ class DocumentIngestionService:
 
         quarantined = self.storage.put(stream, max_bytes=self.max_bytes)
         try:
-            with self.storage.open(quarantined.object_key) as stored_stream:
+            with closing(self.storage.open(quarantined.object_key)) as stored_stream:
                 self.scanner.scan(stored_stream)
         except MalwareDetected:
             # Keep infected content quarantined for controlled incident handling.
