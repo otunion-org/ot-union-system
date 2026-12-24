@@ -117,3 +117,46 @@ def test_document_search_ignores_whitespace_only_query(db, tenants):
     rows = list_documents(limit=50, offset=0, principal=principal(first.id), db=db, q="   ", direction=None)
 
     assert len(rows) == 1
+
+
+def test_concurrent_version_conflict_rolls_back_audit_event(db, tenants, monkeypatch):
+    from app.models import DocumentVersion
+
+    first, _ = tenants
+    created = create_document(payload(), principal(first.id), db)
+    db.add(DocumentVersion(
+        tenant_id=first.id,
+        document_id=created.id,
+        version_number=2,
+        change_note="Өөр хүсэлтээр нэмэгдсэн",
+        created_by="other-user",
+    ))
+    db.commit()
+
+    original_scalar = db.scalar
+    calls = {"count": 0}
+
+    def stale_version_read(statement, *args, **kwargs):
+        calls["count"] += 1
+        if calls["count"] == 2:
+            return 1
+        return original_scalar(statement, *args, **kwargs)
+
+    monkeypatch.setattr(db, "scalar", stale_version_read)
+    with pytest.raises(HTTPException) as error:
+        add_document_version(
+            created.id,
+            DocumentVersionCreate(change_note="Зэрэгцээ өөрчлөлт"),
+            principal(first.id),
+            db,
+        )
+
+    assert error.value.status_code == 409
+    assert db.scalar(select(DocumentVersion).where(
+        DocumentVersion.document_id == created.id,
+        DocumentVersion.version_number == 2,
+    )) is not None
+    actions = list(db.scalars(select(AuditEvent.action).where(
+        AuditEvent.tenant_id == first.id
+    )).all())
+    assert actions.count("document.version_added") == 0
