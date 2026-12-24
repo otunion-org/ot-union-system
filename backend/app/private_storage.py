@@ -11,7 +11,7 @@ import uuid
 from pathlib import Path
 from typing import BinaryIO
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException
 
 _KEY_PATTERN = re.compile(r"^[0-9a-f]{32}\\.pdf$")
 
