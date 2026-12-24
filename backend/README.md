@@ -100,3 +100,13 @@ Use a least-privilege workload identity for object storage. The service needs on
 
 This is still not production-ready: no download endpoint or signed URL is exposed; quarantine retention/cleanup, malware incident review, object versioning, immutable backups, database row-level security, rate limits, PDF content disarm/reconstruction, and a real ClamAV/S3 deployment test remain required before production documents are accepted.
 
+## Document workflow and responsibility handoff
+
+- `GET /api/v1/documents/{document_id}` — requires `documents:read`; returns only a document in the caller's tenant.
+- `PATCH /api/v1/documents/{document_id}/status` — requires `documents:write`; enforces the explicit lifecycle transitions: draft → registered → in_review/assigned → responded → closed → archived. Invalid jumps return HTTP 409.
+- `GET /api/v1/documents/{document_id}/assignments` — requires `documents:read`; returns the latest 100 responsibility assignments for that tenant/document.
+- `POST /api/v1/documents/{document_id}/assignments` — requires `documents:assign`; records the assigned identity-provider subject, responsible unit, due date, note, assigning actor, and audit event. Assigning a registered or in-review document moves it to assigned.
+- `PATCH /api/v1/documents/assignments/{assignment_id}/status` — requires `documents:assign`; supports open → in_progress/completed/cancelled and in_progress → open/completed/cancelled. Completed/cancelled assignments are terminal.
+
+The assignee is stored as an identity-provider subject, not as an unverified email address. The API does not yet issue notifications; delivery integration is a later module.
+
