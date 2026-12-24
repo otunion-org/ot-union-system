@@ -1,9 +1,4 @@
-"""Private document storage primitives.
-
-The filesystem adapter is development/test only. It is deliberately not wired
-to HTTP upload/download routes. Production requires a reviewed private object
-storage adapter and malware-scanning pipeline.
-"""
+"""Private document storage adapters with quarantine-first object lifecycle."""
 from __future__ import annotations
 
 import hashlib
@@ -17,7 +12,7 @@ from app.settings import settings
 
 try:
     import boto3
-except ImportError:  # pragma: no cover - exercised only when S3 is configured
+except ImportError:  # pragma: no cover - only when S3 is configured
     boto3 = None
 
 
@@ -30,11 +25,24 @@ class StoredObject:
 
 class DocumentStorage(Protocol):
     def put(self, stream: BinaryIO, *, max_bytes: int) -> StoredObject: ...
+    def open(self, object_key: str) -> BinaryIO: ...
+    def promote(self, object_key: str) -> str: ...
     def delete(self, object_key: str) -> None: ...
 
 
 class StorageNotConfigured(RuntimeError):
     pass
+
+
+def _validated_key(object_key: str, allowed_prefixes: set[str]) -> tuple[str, uuid.UUID]:
+    prefix, separator, identifier = object_key.partition("/")
+    if not separator or prefix not in allowed_prefixes:
+        raise ValueError("Invalid storage object key")
+    try:
+        parsed = uuid.UUID(identifier)
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise ValueError("Invalid storage object key") from exc
+    return prefix, parsed
 
 
 class PrivateFilesystemStorage:
@@ -44,24 +52,26 @@ class PrivateFilesystemStorage:
         self.root = Path(root).expanduser().resolve()
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         os.chmod(self.root, 0o700)
+        for folder in ("quarantine", "clean"):
+            target = self.root / folder
+            target.mkdir(mode=0o700, exist_ok=True)
+            os.chmod(target, 0o700)
 
-    def _path(self, object_key: str) -> Path:
-        # Object keys are server-generated UUIDs, never caller-supplied paths.
-        try:
-            parsed = uuid.UUID(object_key)
-        except (ValueError, TypeError, AttributeError) as exc:
-            raise ValueError("Invalid storage object key") from exc
-        target = (self.root / str(parsed)).resolve()
-        if target.parent != self.root:
+    def _path(self, object_key: str, allowed_prefixes: set[str] | None = None) -> Path:
+        prefix, identifier = _validated_key(
+            object_key, allowed_prefixes or {"quarantine", "clean"}
+        )
+        target = (self.root / prefix / str(identifier)).resolve()
+        if target.parent != (self.root / prefix).resolve():
             raise ValueError("Invalid storage object key")
         return target
 
     def put(self, stream: BinaryIO, *, max_bytes: int) -> StoredObject:
         if max_bytes <= 0:
             raise ValueError("max_bytes must be positive")
-        object_key = str(uuid.uuid4())
+        object_key = f"quarantine/{uuid.uuid4()}"
         target = self._path(object_key)
-        temporary = self._path(str(uuid.uuid4()))
+        temporary = target.with_name(f".{uuid.uuid4()}.tmp")
         digest = hashlib.sha256()
         size = 0
         try:
@@ -86,21 +96,21 @@ class PrivateFilesystemStorage:
             target.unlink(missing_ok=True)
             raise
 
+    def open(self, object_key: str) -> BinaryIO:
+        return self._path(object_key).open("rb")
+
+    def promote(self, object_key: str) -> str:
+        source = self._path(object_key, {"quarantine"})
+        target_key = f"clean/{_validated_key(object_key, {'quarantine'})[1]}"
+        target = self._path(target_key, {"clean"})
+        if not source.is_file():
+            raise FileNotFoundError("Quarantined document not found")
+        os.replace(source, target)
+        os.chmod(target, 0o600)
+        return target_key
+
     def delete(self, object_key: str) -> None:
         self._path(object_key).unlink(missing_ok=True)
-
-
-def get_document_storage() -> DocumentStorage:
-    backend = settings.document_storage_backend.lower()
-    if backend == "filesystem":
-        if settings.app_env.lower() not in {"development", "test"}:
-            raise StorageNotConfigured(
-                "Filesystem document storage is forbidden outside development/test"
-            )
-        return PrivateFilesystemStorage(settings.document_storage_root)
-    raise StorageNotConfigured(
-        "Private document storage is not configured; uploads must remain disabled"
-    )
 
 
 class S3PrivateDocumentStorage:
@@ -115,9 +125,7 @@ class S3PrivateDocumentStorage:
         else:
             if boto3 is None:
                 raise StorageNotConfigured("boto3 dependency is not installed")
-            self.client = boto3.client(
-                "s3", region_name=region, endpoint_url=endpoint_url
-            )
+            self.client = boto3.client("s3", region_name=region, endpoint_url=endpoint_url)
         self.bucket = bucket
 
     def put(self, stream: BinaryIO, *, max_bytes: int) -> StoredObject:
@@ -126,7 +134,6 @@ class S3PrivateDocumentStorage:
         object_key = f"quarantine/{uuid.uuid4()}"
         digest = hashlib.sha256()
         size = 0
-        # Stream bounded chunks; never trust a caller-supplied key or ACL.
         import tempfile
         with tempfile.SpooledTemporaryFile(max_size=8 * 1024 * 1024, mode="w+b") as body:
             while True:
@@ -149,15 +156,27 @@ class S3PrivateDocumentStorage:
             )
         return StoredObject(object_key, size, digest.hexdigest())
 
+    def open(self, object_key: str) -> BinaryIO:
+        _validated_key(object_key, {"quarantine", "clean"})
+        return self.client.get_object(Bucket=self.bucket, Key=object_key)["Body"]
+
+    def promote(self, object_key: str) -> str:
+        prefix, identifier = _validated_key(object_key, {"quarantine"})
+        clean_key = f"clean/{identifier}"
+        self.client.copy_object(
+            Bucket=self.bucket,
+            Key=clean_key,
+            CopySource={"Bucket": self.bucket, "Key": f"{prefix}/{identifier}"},
+            ServerSideEncryption="AES256",
+            MetadataDirective="COPY",
+        )
+        # Do not delete quarantine until the clean copy has succeeded.
+        self.client.delete_object(Bucket=self.bucket, Key=f"{prefix}/{identifier}")
+        return clean_key
+
     def delete(self, object_key: str) -> None:
-        prefix, separator, identifier = object_key.partition("/")
-        if prefix != "quarantine" or not separator:
-            raise ValueError("Invalid storage object key")
-        try:
-            parsed = uuid.UUID(identifier)
-        except (ValueError, TypeError, AttributeError) as exc:
-            raise ValueError("Invalid storage object key") from exc
-        self.client.delete_object(Bucket=self.bucket, Key=f"quarantine/{parsed}")
+        _validated_key(object_key, {"quarantine", "clean"})
+        self.client.delete_object(Bucket=self.bucket, Key=object_key)
 
 
 def get_document_storage() -> DocumentStorage:
