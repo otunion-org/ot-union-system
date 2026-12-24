@@ -95,3 +95,42 @@ class AuditEvent(Base):
     target_type: Mapped[str] = mapped_column(String(80), nullable=False)
     target_id: Mapped[str] = mapped_column(String(80), nullable=False)
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class DocumentRecord(Base):
+    """Tenant-scoped document metadata; binary files stay in private object storage."""
+
+    __tablename__ = "document_records"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "document_number", name="uq_document_tenant_number"),
+        Index("ix_document_tenant_updated", "tenant_id", "updated_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    document_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    direction: Mapped[str] = mapped_column(String(20), nullable=False)
+    document_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    classification: Mapped[str] = mapped_column(String(24), default="internal", nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="draft", nullable=False)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class DocumentVersion(Base):
+    """Version metadata only; no public file URL or binary payload is stored."""
+
+    __tablename__ = "document_versions"
+    __table_args__ = (UniqueConstraint("document_id", "version_number", name="uq_document_version_number"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("document_records.id"), nullable=False, index=True)
+    version_number: Mapped[int] = mapped_column(nullable=False)
+    change_note: Mapped[str] = mapped_column(String(500), nullable=False)
+    file_object_key: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    checksum_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
