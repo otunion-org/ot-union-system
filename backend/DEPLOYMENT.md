@@ -32,7 +32,7 @@ docker compose -f docker-compose.production.yml ps
 curl -fsS http://127.0.0.1:8000/health/live
 ```
 
-The API binds only to 127.0.0.1. A reverse proxy must provide HTTPS and forward
+The API exposes a liveness check at `/health/live`. The API binds only to 127.0.0.1. A reverse proxy must provide HTTPS and forward
 requests to that local port. The public GitHub Pages website is a static site and
 cannot host this API process or PostgreSQL database.
 
