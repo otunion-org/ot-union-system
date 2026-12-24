@@ -2,7 +2,8 @@ import pytest
 
 from app.mailbox_registry import (
     GMAIL_READONLY_SCOPE,
-    MailboxProvider,\n    MailboxSyncState,
+    MailboxProvider,
+    MailboxSyncState,
     MailboxStatus,
     SyncMode,
     advance_sync_state,
