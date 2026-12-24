@@ -123,7 +123,7 @@ class S3PrivateDocumentStorage:
     def put(self, stream: BinaryIO, *, max_bytes: int) -> StoredObject:
         if max_bytes <= 0:
             raise ValueError("max_bytes must be positive")
-        object_key = str(uuid.uuid4())
+        object_key = f"quarantine/{uuid.uuid4()}"
         digest = hashlib.sha256()
         size = 0
         # Stream bounded chunks; never trust a caller-supplied key or ACL.
@@ -150,11 +150,14 @@ class S3PrivateDocumentStorage:
         return StoredObject(object_key, size, digest.hexdigest())
 
     def delete(self, object_key: str) -> None:
+        prefix, separator, identifier = object_key.partition("/")
+        if prefix != "quarantine" or not separator:
+            raise ValueError("Invalid storage object key")
         try:
-            parsed = uuid.UUID(object_key)
+            parsed = uuid.UUID(identifier)
         except (ValueError, TypeError, AttributeError) as exc:
             raise ValueError("Invalid storage object key") from exc
-        self.client.delete_object(Bucket=self.bucket, Key=str(parsed))
+        self.client.delete_object(Bucket=self.bucket, Key=f"quarantine/{parsed}")
 
 
 def get_document_storage() -> DocumentStorage:
