@@ -12,8 +12,8 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.create_unique_constraint(
-        "uq_meeting_decision_tenant_id_id", "meeting_decisions", ["tenant_id", "id"]
+    op.create_index(
+        "uq_meeting_decision_tenant_id_id", "meeting_decisions", ["tenant_id", "id"], unique=True
     )
     op.create_table(
         "tasks",
@@ -49,4 +49,4 @@ def downgrade() -> None:
     op.drop_index("ix_tasks_decision_id", table_name="tasks")
     op.drop_index("ix_tasks_tenant_id", table_name="tasks")
     op.drop_table("tasks")
-    op.drop_constraint("uq_meeting_decision_tenant_id_id", "meeting_decisions", type_="unique")
+    op.drop_index("uq_meeting_decision_tenant_id_id", table_name="meeting_decisions")
