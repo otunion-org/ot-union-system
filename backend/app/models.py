@@ -157,3 +157,22 @@ class DocumentVersion(Base):
     changed_by: Mapped[str] = mapped_column(String(255), nullable=False)
     change_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class DocumentAttachment(Base):
+    """Private PDF attachment metadata; content lives outside the public web root."""
+    __tablename__ = "document_attachments"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "storage_key", name="uq_attachment_tenant_storage_key"),
+        Index("ix_attachment_tenant_document", "tenant_id", "document_id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("document_records.id"), nullable=False, index=True)
+    storage_key: Mapped[str] = mapped_column(String(80), nullable=False)
+    original_filename: Mapped[str] = mapped_column(String(180), nullable=False)
+    media_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    byte_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    uploaded_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
