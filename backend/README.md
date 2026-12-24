@@ -77,4 +77,4 @@ The document register stores tenant-scoped metadata and immutable version entrie
 - `GET /api/v1/documents/{document_id}/versions` — requires `documents:read`.
 - `POST /api/v1/documents/{document_id}/versions` — requires `documents:write`; appends a new version and an audit event.
 
-This stage does not upload or serve files. `file_object_key` is only a private-storage reference; never use a public URL. Private object storage, malware scanning, signed short-lived download links, retention, legal hold, and append-only version enforcement must be implemented and reviewed before real documents are uploaded. The API remains unavailable until OIDC is configured and must not be treated as production-ready.
+This stage does not upload or serve files. Storage object keys and checksums are server-managed fields and are not accepted from API clients; never use a public URL. Private object storage, malware scanning, signed short-lived download links, retention, legal hold, and append-only version enforcement must be implemented and reviewed before real documents are uploaded. The API remains unavailable until OIDC is configured and must not be treated as production-ready.
