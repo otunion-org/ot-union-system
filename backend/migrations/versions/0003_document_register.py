@@ -28,6 +28,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("tenant_id", "document_number", name="uq_document_tenant_number"),
+        sa.UniqueConstraint("tenant_id", "id", name="uq_document_tenant_id_id"),
     )
     op.create_index("ix_document_records_tenant_id", "document_records", ["tenant_id"])
     op.create_index("ix_document_tenant_updated", "document_records", ["tenant_id", "updated_at"])
@@ -43,7 +44,11 @@ def upgrade() -> None:
         sa.Column("created_by", sa.String(length=255), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
-        sa.ForeignKeyConstraint(["document_id"], ["document_records.id"]),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "document_id"],
+            ["document_records.tenant_id", "document_records.id"],
+            name="fk_document_version_tenant_document",
+        ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("document_id", "version_number", name="uq_document_version_number"),
     )
