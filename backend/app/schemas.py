@@ -61,7 +61,7 @@ class AuditEventRead(BaseModel):
 
 
 class DocumentCreate(BaseModel):
-    document_number: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-zА-Яа-яӨөҮүЁё0-9._/-]+$")
+    document_number: str | None = Field(default=None, min_length=1, max_length=60, pattern=r"^[A-Za-zА-Яа-яӨөҮүЁё0-9._/-]+$")
     title: str = Field(min_length=1, max_length=240)
     direction: Literal["incoming", "outgoing", "internal"]
     document_type: Literal["letter", "decision", "minutes", "agreement", "report", "other"]
