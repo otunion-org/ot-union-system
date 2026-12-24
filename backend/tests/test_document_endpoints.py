@@ -436,4 +436,4 @@ def test_document_dashboard_summary_is_tenant_scoped_and_tracks_due_dates(db, te
         "COR": 3,
         "CBA": 1,
     }
-\n
+
