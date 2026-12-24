@@ -156,4 +156,4 @@ class DocumentDashboardSummary(BaseModel):
     overdue_assignments: int
     documents_by_status: dict[str, int]
     documents_by_category: dict[str, int]
-\n
+
