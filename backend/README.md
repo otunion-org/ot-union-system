@@ -116,3 +116,14 @@ The document metadata schema also supports a proposed category code (GOV, COR, C
 
 - `GET /api/v1/documents/dashboard/summary` — requires `documents:read`; returns tenant-scoped document totals, counts by lifecycle status/category, overdue and next-7-day document due dates, and open/overdue responsibility assignments. Closed/archived documents and completed/cancelled assignments are excluded from overdue workload. The reporting date is UTC.
 - `GET /api/v1/documents/dashboard/due-items?days=7&include_overdue=true` — requires `documents:read`; returns a unified, tenant-scoped queue of document and assignment deadlines, including days overdue/remaining, responsible person/unit, and lifecycle state. `days` is limited to 0–90 and `limit` to 1–200. Completed/cancelled assignments and closed/archived documents are excluded.
+
+
+## Автомат дугаарлалт (саналын формат)
+
+Баримтын дугаарыг API-д document_number өгөөгүй үед сервер автоматаар олгоно:
+- Ирсэн албан бичиг: ҮЭХ/ИР-YYYY/0001
+- Явуулсан албан бичиг: ҮЭХ/ЯВ-YYYY/0001
+- Хурлын тэмдэглэл: ҮЭХ/ХТ-YYYY/0001
+- Бусад дотоод баримт: ҮЭХ/ДОТ-YYYY/0001
+
+Тоолуур нь tenant, он, цувралаар тусгаарлагдана. PostgreSQL болон SQLite-ийн атомик upsert + returning ашиглан зэрэг бүртгэл хийх үед дугаар давхардахаас хамгаална. Он нь document_date, эсвэл received_at/sent_at, эсвэл серверийн UTC огноогоор сонгогдоно. Хуучин системтэй нийцүүлэхийн тулд хэрэглэгчийн илгээсэн дугаарыг хэвээр хадгална. Энэ формат нь техникийн санал бөгөөд албан ёсны архив, хэрэг хөтлөлтийн журмаар баталгаажуулсны дараа үйлдвэрлэлийн хэрэглээнд нэвтрүүлнэ.
