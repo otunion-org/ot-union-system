@@ -8,7 +8,11 @@ from sqlalchemy.pool import StaticPool
 
 from app.database import Base
 from app.models import AuditEvent, DocumentAssignment, DocumentRecord, Tenant
-from app.routers.documents import (\n    create_document_assignment,\n    list_document_assignments,\n    update_document_assignment_status,\n    update_document_status,
+from app.routers.documents import (
+    create_document_assignment,
+    list_document_assignments,
+    update_document_assignment_status,
+    update_document_status,
     add_document_version,
     create_document,
     list_document_versions,
