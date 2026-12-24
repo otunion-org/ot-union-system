@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - "backend/**"
+      - "Dockerfile"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "Dockerfile"
       - ".github/workflows/backend-ci.yml"
 
 permissions:
@@ -34,3 +36,6 @@ jobs:
         run: python -m pytest -q
       - name: Validate database migration
         run: alembic upgrade head
+      - name: Build Render Docker image
+        working-directory: .
+        run: docker build -t otunion-api:ci .
