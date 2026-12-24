@@ -78,3 +78,25 @@ The document register stores tenant-scoped metadata and immutable version entrie
 - `POST /api/v1/documents/{document_id}/versions` — requires `documents:write`; appends a new version and an audit event.
 
 This stage does not upload or serve files. Storage object keys and checksums are server-managed fields and are not accepted from API clients; never use a public URL. Private object storage, malware scanning, signed short-lived download links, retention, legal hold, and append-only version enforcement must be implemented and reviewed before real documents are uploaded. The API remains unavailable until OIDC is configured and must not be treated as production-ready.
+
+## Quarantine-first PDF file ingestion
+
+A protected PDF upload route is available:
+- `POST /api/v1/documents/{document_id}/files` — requires `documents:write`; accepts a PDF multipart file and a required `change_note` field.
+- The route checks the filename extension and declared media type, then checks the PDF magic header. These checks supplement but do not replace malware scanning.
+- The file is written to the private `quarantine/` namespace first, scanned through the configured ClamAV INSTREAM service, and promoted to the private `clean/` namespace only after a clean scan.
+- The database version row and audit event are created only after promotion succeeds. A failed database commit triggers best-effort deletion of the promoted object.
+- Malware-positive and scanner-unavailable files are never promoted. They remain quarantined and are not exposed by any download route.
+- The API response contains the version number and SHA-256 checksum, never the private storage key.
+
+Configuration:
+- `DOCUMENT_STORAGE_BACKEND=s3`
+- `DOCUMENT_STORAGE_BUCKET` — dedicated private bucket with Block Public Access enabled and no public bucket/object ACLs.
+- `DOCUMENT_STORAGE_REGION` and optional `DOCUMENT_STORAGE_ENDPOINT_URL`
+- `DOCUMENT_STORAGE_MAX_BYTES` — upload size ceiling (default 20 MiB).
+- `CLAMAV_HOST`, `CLAMAV_PORT` (default 3310), and `CLAMAV_TIMEOUT_SECONDS`.
+
+Use a least-privilege workload identity for object storage. The service needs only the bucket/object operations required for put, get, copy, and delete; do not commit access keys. Filesystem storage remains restricted to development/test. Uploads fail closed if the private storage or malware scanner is not configured.
+
+This is still not production-ready: no download endpoint or signed URL is exposed; quarantine retention/cleanup, malware incident review, object versioning, immutable backups, database row-level security, rate limits, PDF content disarm/reconstruction, and a real ClamAV/S3 deployment test remain required before production documents are accepted.
+
