@@ -121,3 +121,16 @@ class DocumentAssignmentRead(BaseModel):
 
 class DocumentAssignmentStatusUpdate(BaseModel):
     status: Literal["open", "in_progress", "completed", "cancelled"]
+
+
+class DocumentVersionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    document_id: uuid.UUID
+    version_number: int
+    title: str
+    status: str
+    summary: str | None
+    changed_by: str
+    change_note: str | None
+    created_at: datetime
