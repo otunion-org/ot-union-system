@@ -1,0 +1,33 @@
+name: Static site CI
+
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - "tools/check_static_site.py"
+      - ".github/workflows/static-site-ci.yml"
+  push:
+    paths:
+      - "web/**"
+      - "tools/check_static_site.py"
+      - ".github/workflows/static-site-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  static-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check local HTML assets
+        run: python tools/check_static_site.py
+      - name: Check JavaScript syntax
+        run: |
+          find web -name '*.js' -print0 | xargs -0 -r -n1 node --check
