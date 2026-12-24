@@ -1,3 +1,5 @@
+from pydantic import ValidationError
+
 from app.schemas import DocumentCreate, DocumentVersionCreate
 
 
@@ -24,6 +26,18 @@ def test_document_create_rejects_unknown_direction():
     raise AssertionError("Invalid direction must be rejected")
 
 
-def test_document_version_requires_sha256_length():
-    payload = DocumentVersionCreate(change_note="Засварласан хувилбар", checksum_sha256="a" * 64)
-    assert len(payload.checksum_sha256) == 64
+def test_document_version_accepts_change_note_only():
+    payload = DocumentVersionCreate(change_note="Засварласан хувилбар")
+    assert payload.change_note == "Засварласан хувилбар"
+
+
+def test_document_version_rejects_client_supplied_storage_metadata():
+    try:
+        DocumentVersionCreate(
+            change_note="Хувилбар",
+            file_object_key="public/path.pdf",
+            checksum_sha256="a" * 64,
+        )
+    except ValidationError:
+        return
+    raise AssertionError("Storage key and checksum must be server-managed")
