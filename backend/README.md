@@ -112,3 +112,5 @@ This is still not production-ready: no download endpoint or signed URL is expose
 
 The assignee is stored as an identity-provider subject, not as an unverified email address. The API does not yet issue notifications; delivery integration is a later module.
 
+The document metadata schema also supports a proposed category code (GOV, COR, CBA, MTG, LEG, HSE, FIN, MEM, EVD, MED, TMP), counterparty, document date, received/sent timestamps, responsible unit, due date, and summary. These category codes and default values are technical proposals, not an approved records-management policy; the union's authorized body must approve the final taxonomy, numbering format, confidentiality matrix, and retention schedule before operational use.
+
