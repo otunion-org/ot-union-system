@@ -7,14 +7,14 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
-from app.models import AuditEvent, DocumentRecord, Tenant
-from app.routers.documents import (
+from app.models import AuditEvent, DocumentAssignment, DocumentRecord, Tenant
+from app.routers.documents import (\n    create_document_assignment,\n    list_document_assignments,\n    update_document_assignment_status,\n    update_document_status,
     add_document_version,
     create_document,
     list_document_versions,
     list_documents,
 )
-from app.schemas import DocumentCreate, DocumentVersionCreate
+from app.schemas import DocumentAssignmentCreate, DocumentAssignmentStatusUpdate, DocumentCreate, DocumentStatusUpdate, DocumentVersionCreate
 from app.security import Principal
 
 
@@ -160,3 +160,81 @@ def test_concurrent_version_conflict_rolls_back_audit_event(db, tenants, monkeyp
         AuditEvent.tenant_id == first.id
     )).all())
     assert actions.count("document.version_added") == 0
+
+
+
+def test_document_status_and_assignment_workflow_is_audited_and_tenant_scoped(db, tenants):
+    first, second = tenants
+    created = create_document(payload(), principal(first.id), db)
+
+    registered = update_document_status(
+        created.id,
+        DocumentStatusUpdate(status="registered"),
+        principal(first.id),
+        db,
+    )
+    assert registered.status == "registered"
+
+    assignment = create_document_assignment(
+        created.id,
+        DocumentAssignmentCreate(
+            assignee_subject="unit-reviewer-01",
+            responsible_unit="Хууль, эрх зүйн нэгж",
+            note="Хариу боловсруулах",
+        ),
+        principal(first.id, {"documents:assign"}),
+        db,
+    )
+    assert assignment.status == "open"
+    assert db.get(DocumentRecord, created.id).status == "assigned"
+    assert len(list_document_assignments(created.id, principal(first.id), db)) == 1
+
+    in_progress = update_document_assignment_status(
+        assignment.id,
+        DocumentAssignmentStatusUpdate(status="in_progress"),
+        principal(first.id, {"documents:assign"}),
+        db,
+    )
+    assert in_progress.status == "in_progress"
+
+    completed = update_document_assignment_status(
+        assignment.id,
+        DocumentAssignmentStatusUpdate(status="completed"),
+        principal(first.id, {"documents:assign"}),
+        db,
+    )
+    assert completed.status == "completed"
+
+    with pytest.raises(HTTPException) as error:
+        update_document_assignment_status(
+            assignment.id,
+            DocumentAssignmentStatusUpdate(status="open"),
+            principal(first.id, {"documents:assign"}),
+            db,
+        )
+    assert error.value.status_code == 409
+
+    with pytest.raises(HTTPException) as error:
+        list_document_assignments(created.id, principal(second.id), db)
+    assert error.value.status_code == 404
+
+    actions = list(db.scalars(select(AuditEvent.action).where(
+        AuditEvent.tenant_id == first.id
+    )).all())
+    assert "document.status_changed" in actions
+    assert "document.assigned" in actions
+    assert "document.assignment_status_changed" in actions
+
+
+def test_document_status_transition_rejects_skipping_registration(db, tenants):
+    first, _ = tenants
+    created = create_document(payload(), principal(first.id), db)
+
+    with pytest.raises(HTTPException) as error:
+        update_document_status(
+            created.id,
+            DocumentStatusUpdate(status="closed"),
+            principal(first.id),
+            db,
+        )
+    assert error.value.status_code == 409
