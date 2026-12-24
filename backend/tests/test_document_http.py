@@ -148,6 +148,15 @@ def test_document_http_pdf_upload_is_scanned_and_file_key_is_not_exposed(api, mo
     assert len(list((tmp_path / "private" / "clean").iterdir())) == 1
     assert list((tmp_path / "private" / "quarantine").iterdir()) == []
 
+    downloaded = client.get(
+        f"/api/v1/documents/{created.json()['id']}/versions/{response.json()['id']}/download"
+    )
+    assert downloaded.status_code == 200
+    assert downloaded.content == b"%PDF-1.7\\nOT UNION test"
+    assert downloaded.headers["content-type"] == "application/pdf"
+    assert downloaded.headers["cache-control"] == "private, no-store"
+    assert "file_object_key" not in downloaded.headers
+
 
 def test_document_http_rejects_non_pdf_upload_before_storage(api, monkeypatch, tmp_path):
     from app.routers import documents as document_routes
