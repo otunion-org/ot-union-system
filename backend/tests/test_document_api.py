@@ -60,9 +60,6 @@ def test_document_crud_is_tenant_scoped_and_audited():
         )
         assert changed.status == "resolved"
 
-        events = list(db.scalars(select(AuditEvent).where(AuditEvent.tenant_id == tenant_a.id)).all())
-        assert {event.action for event in events} == {"document.created", "document.status_changed", "document.assigned", "document.assignment_status_changed"}
-
         assignment = create_document_assignment(
             created.id,
             DocumentAssignmentCreate(
@@ -84,6 +81,10 @@ def test_document_crud_is_tenant_scoped_and_audited():
             db,
         )
         assert updated_assignment.status == "completed"
+
+        events = list(db.scalars(select(AuditEvent).where(AuditEvent.tenant_id == tenant_a.id)).all())
+        assert {event.action for event in events} == {"document.created", "document.status_changed", "document.assigned", "document.assignment_status_changed"}
+
 
         # A different tenant cannot fetch this document by its UUID.
         import pytest
