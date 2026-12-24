@@ -1,6 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -370,3 +371,64 @@ def update_document_assignment_status(
     db.commit()
     db.refresh(assignment)
     return assignment
+
+
+
+@router.get("/{document_id}/versions/{version_id}/download")
+def download_document_version(
+    document_id: uuid.UUID,
+    version_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+):
+    """Stream a clean PDF only after tenant and version ownership checks."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_id, tenant_id)
+    version = db.scalar(select(DocumentVersion).where(
+        DocumentVersion.id == version_id,
+        DocumentVersion.document_id == document_id,
+        DocumentVersion.tenant_id == tenant_id,
+    ))
+    if version is None or not version.file_object_key:
+        raise HTTPException(status_code=404, detail="Document file not found")
+    if not version.file_object_key.startswith("clean/"):
+        raise HTTPException(status_code=404, detail="Document file is not available")
+
+    try:
+        storage = get_document_storage()
+        stream = storage.open(version.file_object_key)
+    except (StorageNotConfigured, MalwareScanUnavailable) as exc:
+        raise HTTPException(status_code=503, detail="Private document storage is unavailable") from exc
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=404, detail="Document file not found") from exc
+
+    db.add(AuditEvent(
+        tenant_id=tenant_id,
+        actor_subject=principal.subject,
+        action="document.file_downloaded",
+        target_type="document",
+        target_id=str(document_id),
+    ))
+    db.commit()
+
+    def content_stream():
+        try:
+            while True:
+                chunk = stream.read(64 * 1024)
+                if not chunk:
+                    break
+                yield chunk
+        finally:
+            stream.close()
+
+    filename = f"ot-union-document-{document.document_number}-v{version.version_number}.pdf"
+    return StreamingResponse(
+        content_stream(),
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+            "Content-Length": str(version.file_object_key and version.checksum_sha256 and 0 or 0),
+        },
+    )
