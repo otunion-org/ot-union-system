@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     # OT Union Hub credentials are supplied only through protected server environment.
     hub_api_base_url: str | None = None
     hub_api_token: str | None = None
+    # Gmail OAuth is opt-in. Client secrets are injected only by server environment.
+    gmail_oauth_client_id: str | None = None
+    gmail_oauth_client_secret: str | None = None
+    gmail_oauth_redirect_uri: str | None = None
     # Optional external AI provider configuration. Keep the key in server
     # environment/secret storage; never commit it to the repository.
     ai_api_key: str | None = None
