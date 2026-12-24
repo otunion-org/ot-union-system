@@ -1,16 +1,21 @@
+import re
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, DocumentAssignment, DocumentRecord, DocumentVersion
+from app.private_storage import resolve_private_file, store_pdf
+from app.settings import settings
+from app.models import AuditEvent, DocumentAssignment, DocumentAttachment, DocumentRecord, DocumentVersion
 from app.schemas import (
     DocumentAssignmentCreate, DocumentAssignmentRead, DocumentAssignmentStatusUpdate,
-    DocumentCreate, DocumentRead, DocumentStatusUpdate, DocumentVersionRead,
+    DocumentAttachmentRead, DocumentCreate, DocumentRead, DocumentStatusUpdate, DocumentVersionRead,
 )
 from app.security import Principal, require_scope
 
@@ -207,3 +212,105 @@ def list_document_versions(document_id: uuid.UUID, principal: Principal = Depend
     tenant_id = uuid.UUID(principal.tenant_id)
     _document_for_tenant(db, document_id, tenant_id)
     return list(db.scalars(select(DocumentVersion).where(DocumentVersion.document_id == document_id, DocumentVersion.tenant_id == tenant_id).order_by(DocumentVersion.version_number.desc()).limit(100)).all())
+
+
+@router.get("/{document_id}/attachments", response_model=list[DocumentAttachmentRead])
+def list_document_attachments(
+    document_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:attachments:read")),
+    db: Session = Depends(get_db),
+) -> list[DocumentAttachment]:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_id, tenant_id)
+    return list(db.scalars(
+        select(DocumentAttachment)
+        .where(
+            DocumentAttachment.document_id == document_id,
+            DocumentAttachment.tenant_id == tenant_id,
+        )
+        .order_by(DocumentAttachment.created_at.desc())
+        .limit(100)
+    ).all())
+
+
+@router.post(
+    "/{document_id}/attachments",
+    response_model=DocumentAttachmentRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def upload_document_attachment(
+    document_id: uuid.UUID,
+    file: UploadFile = File(...),
+    principal: Principal = Depends(require_scope("documents:attachments:write")),
+    db: Session = Depends(get_db),
+) -> DocumentAttachment:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    document = _document_for_tenant(db, document_id, tenant_id)
+    if not settings.document_storage_root:
+        raise HTTPException(status_code=503, detail="Private document storage is not configured")
+    if file.content_type != "application/pdf":
+        raise HTTPException(status_code=415, detail="Only PDF attachments are accepted")
+    raw_name = Path(file.filename or "attachment.pdf").name
+    safe_name = re.sub(r"[^A-Za-z0-9._() -]", "_", raw_name).strip(" .")[:180]
+    if not safe_name:
+        safe_name = "attachment.pdf"
+    storage_key, byte_size, digest = store_pdf(
+        file.file,
+        settings.document_storage_root,
+        settings.document_upload_max_bytes,
+    )
+    attachment = DocumentAttachment(
+        tenant_id=tenant_id,
+        document_id=document.id,
+        storage_key=storage_key,
+        original_filename=safe_name,
+        media_type="application/pdf",
+        byte_size=byte_size,
+        sha256=digest,
+        uploaded_by=principal.subject,
+    )
+    try:
+        db.add(attachment)
+        db.flush()
+        _audit(db, tenant_id, principal.subject, "document.attachment_uploaded", document.id)
+        db.commit()
+        db.refresh(attachment)
+        return attachment
+    except Exception:
+        db.rollback()
+        stored_path = Path(settings.document_storage_root).expanduser().resolve() / storage_key
+        try:
+            stored_path.unlink()
+        except FileNotFoundError:
+            pass
+        raise
+
+
+@router.get("/{document_id}/attachments/{attachment_id}/download")
+def download_document_attachment(
+    document_id: uuid.UUID,
+    attachment_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:attachments:read")),
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_id, tenant_id)
+    attachment = db.scalar(select(DocumentAttachment).where(
+        DocumentAttachment.id == attachment_id,
+        DocumentAttachment.document_id == document_id,
+        DocumentAttachment.tenant_id == tenant_id,
+    ))
+    if attachment is None:
+        raise HTTPException(status_code=404, detail="Attachment not found")
+    if not settings.document_storage_root:
+        raise HTTPException(status_code=503, detail="Private document storage is not configured")
+    stored_path = resolve_private_file(settings.document_storage_root, attachment.storage_key)
+    return FileResponse(
+        path=stored_path,
+        media_type="application/octet-stream",
+        filename=attachment.original_filename,
+        headers={
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )
