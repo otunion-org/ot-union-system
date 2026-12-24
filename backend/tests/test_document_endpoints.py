@@ -560,3 +560,79 @@ def test_manual_document_number_is_preserved(db, tenants):
     first, _ = tenants
     record = create_document(payload("ҮЭХ/ГАР-2027/0099"), principal(first.id), db)
     assert record.document_number == "ҮЭХ/ГАР-2027/0099"
+
+
+
+def test_deadline_queue_excludes_closed_archived_documents_and_completed_assignments(db, tenants, monkeypatch):
+    today = date(2026, 12, 25)
+    monkeypatch.setattr(
+        "app.routers.documents.utc_now",
+        lambda: datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc),
+    )
+    first, _ = tenants
+
+    closed = create_document(
+        DocumentCreate(
+            document_number="ҮЭХ/2026/TERMINAL-01",
+            title="Хаагдсан хугацаатай баримт",
+            direction="incoming",
+            document_type="letter",
+            due_date=today - timedelta(days=3),
+        ),
+        principal(first.id),
+        db,
+    )
+    update_document_status(closed.id, DocumentStatusUpdate(status="registered"), principal(first.id), db)
+    update_document_status(closed.id, DocumentStatusUpdate(status="closed"), principal(first.id), db)
+
+    archived = create_document(
+        DocumentCreate(
+            document_number="ҮЭХ/2026/TERMINAL-02",
+            title="Архивласан хугацаатай баримт",
+            direction="incoming",
+            document_type="letter",
+            due_date=today - timedelta(days=2),
+        ),
+        principal(first.id),
+        db,
+    )
+    update_document_status(archived.id, DocumentStatusUpdate(status="registered"), principal(first.id), db)
+    update_document_status(archived.id, DocumentStatusUpdate(status="closed"), principal(first.id), db)
+    update_document_status(archived.id, DocumentStatusUpdate(status="archived"), principal(first.id), db)
+
+    active = create_document(
+        DocumentCreate(
+            document_number="ҮЭХ/2026/TERMINAL-03",
+            title="Дууссан даалгавартай баримт",
+            direction="incoming",
+            document_type="letter",
+            due_date=today - timedelta(days=1),
+        ),
+        principal(first.id),
+        db,
+    )
+    assignment = create_document_assignment(
+        active.id,
+        DocumentAssignmentCreate(
+            assignee_subject="reviewer-completed",
+            due_date=today - timedelta(days=1),
+        ),
+        principal(first.id, {"documents:assign"}),
+        db,
+    )
+    update_document_assignment_status(
+        assignment.id,
+        DocumentAssignmentStatusUpdate(status="completed"),
+        principal(first.id, {"documents:assign"}),
+        db,
+    )
+
+    items = document_dashboard_due_items(
+        days=7,
+        limit=100,
+        include_overdue=True,
+        principal=principal(first.id),
+        db=db,
+    )
+
+    assert items == []
