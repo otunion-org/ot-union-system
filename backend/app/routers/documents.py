@@ -4,19 +4,63 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.document_ingestion import DocumentIngestionService, InvalidDocument
 from app.malware import MalwareDetected, MalwareScanUnavailable, get_malware_scanner
-from app.models import AuditEvent, DocumentAssignment, DocumentRecord, DocumentVersion, utc_now
+from app.models import AuditEvent, DocumentAssignment, DocumentNumberSequence, DocumentRecord, DocumentVersion, utc_now
 from app.schemas import (DocumentAssignmentCreate, DocumentAssignmentRead, DocumentAssignmentStatusUpdate, DocumentCreate, DocumentDashboardSummary, DocumentDueItem, DocumentRead, DocumentStatusUpdate, DocumentVersionCreate, DocumentVersionRead)
 from app.security import Principal, require_scope
 from app.storage import StorageNotConfigured, get_document_storage
 from app.settings import settings
 
 router = APIRouter(prefix="/documents", tags=["documents"])
+
+
+def _document_series(direction: str, document_type: str) -> str:
+    """Return the proposed union document series code."""
+    if direction == "incoming":
+        return "ИР"
+    if direction == "outgoing":
+        return "ЯВ"
+    if document_type == "minutes":
+        return "ХТ"
+    if document_type == "decision":
+        return "ТГ"
+    return "ДОТ"
+
+
+def _allocate_document_number(
+    db: Session, tenant_id: uuid.UUID, year: int, series: str
+) -> str:
+    """Atomically allocate a number inside the document creation transaction."""
+    dialect = db.get_bind().dialect.name
+    values = {
+        "id": uuid.uuid4(),
+        "tenant_id": tenant_id,
+        "document_year": year,
+        "series_code": series,
+        "last_value": 1,
+    }
+    if dialect == "postgresql":
+        statement = pg_insert(DocumentNumberSequence).values(**values)
+    elif dialect == "sqlite":
+        statement = sqlite_insert(DocumentNumberSequence).values(**values)
+    else:
+        raise HTTPException(
+            status_code=503,
+            detail="Automatic document numbering is not supported by this database",
+        )
+    statement = statement.on_conflict_do_update(
+        index_elements=["tenant_id", "document_year", "series_code"],
+        set_={"last_value": DocumentNumberSequence.last_value + 1},
+    ).returning(DocumentNumberSequence.last_value)
+    sequence = db.scalar(statement)
+    return f"ҮЭХ/{series}-{year}/{sequence:04d}"
 
 
 def _document_for_tenant(db: Session, document_id: uuid.UUID, tenant_id: uuid.UUID) -> DocumentRecord:
@@ -69,9 +113,19 @@ def create_document(
     db: Session = Depends(get_db),
 ) -> DocumentRecord:
     tenant_id = uuid.UUID(principal.tenant_id)
+    number_date = (
+        payload.document_date
+        or (payload.received_at.date() if payload.received_at else None)
+        or (payload.sent_at.date() if payload.sent_at else None)
+        or utc_now().date()
+    )
+    document_number = payload.document_number or _allocate_document_number(
+        db, tenant_id, number_date.year,
+        _document_series(payload.direction, payload.document_type),
+    )
     document = DocumentRecord(
         tenant_id=tenant_id,
-        document_number=payload.document_number,
+        document_number=document_number,
         title=payload.title,
         direction=payload.direction,
         document_type=payload.document_type,
