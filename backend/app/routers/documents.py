@@ -383,7 +383,7 @@ def download_document_version(
 ):
     """Stream a clean PDF only after tenant and version ownership checks."""
     tenant_id = uuid.UUID(principal.tenant_id)
-    _document_for_tenant(db, document_id, tenant_id)
+    document = _document_for_tenant(db, document_id, tenant_id)
     version = db.scalar(select(DocumentVersion).where(
         DocumentVersion.id == version_id,
         DocumentVersion.document_id == document_id,
@@ -421,7 +421,7 @@ def download_document_version(
         finally:
             stream.close()
 
-    filename = f"ot-union-document-{document.document_number}-v{version.version_number}.pdf"
+    filename = f"ot-union-document-v{version.version_number}.pdf"
     return StreamingResponse(
         content_stream(),
         media_type="application/pdf",
@@ -429,6 +429,5 @@ def download_document_version(
             "Content-Disposition": f'attachment; filename="{filename}"',
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "private, no-store",
-            "Content-Length": str(version.file_object_key and version.checksum_sha256 and 0 or 0),
         },
     )
