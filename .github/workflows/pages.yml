@@ -1,0 +1,45 @@
+name: Deploy OT UNION web preview
+
+on:
+  push:
+    branches: [main, feature/mobile-admin-web]
+    paths:
+      - "frontend/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ot-union-pages
+  cancel-in-progress: true
+
+jobs:
+  runner-check:
+    name: Check GitHub-hosted runner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm runner is available
+        run: echo "GitHub-hosted runner is available for OT UNION preview."
+
+  deploy:
+    needs: runner-check
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload static web preview
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend
+      - name: Deploy static web preview
+        id: deployment
+        uses: actions/deploy-pages@v4

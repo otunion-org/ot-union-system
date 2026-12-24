@@ -10,9 +10,10 @@ class Base(DeclarativeBase):
     pass
 
 
-_connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
+database_url = settings.normalized_database_url()
+_connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
 engine = create_engine(
-    settings.database_url,
+    database_url,
     pool_pre_ping=True,
     connect_args=_connect_args,
 )

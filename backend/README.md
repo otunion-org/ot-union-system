@@ -1,8 +1,12 @@
-# Backend development
+# Сервер талын хөгжүүлэлт
 
-Requires Python 3.11 or newer.
+OT UNION системийн сервер талын үйлчилгээг хөгжүүлэх, турших заавар.
 
-## Run locally
+## 1. Шаардлага
+
+Python 3.11 буюу түүнээс дээш хувилбар шаардлагатай.
+
+## 2. Дотоод орчинд ажиллуулах
 
 ```bash
 python -m venv .venv
@@ -11,59 +15,57 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Then open `http://127.0.0.1:8000/health` or `http://127.0.0.1:8000/docs`.
+Дараах хаягаар шалгана:
+- `http://127.0.0.1:8000/health` — үйлчилгээний ажиллагааны үндсэн шалгалт.
+- `http://127.0.0.1:8000/docs` — API-ийн баримтжуулалт.
 
-## Database setup
+## 3. Өгөгдлийн сан ба өөрчлөлтийн бүртгэл
 
-The local default is SQLite. From the `backend` directory run:
+Дотоод хөгжүүлэлтийн үндсэн тохиргоо SQLite ашиглана. Бодит орчинд PostgreSQL-ийг нууц тохиргоогоор холбох шаардлагатай. Нууц үг, токен, холболтын нууц мэдээллийг GitHub-д оруулахгүй. Өгөгдлийн сангийн өөрчлөлтийг зөвшөөрөгдсөн шилжилтийн файлаар, хяналт хийсний дараа хэрэгжүүлнэ.
 
-```bash
-alembic upgrade head
-```
+## 4. Нэвтрэлт ба эрхийн баталгаажуулалт
 
-For PostgreSQL, configure `DATABASE_URL` privately. Never commit credentials.
+Хамгаалалттай API нь OIDC нэвтрэлтийн үйлчилгээний RS256 гарын үсэгтэй токеныг JWKS эх сурвалжаар шалгана. Үүнд гаргагч, зориулалт, хугацаа, хэрэглэгчийн дугаар, байгууллагын дугаар болон эрхийн хүрээ багтана.
 
-## OIDC authentication
-
-Protected membership endpoints validate RS256 JWT access tokens against the configured JWKS endpoint and require matching issuer, audience, expiry, subject, tenant claim, and scopes.
-
-Configure these private environment variables only after selecting and setting up a real identity provider:
-
+Бодит нэвтрэлтийн үйлчилгээ сонгож тохируулсны дараа дараах нууц тохиргоог серверийн орчинд оруулна:
 - `OIDC_ISSUER`
 - `OIDC_AUDIENCE`
 - `OIDC_JWKS_URL`
 
-If these settings are missing, protected endpoints fail closed with HTTP 503. No local or hard-coded test identity is accepted.
+Эдгээр тохиргоо байхгүй үед хамгаалалттай хүсэлтүүдийг зөвшөөрөхгүй. Туршилтын эсвэл кодод хатуу бичсэн хэрэглэгчээр нэвтрэх боломжгүй.
 
-Expected token claims:
-- `sub`: identity-provider subject
-- `tenant_id`: tenant UUID
-- `scope`: space-separated scopes, including `members:read` or `members:write`
+## 5. Одоогийн API боломжууд
 
-## Membership API
+- `GET /api/v1/members`, `GET /api/v1/members/{member_id}` — `members:read` эрх шаарддаг; зөвхөн тухайн байгууллагын хүрээнд гишүүний лавлах мэдээллийг уншина.
+- `GET /api/v1/circles` — `circles:read` эрхээр тойргуудын жагсаалтыг уншина.
+- `GET /api/v1/circles/summary` — `circles:read` эрхээр тойрог тус бүрийн нэгтгэсэн тоон мэдээллийг харуулна.
+- `POST /api/v1/circles`, `PATCH /api/v1/circles/{circle_id}` — `circles:write` эрхээр тойргийн бүтцийг удирдана. Гишүүн хуваарилахгүй.
+- `GET /api/v1/dashboard/summary` — `dashboard:read` эрхээр байгууллагын нэгтгэсэн үзүүлэлтийг харуулна.
+- `GET /api/v1/audit-events` — `audit:read` эрхээр тухайн байгууллагын аудитын мета мэдээллийг уншина.
+- `GET /api/v1/integrations/ot-union-hub/status` — `integrations:read` эрхээр OT Union Hub холболтын бэлэн байдлын аюулгүй мэдээллийг харуулна.
 
-- `GET /api/v1/members` — requires `members:read`; returns at most 200 minimal records for the token tenant.
-- `GET /api/v1/members/{member_id}` — requires `members:read`; returns one minimal record only when it belongs to the token tenant.
-- `POST /api/v1/members` — requires `members:write`; creates a pending membership record and an audit event.
-- `PATCH /api/v1/members/{member_id}/status` — requires `members:write`; changes status to `pending`, `active`, `suspended`, or `resigned`, and records an audit event.
-- `PATCH /api/v1/members/{member_id}/circle` — requires `members:write`; assigns an active same-tenant circle, or clears the assignment with `circle_id: null`, and records an audit event.
-- Optional `circle_id` must refer to an active circle in the same tenant.
+## 6. Гишүүнчлэлийн системийн зааг
 
-Only membership number, status, circle, ID, and creation time are exposed. No names, contact details, health information, or payroll data are collected by these starter endpoints.
+OT Union Hub нь гишүүн элсүүлэх, хувийн мэдээлэл өөрчлөх, гишүүнчлэлийн төлөв болон тойргийн хуваарилалтыг удирдах эрх бүхий үндсэн эх сурвалж хэвээр байна.
 
-## Circle and audit APIs
+Энэ удирдлагын API нь гишүүн шинээр үүсгэх, гишүүний мэдээлэл засах, гишүүнчлэлийн төлөв өөрчлөх, тойрогт хуваарилах үйлдэл хийх ёсгүй.
 
-- `GET /api/v1/circles` — requires `circles:read`; lists only the token tenant's circles.
-- `POST /api/v1/circles` — requires `circles:write`; creates a circle in the token tenant and records `circle.created`.
-- `PATCH /api/v1/circles/{circle_id}` — requires `circles:write`; updates a circle or deactivates it with `is_active: false`; records `circle.updated`.
-- `GET /api/v1/audit-events?limit=100` — requires `audit:read`; returns up to 200 newest audit metadata records for the token tenant.
-- Member creation records `member.created`; status changes record `member.status_changed`. Audit rows store actor subject, action, target type/id and timestamp; they do not copy member personal data.
+Дотоод `members` хүснэгт нь зөвхөн унших зориулалттай түр өгөгдлийн загвар юм. Гадаад API-ийн гэрээ болон зөвхөн унших эрхийн баталгаажсан нэвтрэх мэдээлэл ирж, шалгагдаагүй тул бодит синхрончлол идэвхжээгүй. Энэ системд бодит гишүүдийн хувийн мэдээлэл оруулахгүй.
 
-## Current limitations — not production-ready
+## 7. Санхүүгийн модулийн төлөв
 
-- No identity provider is provisioned; MFA is not configured or verified.
-- Token validation code is present but has not yet been integration-tested against a real provider.
-- Role assignment records are not yet connected to scope issuance or administration.
-- Tenant scoping is applied in membership queries, but database row-level security and full security review remain outstanding.
-- Audit event creation and a tenant-scoped read endpoint are implemented, but append-only database enforcement, rate limiting, operational monitoring, retention, and backup/restore tests remain outstanding.
-- Do not enter real member data or expose this API publicly.
+Санхүүгийн API болон бүртгэлийн сан одоогоор хэрэгжээгүй. Гишүүний татвар, орлого, зарлага, үлдэгдэл, цалингийн бодит мэдээллийг туршилтын хувилбарт бүртгэхгүй.
+
+Бодит бүртгэл хүлээн авахаас өмнө зөвшөөрөл олгох эрхийн тусгаарлалт, нотлох баримтын хадгалалт, өөрчлөх боломжгүй аудитын мөр, тайлант үе хаах болон тулгалтын ажиллагааг хэрэгжүүлж шалгана.
+
+## 8. Бодит ашиглалтад нэвтрүүлэхэд үлдсэн шаардлага
+
+- Нэвтрэлтийн үйлчилгээ хараахан тохируулагдаагүй; олон хүчин зүйлт баталгаажуулалт (MFA) тохируулж, шалгаагүй.
+- Бодит нэвтрэлтийн үйлчилгээтэй токен баталгаажуулах интеграцын туршилт хийгдээгүй.
+- Хэрэглэгчийн үүрэг, эрхийн бүртгэл нь эрхийн хүрээ олголт болон удирдлагатай холбогдоогүй.
+- Өгөгдлийн сангийн мөрийн түвшний тусгаарлалт, аудитын өөрчлөлтөөс хамгаалалт, хүсэлтийн хязгаарлалт, хяналт-мониторинг, хадгалалтын хугацаа, нөөцлөлт ба сэргээх туршилт хийгдээгүй.
+- Аюулгүй байдал, ашиглалтын хяналт дуусахаас өмнө API-г нийтийн сүлжээнд нээхгүй, бодит хувийн болон санхүүгийн мэдээлэл ашиглахгүй.
+
+## 9. Хэлний шаардлага
+
+Хэрэглэгчид харагдах интерфэйс, API-ийн тайлбар, мэдэгдэл, заавар болон баримт бичгийн үндсэн хэл нь монгол хэл байна. Техникийн код, API зам, өгөгдлийн сангийн талбар болон олон улсын стандартын албан ёсны товчлолыг шаардлагатай тохиолдолд эх хэлбэрээр хадгалж болно.
