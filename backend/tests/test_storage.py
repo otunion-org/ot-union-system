@@ -46,3 +46,57 @@ def test_filesystem_backend_is_rejected_in_production(monkeypatch, tmp_path):
     monkeypatch.setattr(storage.settings, "document_storage_root", str(tmp_path))
     with pytest.raises(StorageNotConfigured):
         get_document_storage()
+
+
+class FakeS3Client:
+    def __init__(self):
+        self.uploads = []
+        self.deletions = []
+
+    def put_object(self, **kwargs):
+        body = kwargs["Body"]
+        self.uploads.append({
+            **{k: v for k, v in kwargs.items() if k != "Body"},
+            "body": body.read(),
+        })
+
+    def delete_object(self, **kwargs):
+        self.deletions.append(kwargs)
+
+
+def test_s3_adapter_uploads_private_encrypted_object_with_checksum():
+    from app.storage import S3PrivateDocumentStorage
+
+    client = FakeS3Client()
+    store = S3PrivateDocumentStorage(bucket="private-test-bucket", client=client)
+    payload = b"confidential test bytes"
+    result = store.put(io.BytesIO(payload), max_bytes=1024)
+
+    uploaded = client.uploads[0]
+    assert uploaded["Bucket"] == "private-test-bucket"
+    assert uploaded["Key"] == result.object_key
+    assert uploaded["body"] == payload
+    assert uploaded["ServerSideEncryption"] == "AES256"
+    assert uploaded["Metadata"]["sha256"] == hashlib.sha256(payload).hexdigest()
+    assert "ACL" not in uploaded
+    assert result.size_bytes == len(payload)
+
+
+def test_s3_adapter_rejects_oversized_payload_before_upload():
+    from app.storage import S3PrivateDocumentStorage
+
+    client = FakeS3Client()
+    store = S3PrivateDocumentStorage(bucket="private-test-bucket", client=client)
+    with pytest.raises(ValueError, match="size limit"):
+        store.put(io.BytesIO(b"too large"), max_bytes=2)
+    assert client.uploads == []
+
+
+def test_s3_adapter_delete_accepts_only_uuid_object_keys():
+    from app.storage import S3PrivateDocumentStorage
+
+    client = FakeS3Client()
+    store = S3PrivateDocumentStorage(bucket="private-test-bucket", client=client)
+    with pytest.raises(ValueError, match="object key"):
+        store.delete("../public")
+    assert client.deletions == []
