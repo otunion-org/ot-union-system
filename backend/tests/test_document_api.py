@@ -73,7 +73,11 @@ def test_document_crud_is_tenant_scoped_and_audited():
         )
         assert assignment.status == "open"
         assert len(list_document_assignments(created.id, principal_a, db)) == 1
-        assert list_document_assignments(created.id, principal_b, db) == []
+        import pytest
+        from fastapi import HTTPException
+        with pytest.raises(HTTPException) as assignment_error:
+            list_document_assignments(created.id, principal_b, db)
+        assert assignment_error.value.status_code == 404
         updated_assignment = update_document_assignment_status(
             assignment.id,
             DocumentAssignmentStatusUpdate(status="completed"),
