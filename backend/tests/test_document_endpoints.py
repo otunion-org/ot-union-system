@@ -12,6 +12,7 @@ from app.models import AuditEvent, DocumentAssignment, DocumentRecord, Tenant
 from app.routers.documents import (
     create_document_assignment,
     document_dashboard_summary,
+    document_dashboard_due_items,
     list_document_assignments,
     update_document_assignment_status,
     update_document_status,
@@ -436,4 +437,90 @@ def test_document_dashboard_summary_is_tenant_scoped_and_tracks_due_dates(db, te
         "COR": 3,
         "CBA": 1,
     }
+
+def test_document_dashboard_due_items_combines_deadlines_and_is_tenant_scoped(db, tenants, monkeypatch):
+    today = date(2026, 12, 25)
+    monkeypatch.setattr(
+        "app.routers.documents.utc_now",
+        lambda: datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc),
+    )
+    first, second = tenants
+    overdue = create_document(
+        DocumentCreate(
+            document_number="ҮЭХ/2026/QUEUE-01",
+            title="Хугацаа хэтэрсэн баримт",
+            direction="incoming",
+            document_type="letter",
+            due_date=today - timedelta(days=2),
+        ),
+        principal(first.id),
+        db,
+    )
+    upcoming = create_document(
+        DocumentCreate(
+            document_number="ҮЭХ/2026/QUEUE-02",
+            title="Удахгүй дуусах баримт",
+            direction="outgoing",
+            document_type="letter",
+            due_date=today + timedelta(days=4),
+        ),
+        principal(first.id),
+        db,
+    )
+    other_tenant = create_document(
+        DocumentCreate(
+            document_number="ҮЭХ/2026/QUEUE-03",
+            title="Өөр байгууллагын баримт",
+            direction="incoming",
+            document_type="letter",
+            due_date=today - timedelta(days=1),
+        ),
+        principal(second.id),
+        db,
+    )
+    create_document_assignment(
+        overdue.id,
+        DocumentAssignmentCreate(
+            assignee_subject="reviewer-queue",
+            responsible_unit="Хууль, эрх зүй",
+            due_date=today - timedelta(days=1),
+        ),
+        principal(first.id, {"documents:assign"}),
+        db,
+    )
+    create_document_assignment(
+        other_tenant.id,
+        DocumentAssignmentCreate(
+            assignee_subject="other-tenant-reviewer",
+            due_date=today - timedelta(days=1),
+        ),
+        principal(second.id, {"documents:assign"}),
+        db,
+    )
+
+    items = document_dashboard_due_items(
+        days=7,
+        limit=100,
+        include_overdue=True,
+        principal=principal(first.id),
+        db=db,
+    )
+    assert len(items) == 3
+    assert {item.document_number for item in items} == {
+        "ҮЭХ/2026/QUEUE-01",
+        "ҮЭХ/2026/QUEUE-02",
+    }
+    assert sum(item.item_type == "assignment" for item in items) == 1
+    assert next(item for item in items if item.item_type == "assignment").assignee_subject == "reviewer-queue"
+    assert min(item.days_until_due for item in items) == -2
+
+    upcoming_only = document_dashboard_due_items(
+        days=7,
+        limit=100,
+        include_overdue=False,
+        principal=principal(first.id),
+        db=db,
+    )
+    assert len(upcoming_only) == 1
+    assert upcoming_only[0].document_id == upcoming.id
 
