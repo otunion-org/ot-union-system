@@ -75,6 +75,7 @@ def test_s3_adapter_uploads_private_encrypted_object_with_checksum():
     uploaded = client.uploads[0]
     assert uploaded["Bucket"] == "private-test-bucket"
     assert uploaded["Key"] == result.object_key
+    assert uploaded["Key"].startswith("quarantine/")
     assert uploaded["body"] == payload
     assert uploaded["ServerSideEncryption"] == "AES256"
     assert uploaded["Metadata"]["sha256"] == hashlib.sha256(payload).hexdigest()
