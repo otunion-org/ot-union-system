@@ -112,6 +112,10 @@ def add_document_version(
         tenant_id=tenant_id, actor_subject=principal.subject,
         action="document.version_added", target_type="document", target_id=str(document.id),
     ))
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="A document version was added concurrently; retry the request") from exc
     db.refresh(version)
     return version
