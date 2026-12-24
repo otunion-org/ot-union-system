@@ -368,7 +368,7 @@ def test_document_dashboard_summary_is_tenant_scoped_and_tracks_due_dates(db, te
     update_document_status(closed.id, DocumentStatusUpdate(status="registered"), principal(first.id), db)
     update_document_status(closed.id, DocumentStatusUpdate(status="closed"), principal(first.id), db)
 
-    create_document(
+    other_tenant_document = create_document(
         DocumentCreate(
             document_number="ҮЭХ/2026/OTHER-01",
             title="Өөр tenant-ийн бичиг",
@@ -411,7 +411,7 @@ def test_document_dashboard_summary_is_tenant_scoped_and_tracks_due_dates(db, te
         db,
     )
     create_document_assignment(
-        overdue.id,
+        other_tenant_document.id,
         DocumentAssignmentCreate(
             assignee_subject="other-tenant-reviewer",
             due_date=today - timedelta(days=3),
