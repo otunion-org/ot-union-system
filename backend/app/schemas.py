@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class MemberCreate(BaseModel):
@@ -69,6 +69,14 @@ class DocumentCreate(BaseModel):
     due_date: date | None = None
     summary: str | None = Field(default=None, max_length=4000)
 
+    @field_validator("title")
+    @classmethod
+    def normalize_title(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("Title cannot be blank")
+        return normalized
+
 
 class DocumentStatusUpdate(BaseModel):
     status: Literal["draft", "registered", "awaiting_response", "resolved", "archived"]
@@ -81,9 +89,9 @@ class DocumentRead(BaseModel):
     document_type: str
     title: str
     counterparty: str | None
-    document_date: datetime.date
+    document_date: date
     responsible_unit: str | None
-    due_date: datetime.date | None
+    due_date: date | None
     summary: str | None
     status: str
     created_by: str
