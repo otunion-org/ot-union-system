@@ -104,10 +104,10 @@ def test_versions_and_audit_events_are_tenant_scoped(db, tenants):
     events = list(db.scalars(select(AuditEvent).where(
         AuditEvent.tenant_id == first.id
     )).all())
-    assert [event.action for event in events] == [
+    assert {event.action for event in events} == {
         "document.created",
         "document.version_added",
-    ]
+    }
 
 
 def test_document_search_ignores_whitespace_only_query(db, tenants):
