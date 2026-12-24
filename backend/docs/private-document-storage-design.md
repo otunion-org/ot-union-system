@@ -80,3 +80,13 @@ Scope нь дангаараа хангалтгүй: tenant, объектын э�
 - Upload бүр серверийн UUID object key, SHA-256 metadata болон server-side AES256 encryption хүснэ. Public ACL огт тохируулахгүй.
 
 Энэ adapter нь зөвхөн storage primitive. Upload/download HTTP route, signed URL, malware scan/quarantine, bucket public-access block болон bucket policy-г код дангаараа баталгаажуулахгүй. Иймээс бодит баримт ашиглахын өмнө provider дээр public access block, TLS-only policy, encryption/KMS, versioning/retention, least-privilege IAM, malware scanning, audit болон restore туршилтыг тусад нь тохируулж шалгана. S3 adapter production-д холбогдсон эсвэл бодит bucket дээр туршигдсан гэж үзэхгүй.
+
+
+## 9. Quarantine ба malware scan-ийн кодын суурь
+
+- Шинэ S3 объектууд `quarantine/{uuid}` түлхүүрээр хадгалагдана; энгийн document key болгон шууд ашиглахгүй.
+- `backend/app/malware.py` нь ClamAV daemon-ийн INSTREAM протоколд файл дамжуулах adapter.
+- Scanner тохируулаагүй, холболт тасарсан, эсвэл танигдаагүй хариу ирсэн тохиолдолд шалгалт амжилттай гэж үзэхгүй (fail closed).
+- Илэрсэн аюултай файл `MalwareDetected` алдаа үүсгэнэ.
+
+Одоогоор scanner болон storage adapter нь дан service primitives; HTTP upload session, DB quarantine төлөв, scanner worker, clean төлөвт шилжүүлэх, татах endpoint хараахан холбогдоогүй. Иймээс энэ шатанд бодит upload нээхгүй.
