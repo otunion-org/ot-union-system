@@ -170,3 +170,49 @@ class DocumentDueItem(BaseModel):
     responsible_unit: str | None = None
     assignment_status: str | None = None
 
+
+
+class MeetingCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=240)
+    meeting_type: Literal["board", "member", "committee", "negotiation", "other"] = "committee"
+    starts_at: datetime
+    location: str | None = Field(default=None, max_length=180)
+    agenda: str = Field(min_length=1, max_length=5000)
+
+
+class MeetingRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    title: str
+    meeting_type: str
+    starts_at: datetime
+    location: str | None
+    agenda: str
+    status: str
+    created_by: str
+    created_at: datetime
+
+
+class MeetingDecisionCreate(BaseModel):
+    decision_text: str = Field(min_length=1, max_length=3000)
+    owner_subject: str = Field(min_length=1, max_length=255)
+    responsible_unit: str | None = Field(default=None, max_length=160)
+    due_date: date | None = None
+
+
+class MeetingDecisionStatusUpdate(BaseModel):
+    status: Literal["open", "in_progress", "completed", "cancelled"]
+
+
+class MeetingDecisionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    meeting_id: uuid.UUID
+    decision_text: str
+    owner_subject: str
+    responsible_unit: str | None
+    due_date: date | None
+    status: str
+    created_by: str
+    created_at: datetime
+    updated_at: datetime
