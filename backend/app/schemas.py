@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -95,5 +95,38 @@ class DocumentRead(BaseModel):
     classification: str
     status: str
     created_by: str
+    created_at: datetime
+    updated_at: datetime
+
+
+
+class DocumentStatusUpdate(BaseModel):
+    status: Literal["registered", "in_review", "assigned", "responded", "closed", "archived"]
+
+
+class DocumentAssignmentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    assignee_subject: str = Field(min_length=1, max_length=255)
+    responsible_unit: str | None = Field(default=None, max_length=160)
+    due_date: date | None = None
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class DocumentAssignmentStatusUpdate(BaseModel):
+    status: Literal["open", "in_progress", "completed", "cancelled"]
+
+
+class DocumentAssignmentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_id: uuid.UUID
+    assignee_subject: str
+    assigned_by: str
+    responsible_unit: str | None
+    due_date: date | None
+    note: str | None
+    status: str
     created_at: datetime
     updated_at: datetime
