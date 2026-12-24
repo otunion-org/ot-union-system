@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     oidc_issuer: str | None = None
     oidc_audience: str | None = None
     oidc_jwks_url: str | None = None
+    document_storage_backend: str = "disabled"
+    document_storage_root: str = "/var/lib/ot-union/private-documents"
+    document_storage_max_bytes: int = 20 * 1024 * 1024
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 
