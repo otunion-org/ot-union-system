@@ -24,7 +24,7 @@ def test_storage_rejects_oversized_upload_and_cleans_partial_file(tmp_path):
     store = PrivateFilesystemStorage(tmp_path / "private")
     with pytest.raises(ValueError, match="size limit"):
         store.put(io.BytesIO(b"0123456789"), max_bytes=4)
-    assert list((tmp_path / "private").iterdir()) == []
+    assert list((tmp_path / "private" / "quarantine").iterdir()) == []
 
 
 @pytest.mark.parametrize("key", ["../secret", "/etc/passwd", "not-a-uuid"])

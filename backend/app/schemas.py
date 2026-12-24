@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -61,10 +61,18 @@ class AuditEventRead(BaseModel):
 
 
 class DocumentCreate(BaseModel):
-    document_number: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-zА-Яа-яӨөҮүЁё0-9._/-]+$")
+    document_number: str | None = Field(default=None, min_length=1, max_length=60, pattern=r"^[A-Za-zА-Яа-яӨөҮүЁё0-9._/-]+$")
     title: str = Field(min_length=1, max_length=240)
     direction: Literal["incoming", "outgoing", "internal"]
     document_type: Literal["letter", "decision", "minutes", "agreement", "report", "other"]
+    category_code: Literal["GOV", "COR", "CBA", "MTG", "LEG", "HSE", "FIN", "MEM", "EVD", "MED", "TMP"] = "COR"
+    counterparty: str | None = Field(default=None, max_length=180)
+    document_date: date | None = None
+    received_at: datetime | None = None
+    sent_at: datetime | None = None
+    responsible_unit: str | None = Field(default=None, max_length=160)
+    due_date: date | None = None
+    summary: str | None = Field(default=None, max_length=2000)
     classification: Literal["internal", "confidential", "restricted"] = "internal"
 
 
@@ -92,8 +100,73 @@ class DocumentRead(BaseModel):
     title: str
     direction: str
     document_type: str
+    category_code: str
+    counterparty: str | None
+    document_date: date | None
+    received_at: datetime | None
+    sent_at: datetime | None
+    responsible_unit: str | None
+    due_date: date | None
+    summary: str | None
     classification: str
     status: str
     created_by: str
     created_at: datetime
     updated_at: datetime
+
+
+
+class DocumentStatusUpdate(BaseModel):
+    status: Literal["registered", "in_review", "assigned", "responded", "closed", "archived"]
+
+
+class DocumentAssignmentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    assignee_subject: str = Field(min_length=1, max_length=255)
+    responsible_unit: str | None = Field(default=None, max_length=160)
+    due_date: date | None = None
+    note: str | None = Field(default=None, max_length=1000)
+
+
+class DocumentAssignmentStatusUpdate(BaseModel):
+    status: Literal["open", "in_progress", "completed", "cancelled"]
+
+
+class DocumentAssignmentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    document_id: uuid.UUID
+    assignee_subject: str
+    assigned_by: str
+    responsible_unit: str | None
+    due_date: date | None
+    note: str | None
+    status: str
+    created_at: datetime
+    updated_at: datetime
+
+class DocumentDashboardSummary(BaseModel):
+    as_of: date
+    total_documents: int
+    overdue_documents: int
+    due_soon_documents: int
+    open_assignments: int
+    overdue_assignments: int
+    documents_by_status: dict[str, int]
+    documents_by_category: dict[str, int]
+
+class DocumentDueItem(BaseModel):
+    item_type: Literal["document", "assignment"]
+    due_date: date
+    days_until_due: int
+    document_id: uuid.UUID
+    document_number: str
+    title: str
+    document_status: str
+    assignment_id: uuid.UUID | None = None
+    assignee_subject: str | None = None
+    responsible_unit: str | None = None
+    assignment_status: str | None = None
+

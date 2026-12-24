@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -113,6 +113,14 @@ class DocumentRecord(Base):
     title: Mapped[str] = mapped_column(String(240), nullable=False)
     direction: Mapped[str] = mapped_column(String(20), nullable=False)
     document_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    category_code: Mapped[str] = mapped_column(String(8), default="COR", server_default="COR", nullable=False)
+    counterparty: Mapped[str | None] = mapped_column(String(180), nullable=True)
+    document_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    responsible_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    summary: Mapped[str | None] = mapped_column(String(2000), nullable=True)
     classification: Mapped[str] = mapped_column(String(24), default="internal", nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="draft", nullable=False)
     created_by: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -142,3 +150,49 @@ class DocumentVersion(Base):
     checksum_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_by: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+
+class DocumentAssignment(Base):
+    """Tenant-scoped responsibility handoff for a registered document."""
+
+    __tablename__ = "document_assignments"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "document_id"],
+            ["document_records.tenant_id", "document_records.id"],
+            name="fk_document_assignment_tenant_document",
+        ),
+        Index("ix_document_assignment_tenant_status", "tenant_id", "status"),
+        Index("ix_document_assignment_document_created", "document_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    assignee_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    assigned_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    responsible_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="open", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class DocumentNumberSequence(Base):
+    """Atomic tenant/year/series counter for server-generated document numbers."""
+
+    __tablename__ = "document_number_sequences"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id", "document_year", "series_code",
+            name="uq_document_sequence_scope",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False)
+    document_year: Mapped[int] = mapped_column(nullable=False)
+    series_code: Mapped[str] = mapped_column(String(8), nullable=False)
+    last_value: Mapped[int] = mapped_column(default=0, nullable=False)
