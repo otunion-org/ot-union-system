@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
@@ -10,7 +11,7 @@ from app.database import get_db
 from app.document_ingestion import DocumentIngestionService, InvalidDocument
 from app.malware import MalwareDetected, MalwareScanUnavailable, get_malware_scanner
 from app.models import AuditEvent, DocumentAssignment, DocumentRecord, DocumentVersion, utc_now
-from app.schemas import (DocumentAssignmentCreate, DocumentAssignmentRead, DocumentAssignmentStatusUpdate, DocumentCreate, DocumentRead, DocumentStatusUpdate, DocumentVersionCreate, DocumentVersionRead)
+from app.schemas import (DocumentAssignmentCreate, DocumentAssignmentRead, DocumentAssignmentStatusUpdate, DocumentCreate, DocumentDashboardSummary, DocumentRead, DocumentStatusUpdate, DocumentVersionCreate, DocumentVersionRead)
 from app.security import Principal, require_scope
 from app.storage import StorageNotConfigured, get_document_storage
 from app.settings import settings
@@ -235,6 +236,77 @@ def upload_document_pdf(
 
     db.refresh(version)
     return version
+
+
+@router.get("/dashboard/summary", response_model=DocumentDashboardSummary)
+def document_dashboard_summary(
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> DocumentDashboardSummary:
+    """Return tenant-scoped workload counts for the document dashboard."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    today = utc_now().date()
+    due_soon_limit = today + timedelta(days=7)
+
+    document_scope = DocumentRecord.tenant_id == tenant_id
+    active_document_scope = (
+        document_scope,
+        DocumentRecord.status.notin_({"closed", "archived"}),
+    )
+    assignment_scope = (
+        DocumentAssignment.tenant_id == tenant_id,
+        DocumentAssignment.status.in_({"open", "in_progress"}),
+    )
+
+    total_documents = db.scalar(
+        select(func.count()).select_from(DocumentRecord).where(document_scope)
+    ) or 0
+    overdue_documents = db.scalar(
+        select(func.count()).select_from(DocumentRecord).where(
+            *active_document_scope,
+            DocumentRecord.due_date.is_not(None),
+            DocumentRecord.due_date < today,
+        )
+    ) or 0
+    due_soon_documents = db.scalar(
+        select(func.count()).select_from(DocumentRecord).where(
+            *active_document_scope,
+            DocumentRecord.due_date >= today,
+            DocumentRecord.due_date <= due_soon_limit,
+        )
+    ) or 0
+    open_assignments = db.scalar(
+        select(func.count()).select_from(DocumentAssignment).where(*assignment_scope)
+    ) or 0
+    overdue_assignments = db.scalar(
+        select(func.count()).select_from(DocumentAssignment).where(
+            *assignment_scope,
+            DocumentAssignment.due_date.is_not(None),
+            DocumentAssignment.due_date < today,
+        )
+    ) or 0
+
+    status_rows = db.execute(
+        select(DocumentRecord.status, func.count())
+        .where(document_scope)
+        .group_by(DocumentRecord.status)
+    ).all()
+    category_rows = db.execute(
+        select(DocumentRecord.category_code, func.count())
+        .where(document_scope)
+        .group_by(DocumentRecord.category_code)
+    ).all()
+
+    return DocumentDashboardSummary(
+        as_of=today,
+        total_documents=total_documents,
+        overdue_documents=overdue_documents,
+        due_soon_documents=due_soon_documents,
+        open_assignments=open_assignments,
+        overdue_assignments=overdue_assignments,
+        documents_by_status={key: count for key, count in status_rows},
+        documents_by_category={key: count for key, count in category_rows},
+    )
 
 
 @router.get("/{document_id}", response_model=DocumentRead)
