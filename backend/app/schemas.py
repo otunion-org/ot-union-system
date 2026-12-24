@@ -69,9 +69,10 @@ class DocumentCreate(BaseModel):
 
 
 class DocumentVersionCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Storage keys and checksums are server-managed only after private upload is implemented.
     change_note: str = Field(min_length=1, max_length=500)
-    file_object_key: str | None = Field(default=None, max_length=500)
-    checksum_sha256: str | None = Field(default=None, min_length=64, max_length=64, pattern=r"^[a-fA-F0-9]{64}$")
 
 
 class DocumentVersionRead(BaseModel):
