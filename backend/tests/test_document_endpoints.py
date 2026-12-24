@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from fastapi import HTTPException
@@ -11,6 +11,7 @@ from app.database import Base
 from app.models import AuditEvent, DocumentAssignment, DocumentRecord, Tenant
 from app.routers.documents import (
     create_document_assignment,
+    document_dashboard_summary,
     list_document_assignments,
     update_document_assignment_status,
     update_document_status,
@@ -307,3 +308,132 @@ def test_document_list_filters_by_category_and_status(db, tenants):
         db=db,
     )
     assert [row.document_number for row in rows] == ["ҮЭХ/2026/FILTER-01"]
+
+def test_document_dashboard_summary_is_tenant_scoped_and_tracks_due_dates(db, tenants, monkeypatch):
+    from app.schemas import DocumentAssignmentCreate, DocumentAssignmentStatusUpdate
+    from app.routers.documents import update_document_assignment_status
+
+    today = date(2026, 12, 25)
+    monkeypatch.setattr(
+        "app.routers.documents.utc_now",
+        lambda: datetime(2026, 12, 25, 4, 0, tzinfo=timezone.utc),
+    )
+    first, second = tenants
+
+    overdue = create_document(
+        DocumentCreate(
+            document_number="ҮЭХ/2026/DASH-01",
+            title="Хугацаа хэтэрсэн бичиг",
+            direction="incoming",
+            document_type="letter",
+            category_code="CBA",
+            due_date=today - timedelta(days=1),
+        ),
+        principal(first.id),
+        db,
+    )
+    due_soon = create_document(
+        DocumentCreate(
+            document_number="ҮЭХ/2026/DASH-02",
+            title="Удахгүй хугацаа болох бичиг",
+            direction="incoming",
+            document_type="letter",
+            category_code="COR",
+            due_date=today + timedelta(days=3),
+        ),
+        principal(first.id),
+        db,
+    )
+    create_document(
+        DocumentCreate(
+            document_number="ҮЭХ/2026/DASH-03",
+            title="Хугацаагүй бичиг",
+            direction="internal",
+            document_type="minutes",
+        ),
+        principal(first.id),
+        db,
+    )
+    closed = create_document(
+        DocumentCreate(
+            document_number="ҮЭХ/2026/DASH-04",
+            title="Хаагдсан бичиг",
+            direction="internal",
+            document_type="letter",
+            due_date=today - timedelta(days=5),
+        ),
+        principal(first.id),
+        db,
+    )
+    update_document_status(closed.id, DocumentStatusUpdate(status="registered"), principal(first.id), db)
+    update_document_status(closed.id, DocumentStatusUpdate(status="closed"), principal(first.id), db)
+
+    create_document(
+        DocumentCreate(
+            document_number="ҮЭХ/2026/OTHER-01",
+            title="Өөр tenant-ийн бичиг",
+            direction="incoming",
+            document_type="letter",
+            due_date=today - timedelta(days=10),
+        ),
+        principal(second.id),
+        db,
+    )
+
+    overdue_assignment = create_document_assignment(
+        overdue.id,
+        DocumentAssignmentCreate(
+            assignee_subject="reviewer-overdue",
+            due_date=today - timedelta(days=1),
+        ),
+        principal(first.id, {"documents:assign"}),
+        db,
+    )
+    create_document_assignment(
+        due_soon.id,
+        DocumentAssignmentCreate(
+            assignee_subject="reviewer-soon",
+            due_date=today + timedelta(days=2),
+        ),
+        principal(first.id, {"documents:assign"}),
+        db,
+    )
+    completed_assignment = create_document_assignment(
+        due_soon.id,
+        DocumentAssignmentCreate(assignee_subject="reviewer-done"),
+        principal(first.id, {"documents:assign"}),
+        db,
+    )
+    update_document_assignment_status(
+        completed_assignment.id,
+        DocumentAssignmentStatusUpdate(status="completed"),
+        principal(first.id, {"documents:assign"}),
+        db,
+    )
+    create_document_assignment(
+        overdue.id,
+        DocumentAssignmentCreate(
+            assignee_subject="other-tenant-reviewer",
+            due_date=today - timedelta(days=3),
+        ),
+        principal(second.id, {"documents:assign"}),
+        db,
+    )
+
+    summary = document_dashboard_summary(principal(first.id), db)
+
+    assert summary.as_of == today
+    assert summary.total_documents == 4
+    assert summary.overdue_documents == 1
+    assert summary.due_soon_documents == 1
+    assert summary.open_assignments == 2
+    assert summary.overdue_assignments == 1
+    assert summary.documents_by_status == {
+        "draft": 3,
+        "closed": 1,
+    }
+    assert summary.documents_by_category == {
+        "COR": 2,
+        "CBA": 1,
+    }
+\n
