@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -103,6 +103,7 @@ class DocumentRecord(Base):
     __tablename__ = "document_records"
     __table_args__ = (
         UniqueConstraint("tenant_id", "document_number", name="uq_document_tenant_number"),
+        UniqueConstraint("tenant_id", "id", name="uq_document_tenant_id_id"),
         Index("ix_document_tenant_updated", "tenant_id", "updated_at"),
     )
 
@@ -123,11 +124,18 @@ class DocumentVersion(Base):
     """Version metadata only; no public file URL or binary payload is stored."""
 
     __tablename__ = "document_versions"
-    __table_args__ = (UniqueConstraint("document_id", "version_number", name="uq_document_version_number"),)
+    __table_args__ = (
+        UniqueConstraint("document_id", "version_number", name="uq_document_version_number"),
+        ForeignKeyConstraint(
+            ["tenant_id", "document_id"],
+            ["document_records.tenant_id", "document_records.id"],
+            name="fk_document_version_tenant_document",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
-    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("document_records.id"), nullable=False, index=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     version_number: Mapped[int] = mapped_column(nullable=False)
     change_note: Mapped[str] = mapped_column(String(500), nullable=False)
     file_object_key: Mapped[str | None] = mapped_column(String(500), nullable=True)
