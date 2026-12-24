@@ -26,6 +26,7 @@ body.portal{background:var(--mp-bg);color:var(--mp-ink);font-family:"DM Sans",Ar
 @media(max-width:1000px){.portal-shell{grid-template-columns:210px minmax(0,1fr)}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.portal-grid-main{grid-template-columns:1fr}.side-stack{grid-template-columns:1fr 1fr}}
 @media(max-width:700px){.portal-shell{display:block}.portal-side{display:none;position:fixed;z-index:20;inset:0 auto 0 0;width:min(82vw,290px);box-shadow:15px 0 40px #071a3350}.portal-side.open{display:flex}.portal-topbar{height:64px;padding:0 17px}.mobile-menu{display:block}.crumb{display:none}.top-actions{margin-left:auto}.profile>div:last-child{display:none}.portal-content{padding:25px 16px 50px}.welcome{display:block}.date-chip{display:inline-block;margin-top:14px}.metric-grid{gap:8px}.metric{padding:13px}.metric strong{font-size:23px}.metric-top{font-size:9px}.side-stack{grid-template-columns:1fr}.panel{padding:16px}.work-row{grid-template-columns:32px minmax(0,1fr)}.work-row .status{grid-column:2;justify-self:start}.portal-bottom{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.api-status{display:flex;align-items:flex-start;gap:12px;background:#fff;border:1px solid var(--mp-line);padding:13px 15px;margin-bottom:18px}.api-status-dot{width:9px;height:9px;border-radius:50%;background:#a5afbc;margin-top:4px;flex:none}.api-status[data-state="connected"] .api-status-dot{background:#3b9568}.api-status[data-state="not_ready"] .api-status-dot,.api-status[data-state="unauthenticated"] .api-status-dot{background:#c58d35}.api-status strong{display:block;font-size:11px;color:var(--mp-ink);margin-bottom:3px}.api-status p{font-size:10px;color:var(--mp-muted);margin:0;line-height:1.6}
 </style>
 </head>
 <body class="portal">
@@ -51,6 +52,7 @@ body.portal{background:var(--mp-bg);color:var(--mp-ink);font-family:"DM Sans",Ar
 <div class="portal-content">
 <section class="welcome"><div><div class="eyebrow">TOGETHER STRONGER / MANAGEMENT</div><h1>Тавтай морилно уу.</h1><p>Байгууллагын өдөр тутмын ажлыг нэг цэгээс харах удирдлагын орчин.</p></div><div class="date-chip" id="today">Огноо ачаалж байна…</div></section>
 <div class="demo-note"><strong>Туршилтын интерфэйс.</strong> Доорх тоон үзүүлэлт, ажлын жагсаалт нь зөвхөн загварын жишээ бөгөөд бодит байгууллагын өгөгдөл биш. Нэвтрэлт, хэрэглэгчийн эрх, серверийн API холбогдоогүй тул нууц болон гишүүний мэдээлэл оруулахгүй.</div>
+<section class="api-status" id="apiConnectionStatus" data-state="checking" aria-live="polite"><span class="api-status-dot"></span><div><strong>API төлөвийг шалгаж байна…</strong><p id="apiConnectionDetail">Нэвтрэлтийн төлөвийг серверээс шалгаж байна…</p></div></section>
 <section class="metric-grid" aria-label="Жишээ үзүүлэлтүүд">
 <article class="metric"><div class="metric-top">Баримт бичиг <span class="metric-icon">▤</span></div><strong>128</strong><small>Жишээ тоон үзүүлэлт</small></article>
 <article class="metric"><div class="metric-top">Хүлээгдэж буй ажил <span class="metric-icon">◷</span></div><strong>12</strong><small>Жишээ тоон үзүүлэлт</small></article>
@@ -85,5 +87,6 @@ body.portal{background:var(--mp-bg);color:var(--mp-ink);font-family:"DM Sans",Ar
 <script>
 (()=>{const side=document.getElementById('portalSide'),btn=document.getElementById('mobileMenu');btn.addEventListener('click',()=>{const open=side.classList.toggle('open');btn.setAttribute('aria-expanded',String(open));btn.setAttribute('aria-label',open?'Цэс хаах':'Цэс нээх')});side.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{side.classList.remove('open');btn.setAttribute('aria-expanded','false')}));const date=new Intl.DateTimeFormat('mn-MN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});document.getElementById('today').textContent=date.format(new Date())})();
 </script>
+<script type="module" src="./assets/management-status.js"></script>
 </body>
 </html>
