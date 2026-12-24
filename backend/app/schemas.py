@@ -97,3 +97,23 @@ class DocumentRead(BaseModel):
     created_by: str
     created_at: datetime
     updated_at: datetime
+
+
+class DocumentAssignmentCreate(BaseModel):
+    assignee_subject: str = Field(min_length=1, max_length=255)
+    responsible_unit: str | None = Field(default=None, max_length=120)
+    due_date: date | None = None
+    note: str | None = Field(default=None, max_length=2000)
+
+
+class DocumentAssignmentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    document_id: uuid.UUID
+    assignee_subject: str
+    assigned_by: str
+    responsible_unit: str | None
+    due_date: date | None
+    note: str | None
+    status: str
+    created_at: datetime
