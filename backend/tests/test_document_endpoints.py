@@ -268,3 +268,42 @@ def test_document_register_persists_structured_correspondence_metadata(db, tenan
     assert record.responsible_unit == "Хөдөлмөрийн харилцааны нэгж"
     assert record.due_date == date(2027, 1, 10)
     assert record.summary.startswith("Хамтын гэрээний хэрэгжилт")
+
+
+
+def test_document_list_filters_by_category_and_status(db, tenants):
+    first, _ = tenants
+    matching = DocumentCreate(
+        document_number="ҮЭХ/2026/FILTER-01",
+        title="Хамтын гэрээний хэрэгжилт",
+        direction="incoming",
+        document_type="letter",
+        category_code="CBA",
+    )
+    other = DocumentCreate(
+        document_number="ҮЭХ/2026/FILTER-02",
+        title="Ерөнхий мэдэгдэл",
+        direction="incoming",
+        document_type="letter",
+        category_code="COR",
+    )
+    target = create_document(matching, principal(first.id), db)
+    create_document(other, principal(first.id), db)
+    update_document_status(
+        target.id,
+        DocumentStatusUpdate(status="registered"),
+        principal(first.id),
+        db,
+    )
+
+    rows = list_documents(
+        limit=50,
+        offset=0,
+        q=None,
+        direction=None,
+        category_code="CBA",
+        document_status="registered",
+        principal=principal(first.id),
+        db=db,
+    )
+    assert [row.document_number for row in rows] == ["ҮЭХ/2026/FILTER-01"]
