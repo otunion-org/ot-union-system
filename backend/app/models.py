@@ -196,3 +196,48 @@ class DocumentNumberSequence(Base):
     document_year: Mapped[int] = mapped_column(nullable=False)
     series_code: Mapped[str] = mapped_column(String(8), nullable=False)
     last_value: Mapped[int] = mapped_column(default=0, nullable=False)
+
+
+class Meeting(Base):
+    """Tenant-scoped union meeting record and agenda."""
+    __tablename__ = "meetings"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_meeting_tenant_id_id"),
+        Index("ix_meeting_tenant_date", "tenant_id", "starts_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    meeting_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    location: Mapped[str | None] = mapped_column(String(180), nullable=True)
+    agenda: Mapped[str] = mapped_column(String(5000), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="planned", nullable=False)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class MeetingDecision(Base):
+    """A decision and its accountable owner/deadline from a meeting."""
+    __tablename__ = "meeting_decisions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "meeting_id"],
+            ["meetings.tenant_id", "meetings.id"],
+            name="fk_meeting_decision_tenant_meeting",
+        ),
+        Index("ix_meeting_decision_tenant_status_due", "tenant_id", "status", "due_date"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    decision_text: Mapped[str] = mapped_column(String(3000), nullable=False)
+    owner_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    responsible_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="open", nullable=False)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
