@@ -157,3 +157,16 @@ class DocumentDashboardSummary(BaseModel):
     documents_by_status: dict[str, int]
     documents_by_category: dict[str, int]
 
+class DocumentDueItem(BaseModel):
+    item_type: Literal["document", "assignment"]
+    due_date: date
+    days_until_due: int
+    document_id: uuid.UUID
+    document_number: str
+    title: str
+    document_status: str
+    assignment_id: uuid.UUID | None = None
+    assignee_subject: str | None = None
+    responsible_unit: str | None = None
+    assignment_status: str | None = None
+
