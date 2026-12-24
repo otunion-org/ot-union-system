@@ -18,7 +18,7 @@ app.include_router(documents_router, prefix=settings.api_prefix)
 app.include_router(audit_router, prefix=settings.api_prefix)
 
 
-@app.get("/health", tags=["system"])
+@app.get("/health/live", tags=["system"])
 def health_check() -> dict[str, str]:
     """Basic liveness endpoint; does not verify database or identity readiness."""
     return {"status": "ok", "environment": settings.app_env}

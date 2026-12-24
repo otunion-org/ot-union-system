@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - "backend/**"
+      - "docker-compose.production.yml"
+      - ".env.production.example"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     paths:
       - "backend/**"
+      - "docker-compose.production.yml"
+      - ".env.production.example"
       - ".github/workflows/backend-ci.yml"
 
 permissions:
@@ -34,3 +38,11 @@ jobs:
         run: pytest -q
       - name: Validate database migration
         run: alembic upgrade head
+      - name: Validate production Compose configuration
+        working-directory: .
+        run: |
+          cp .env.production.example .env
+          docker compose -f docker-compose.production.yml config --quiet
+      - name: Build backend container
+        working-directory: .
+        run: docker build -t otunion-api:ci ./backend
