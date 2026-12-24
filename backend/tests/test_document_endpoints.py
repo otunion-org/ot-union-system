@@ -1,0 +1,162 @@
+import uuid
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.database import Base
+from app.models import AuditEvent, DocumentRecord, Tenant
+from app.routers.documents import (
+    add_document_version,
+    create_document,
+    list_document_versions,
+    list_documents,
+)
+from app.schemas import DocumentCreate, DocumentVersionCreate
+from app.security import Principal
+
+
+@pytest.fixture()
+def db():
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(engine)
+    with Session(engine, expire_on_commit=False) as session:
+        yield session
+    Base.metadata.drop_all(engine)
+    engine.dispose()
+
+
+@pytest.fixture()
+def tenants(db):
+    first = Tenant(name="Tenant One", slug="tenant-one")
+    second = Tenant(name="Tenant Two", slug="tenant-two")
+    db.add_all([first, second])
+    db.commit()
+    return first, second
+
+
+def principal(tenant_id: uuid.UUID, scopes: set[str] | None = None) -> Principal:
+    return Principal(
+        subject="test-user",
+        tenant_id=str(tenant_id),
+        scopes=frozenset(scopes or {"documents:read", "documents:write"}),
+    )
+
+
+def payload(number: str = "ҮЭХ/2026/001") -> DocumentCreate:
+    return DocumentCreate(
+        document_number=number,
+        title="Хурлын тэмдэглэл",
+        direction="internal",
+        document_type="minutes",
+    )
+
+
+def test_document_list_is_limited_to_current_tenant(db, tenants):
+    first, second = tenants
+    create_document(payload("ҮЭХ/2026/001"), principal(first.id), db)
+    create_document(payload("ҮЭХ/2026/002"), principal(second.id), db)
+
+    rows = list_documents(limit=50, offset=0, q=None, direction=None, principal=principal(first.id), db=db)
+
+    assert [row.document_number for row in rows] == ["ҮЭХ/2026/001"]
+
+
+def test_document_number_is_unique_per_tenant(db, tenants):
+    first, second = tenants
+    create_document(payload(), principal(first.id), db)
+    create_document(payload(), principal(second.id), db)
+
+    with pytest.raises(HTTPException) as error:
+        create_document(payload(), principal(first.id), db)
+
+    assert error.value.status_code == 409
+    assert db.scalar(select(DocumentRecord).where(
+        DocumentRecord.tenant_id == first.id
+    )) is not None
+
+
+def test_versions_and_audit_events_are_tenant_scoped(db, tenants):
+    first, second = tenants
+    created = create_document(payload(), principal(first.id), db)
+
+    added = add_document_version(
+        created.id,
+        DocumentVersionCreate(change_note="Хянаж засварлав"),
+        principal(first.id),
+        db,
+    )
+    versions = list_document_versions(created.id, principal(first.id), db)
+
+    assert added.version_number == 2
+    assert [version.version_number for version in versions] == [2, 1]
+
+    with pytest.raises(HTTPException) as error:
+        list_document_versions(created.id, principal(second.id), db)
+    assert error.value.status_code == 404
+
+    events = list(db.scalars(select(AuditEvent).where(
+        AuditEvent.tenant_id == first.id
+    )).all())
+    assert {event.action for event in events} == {
+        "document.created",
+        "document.version_added",
+    }
+
+
+def test_document_search_ignores_whitespace_only_query(db, tenants):
+    first, _ = tenants
+    create_document(payload(), principal(first.id), db)
+
+    rows = list_documents(limit=50, offset=0, principal=principal(first.id), db=db, q="   ", direction=None)
+
+    assert len(rows) == 1
+
+
+def test_concurrent_version_conflict_rolls_back_audit_event(db, tenants, monkeypatch):
+    from app.models import DocumentVersion
+
+    first, _ = tenants
+    created = create_document(payload(), principal(first.id), db)
+    db.add(DocumentVersion(
+        tenant_id=first.id,
+        document_id=created.id,
+        version_number=2,
+        change_note="Өөр хүсэлтээр нэмэгдсэн",
+        created_by="other-user",
+    ))
+    db.commit()
+
+    original_scalar = db.scalar
+    calls = {"count": 0}
+
+    def stale_version_read(statement, *args, **kwargs):
+        calls["count"] += 1
+        if calls["count"] == 2:
+            return 1
+        return original_scalar(statement, *args, **kwargs)
+
+    monkeypatch.setattr(db, "scalar", stale_version_read)
+    with pytest.raises(HTTPException) as error:
+        add_document_version(
+            created.id,
+            DocumentVersionCreate(change_note="Зэрэгцээ өөрчлөлт"),
+            principal(first.id),
+            db,
+        )
+
+    assert error.value.status_code == 409
+    assert db.scalar(select(DocumentVersion).where(
+        DocumentVersion.document_id == created.id,
+        DocumentVersion.version_number == 2,
+    )) is not None
+    actions = list(db.scalars(select(AuditEvent.action).where(
+        AuditEvent.tenant_id == first.id
+    )).all())
+    assert actions.count("document.version_added") == 0

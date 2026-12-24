@@ -1,0 +1,53 @@
+import pytest
+from fastapi import HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
+
+from app import security
+
+
+def test_protected_access_fails_closed_when_oidc_is_unconfigured(monkeypatch):
+    monkeypatch.setattr(security.settings, "oidc_issuer", None)
+    monkeypatch.setattr(security.settings, "oidc_audience", None)
+    monkeypatch.setattr(security.settings, "oidc_jwks_url", None)
+
+    with pytest.raises(HTTPException) as error:
+        security.get_current_principal(credentials=None)
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "Identity provider is not configured"
+
+
+def test_configured_oidc_requires_bearer_token(monkeypatch):
+    monkeypatch.setattr(security.settings, "oidc_issuer", "https://issuer.example")
+    monkeypatch.setattr(security.settings, "oidc_audience", "ot-union-api")
+    monkeypatch.setattr(security.settings, "oidc_jwks_url", "https://issuer.example/.well-known/jwks.json")
+
+    with pytest.raises(HTTPException) as error:
+        security.get_current_principal(credentials=None)
+
+    assert error.value.status_code == 401
+    assert error.value.detail == "Bearer token required"
+
+
+def test_scope_dependency_rejects_missing_scope():
+    principal = security.Principal(
+        subject="unit-test-user",
+        tenant_id="00000000-0000-0000-0000-000000000001",
+        scopes=frozenset({"documents:read"}),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        security.require_scope("documents:write")(principal=principal)
+
+    assert error.value.status_code == 403
+    assert error.value.detail == "Insufficient scope"
+
+
+def test_scope_dependency_allows_required_scope():
+    principal = security.Principal(
+        subject="unit-test-user",
+        tenant_id="00000000-0000-0000-0000-000000000001",
+        scopes=frozenset({"documents:read", "documents:write"}),
+    )
+
+    assert security.require_scope("documents:write")(principal=principal) is principal

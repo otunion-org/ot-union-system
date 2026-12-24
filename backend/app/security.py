@@ -57,7 +57,9 @@ def get_current_principal(
         if not isinstance(tenant_id, str) or not tenant_id:
             raise ValueError("Missing tenant_id")
         tenant_id = str(uuid.UUID(tenant_id))
-        scopes = frozenset(raw_scopes.split()) if isinstance(raw_scopes, str) else frozenset()
+        if not isinstance(raw_scopes, str):
+            raise ValueError("Invalid scope claim")
+        scopes = frozenset(raw_scopes.split())
         return Principal(subject=subject, tenant_id=tenant_id, scopes=scopes)
     except (PyJWTError, ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=401, detail="Invalid access token") from exc

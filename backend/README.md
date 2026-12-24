@@ -67,3 +67,14 @@ Only membership number, status, circle, ID, and creation time are exposed. No na
 - Tenant scoping is applied in membership queries, but database row-level security and full security review remain outstanding.
 - Audit event creation and a tenant-scoped read endpoint are implemented, but append-only database enforcement, rate limiting, operational monitoring, retention, and backup/restore tests remain outstanding.
 - Do not enter real member data or expose this API publicly.
+
+
+## Document register API foundation
+
+The document register stores tenant-scoped metadata and immutable version entries:
+- `GET /api/v1/documents` — requires `documents:read`.
+- `POST /api/v1/documents` — requires `documents:write`; creates the first version metadata and an audit event.
+- `GET /api/v1/documents/{document_id}/versions` — requires `documents:read`.
+- `POST /api/v1/documents/{document_id}/versions` — requires `documents:write`; appends a new version and an audit event.
+
+This stage does not upload or serve files. Storage object keys and checksums are server-managed fields and are not accepted from API clients; never use a public URL. Private object storage, malware scanning, signed short-lived download links, retention, legal hold, and append-only version enforcement must be implemented and reviewed before real documents are uploaded. The API remains unavailable until OIDC is configured and must not be treated as production-ready.

@@ -58,3 +58,42 @@ class AuditEventRead(BaseModel):
     target_type: str
     target_id: str
     occurred_at: datetime
+
+
+class DocumentCreate(BaseModel):
+    document_number: str = Field(min_length=1, max_length=60, pattern=r"^[A-Za-zА-Яа-яӨөҮүЁё0-9._/-]+$")
+    title: str = Field(min_length=1, max_length=240)
+    direction: Literal["incoming", "outgoing", "internal"]
+    document_type: Literal["letter", "decision", "minutes", "agreement", "report", "other"]
+    classification: Literal["internal", "confidential", "restricted"] = "internal"
+
+
+class DocumentVersionCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # Storage keys and checksums are server-managed only after private upload is implemented.
+    change_note: str = Field(min_length=1, max_length=500)
+
+
+class DocumentVersionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    version_number: int
+    change_note: str
+    checksum_sha256: str | None
+    created_by: str
+    created_at: datetime
+
+
+class DocumentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    document_number: str
+    title: str
+    direction: str
+    document_type: str
+    classification: str
+    status: str
+    created_by: str
+    created_at: datetime
+    updated_at: datetime
