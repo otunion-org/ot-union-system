@@ -6,9 +6,15 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
-from app.models import AuditEvent, DocumentRecord, Tenant
-from app.routers.documents import create_document, list_documents, update_document_status
-from app.schemas import DocumentCreate, DocumentStatusUpdate
+from app.models import AuditEvent, DocumentAssignment, DocumentRecord, Tenant
+from app.routers.documents import (
+    create_document, create_document_assignment, list_document_assignments,
+    list_documents, update_document_assignment_status, update_document_status,
+)
+from app.schemas import (
+    DocumentAssignmentCreate, DocumentAssignmentStatusUpdate,
+    DocumentCreate, DocumentStatusUpdate,
+)
 from app.security import Principal
 
 
@@ -29,7 +35,7 @@ def test_document_crud_is_tenant_scoped_and_audited():
         db.add_all([tenant_a, tenant_b])
         db.commit()
 
-        principal_a = Principal("test-user-a", str(tenant_a.id), frozenset({"documents:read", "documents:write"}))
+        principal_a = Principal("test-user-a", str(tenant_a.id), frozenset({"documents:read", "documents:write", "documents:assign"}))
         principal_b = Principal("test-user-b", str(tenant_b.id), frozenset({"documents:read", "documents:write"}))
 
         payload = DocumentCreate(
@@ -55,7 +61,29 @@ def test_document_crud_is_tenant_scoped_and_audited():
         assert changed.status == "resolved"
 
         events = list(db.scalars(select(AuditEvent).where(AuditEvent.tenant_id == tenant_a.id)).all())
-        assert {event.action for event in events} == {"document.created", "document.status_changed"}
+        assert {event.action for event in events} == {"document.created", "document.status_changed", "document.assigned", "document.assignment_status_changed"}
+
+        assignment = create_document_assignment(
+            created.id,
+            DocumentAssignmentCreate(
+                assignee_subject="oidc-subject-operator-1",
+                responsible_unit="Ээлжийн зохицуулалт",
+                due_date=datetime.date(2026, 12, 30),
+                note="Хариу боловсруулж танилцуулах",
+            ),
+            principal_a,
+            db,
+        )
+        assert assignment.status == "open"
+        assert len(list_document_assignments(created.id, principal_a, db)) == 1
+        assert list_document_assignments(created.id, principal_b, db) == []
+        updated_assignment = update_document_assignment_status(
+            assignment.id,
+            DocumentAssignmentStatusUpdate(status="completed"),
+            principal_a,
+            db,
+        )
+        assert updated_assignment.status == "completed"
 
         # A different tenant cannot fetch this document by its UUID.
         import pytest
