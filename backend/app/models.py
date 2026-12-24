@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
@@ -111,9 +111,9 @@ class DocumentRecord(Base):
     document_type: Mapped[str] = mapped_column(String(40), nullable=False)
     title: Mapped[str] = mapped_column(String(180), nullable=False)
     counterparty: Mapped[str | None] = mapped_column(String(180), nullable=True)
-    document_date: Mapped[datetime.date] = mapped_column(Date, nullable=False)
+    document_date: Mapped[date] = mapped_column(Date, nullable=False)
     responsible_unit: Mapped[str | None] = mapped_column(String(120), nullable=True)
-    due_date: Mapped[datetime.date | None] = mapped_column(Date, nullable=True)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="registered", nullable=False)
     created_by: Mapped[str] = mapped_column(String(255), nullable=False)
