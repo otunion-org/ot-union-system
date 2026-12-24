@@ -112,7 +112,6 @@ def test_document_http_rejects_client_supplied_storage_metadata(api):
 
 
 def test_document_http_pdf_upload_is_scanned_and_file_key_is_not_exposed(api, monkeypatch, tmp_path):
-    from app import routers
     from app.routers import documents as document_routes
     from app.storage import PrivateFilesystemStorage
 
