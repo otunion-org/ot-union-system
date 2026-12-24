@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, DocumentRecord, DocumentVersion
+from app.models import AuditEvent, DocumentRecord, DocumentVersion, utc_now
 from app.schemas import DocumentCreate, DocumentRead, DocumentVersionCreate, DocumentVersionRead
 from app.security import Principal, require_scope
 
@@ -107,7 +107,7 @@ def add_document_version(
         checksum_sha256=payload.checksum_sha256, created_by=principal.subject,
     )
     db.add(version)
-    document.updated_at = DocumentRecord.updated_at.default.arg() if False else document.updated_at
+    document.updated_at = utc_now()
     db.add(AuditEvent(
         tenant_id=tenant_id, actor_subject=principal.subject,
         action="document.version_added", target_type="document", target_id=str(document.id),
