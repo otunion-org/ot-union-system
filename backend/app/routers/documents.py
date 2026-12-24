@@ -8,7 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AuditEvent, DocumentAssignment, DocumentRecord
-from app.schemas import (\n    DocumentAssignmentCreate, DocumentAssignmentRead, DocumentAssignmentStatusUpdate,\n    DocumentCreate, DocumentRead, DocumentStatusUpdate,\n)
+from app.schemas import (
+    DocumentAssignmentCreate, DocumentAssignmentRead, DocumentAssignmentStatusUpdate,
+    DocumentCreate, DocumentRead, DocumentStatusUpdate,
+)
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/documents", tags=["documents"])
