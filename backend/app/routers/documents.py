@@ -1,14 +1,18 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.document_ingestion import DocumentIngestionService, InvalidDocument
+from app.malware import MalwareDetected, MalwareScanUnavailable, get_malware_scanner
 from app.models import AuditEvent, DocumentRecord, DocumentVersion, utc_now
 from app.schemas import DocumentCreate, DocumentRead, DocumentVersionCreate, DocumentVersionRead
 from app.security import Principal, require_scope
+from app.storage import StorageNotConfigured, get_document_storage
+from app.settings import settings
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
@@ -127,5 +131,85 @@ def add_document_version(
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(status_code=409, detail="A document version was added concurrently; retry the request") from exc
+    db.refresh(version)
+    return version
+
+
+@router.post(
+    "/{document_id}/files",
+    response_model=DocumentVersionRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def upload_document_pdf(
+    document_id: uuid.UUID,
+    file: UploadFile = File(...),
+    change_note: str = Form(min_length=1, max_length=500),
+    principal: Principal = Depends(require_scope("documents:write")),
+    db: Session = Depends(get_db),
+) -> DocumentVersion:
+    """Upload a PDF into quarantine, scan it, and persist only a clean version."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    document = _document_for_tenant(db, document_id, tenant_id)
+
+    filename = (file.filename or "").strip()
+    if not filename.lower().endswith(".pdf") or file.content_type != "application/pdf":
+        raise HTTPException(status_code=415, detail="Only PDF uploads are accepted")
+
+    try:
+        storage = get_document_storage()
+        scanner = get_malware_scanner()
+        service = DocumentIngestionService(
+            storage=storage,
+            scanner=scanner,
+            max_bytes=settings.document_storage_max_bytes,
+        )
+        stored = service.ingest_pdf(file.file)
+    except InvalidDocument as exc:
+        raise HTTPException(status_code=415, detail=str(exc)) from exc
+    except MalwareDetected as exc:
+        raise HTTPException(status_code=422, detail="Document failed malware scanning") from exc
+    except (MalwareScanUnavailable, StorageNotConfigured) as exc:
+        raise HTTPException(status_code=503, detail="Secure document ingestion is unavailable") from exc
+    except ValueError as exc:
+        if "size limit" in str(exc).lower():
+            raise HTTPException(status_code=413, detail="Document exceeds configured size limit") from exc
+        raise
+
+    latest = db.scalar(select(func.max(DocumentVersion.version_number)).where(
+        DocumentVersion.document_id == document_id,
+        DocumentVersion.tenant_id == tenant_id,
+    )) or 0
+    version = DocumentVersion(
+        tenant_id=tenant_id,
+        document_id=document.id,
+        version_number=latest + 1,
+        change_note=change_note,
+        file_object_key=stored.object_key,
+        checksum_sha256=stored.checksum_sha256,
+        created_by=principal.subject,
+    )
+    document.updated_at = utc_now()
+    db.add(version)
+    db.add(AuditEvent(
+        tenant_id=tenant_id,
+        actor_subject=principal.subject,
+        action="document.file_uploaded",
+        target_type="document",
+        target_id=str(document.id),
+    ))
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        storage.delete(stored.object_key)
+        raise HTTPException(
+            status_code=409,
+            detail="A document version was added concurrently; retry the request",
+        ) from exc
+    except Exception:
+        db.rollback()
+        storage.delete(stored.object_key)
+        raise
+
     db.refresh(version)
     return version
