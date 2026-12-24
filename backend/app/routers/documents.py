@@ -113,8 +113,7 @@ def add_document_version(
     )) or 0
     version = DocumentVersion(
         tenant_id=tenant_id, document_id=document.id, version_number=latest + 1,
-        change_note=payload.change_note, file_object_key=payload.file_object_key,
-        checksum_sha256=payload.checksum_sha256, created_by=principal.subject,
+        change_note=payload.change_note, created_by=principal.subject,
     )
     db.add(version)
     document.updated_at = utc_now()
