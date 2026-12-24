@@ -59,6 +59,17 @@ Only membership number, status, circle, ID, and creation time are exposed. No na
 - `GET /api/v1/audit-events?limit=100` — requires `audit:read`; returns up to 200 newest audit metadata records for the token tenant.
 - Member creation records `member.created`; status changes record `member.status_changed`. Audit rows store actor subject, action, target type/id and timestamp; they do not copy member personal data.
 
+
+## Document register API
+
+- `GET /api/v1/documents?q=&status=&limit=50` — requires `documents:read`; lists at most 200 records scoped to the token tenant, with optional title/number/counterparty search and status filter.
+- `GET /api/v1/documents/{document_id}` — requires `documents:read`; returns a record only within the token tenant.
+- `POST /api/v1/documents` — requires `documents:write`; creates incoming, outgoing, decision, meeting-minutes, or other document metadata and records `document.created`.
+- `PATCH /api/v1/documents/{document_id}/status` — requires `documents:write`; changes the workflow status and records `document.status_changed`.
+- Add `documents:read` and `documents:write` to the identity provider's access-token scopes before granting access.
+
+The current document number is a collision-resistant temporary identifier, not an approved sequential official register number. File attachments, private object storage, version history, assignment workflow, notifications, and sequential register counters are not implemented. This API remains unavailable for real documents until a production identity provider, authorization policy, private storage, backups, monitoring, and security review are completed.
+
 ## Current limitations — not production-ready
 
 - No identity provider is provisioned; MFA is not configured or verified.
