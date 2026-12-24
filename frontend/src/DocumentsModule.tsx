@@ -1,4 +1,5 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
+import DocumentPreview from "./DocumentPreview";
 import { FilePlus2, Search, Filter, CalendarClock, FileText, X, CheckCircle2 } from "lucide-react";
 
 type Direction = "Ирсэн" | "Явсан" | "Дотоод";
@@ -25,6 +26,23 @@ export default function DocumentsModule() {
   const [dueDate, setDueDate] = useState("");
   const [owner, setOwner] = useState("");
   const [notice, setNotice] = useState("");
+  const [previewFile, setPreviewFile] = useState<File | null>(null);
+  const [fileError, setFileError] = useState("");
+  const closePreview = useCallback(() => setPreviewFile(null), []);
+
+  function selectPreviewFile(file?: File) {
+    setFileError("");
+    if (!file) return;
+    if (!["application/pdf", "image/png", "image/jpeg"].includes(file.type)) {
+      setFileError("Зөвхөн PDF, PNG, JPG файлыг шууд үзнэ. Бусад төрлийг татаж авч тусдаа нээнэ үү.");
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setFileError("Шууд үзэх файлын хэмжээ 25 MB-аас ихгүй байна.");
+      return;
+    }
+    setPreviewFile(file);
+  }
 
   const visible = useMemo(() => rows.filter((row) => {
     const matchesQuery = [row.regNo, row.subject, row.sender, row.owner].join(" ").toLowerCase().includes(query.toLowerCase());
@@ -88,10 +106,13 @@ export default function DocumentsModule() {
       <div className="document-search"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Дугаар, гарчиг, байгууллага, ажилтнаар хайх"/></div>
       <label className="document-filter"><Filter size={15}/><select value={filter} onChange={(e) => setFilter(e.target.value)}><option>Бүгд</option><option>Бүртгэсэн</option><option>Хариу хүлээж байна</option><option>Шийдвэрлэж байна</option><option>Хаасан</option></select></label>
     </div>
+    <div className="document-preview-tools"><label className="secondary-button document-pick-file"><FileText size={15}/> Төхөөрөмжөөс PDF / зураг сонгох<input type="file" accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg" onChange={(event) => { selectPreviewFile(event.target.files?.[0]); event.currentTarget.value = ""; }}/></label><span>Сонгосон файлыг татахгүйгээр энэ дэлгэцэд нээнэ.</span></div>
+    {fileError && <div className="document-preview-error" role="alert">{fileError}</div>}
     <div className="document-table-wrap"><table className="document-table"><thead><tr><th>Бүртгэлийн дугаар</th><th>Баримтын мэдээлэл</th><th>Огноо / хугацаа</th><th>Хариуцах эзэн</th><th>Төлөв</th></tr></thead><tbody>
       {visible.map((row) => <tr key={row.id}><td><strong>{row.regNo}</strong><small>{row.direction}</small></td><td><strong>{row.subject}</strong><small>{row.sender}</small></td><td><span>{row.receivedAt}</span><small><CalendarClock size={12}/> Дуусах: {row.dueDate || "Тодорхойгүй"}</small></td><td>{row.owner || "—"}</td><td><select className={`doc-status ${row.status === "Хаасан" ? "closed" : row.status === "Хариу хүлээж байна" ? "waiting" : ""}`} value={row.status} onChange={(e) => updateStatus(row.id, e.target.value as Status)}><option>Бүртгэсэн</option><option>Хариу хүлээж байна</option><option>Шийдвэрлэж байна</option><option>Хаасан</option></select></td></tr>)}
       {visible.length === 0 && <tr><td colSpan={5} className="document-empty">Тохирох баримт олдсонгүй.</td></tr>}
     </tbody></table></div>
-    <p className="module-footnote">Албан ёсны бүртгэлийн дугаарын давхардалгүй олголт, файл хадгалалт, хувилбарын түүх, эрхийн хяналт, аудитын мөрийг серверийн API болон өгөгдлийн сантай холбосны дараа идэвхжүүлнэ.</p>
+    {previewFile && <DocumentPreview file={previewFile} onClose={closePreview}/>}
+    <p className="module-footnote">Энэ эхний үзүүлэгч нь төхөөрөмжөөс сонгосон PDF / PNG / JPG файлыг л шууд харуулна. Байгууллагын серверт хадгалсан баримтыг эрхийн дагуу үзэх, хувилбарын түүхтэй холбох нь дараагийн API болон нэвтрэлтийн интеграцийн ажил.</p>
   </section>;
 }
