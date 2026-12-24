@@ -250,6 +250,8 @@ def upload_document_attachment(
         raise HTTPException(status_code=503, detail="Private document storage is not configured")
     if file.content_type != "application/pdf":
         raise HTTPException(status_code=415, detail="Only PDF attachments are accepted")
+    if file.size is not None and file.size > settings.document_upload_max_bytes:
+        raise HTTPException(status_code=413, detail="File exceeds the upload limit")
     raw_name = Path((file.filename or "attachment.pdf").replace("\\", "/")).name
     safe_name = re.sub(r"[\x00-\x1f\x7f/\\]", "_", raw_name).strip(" .")[:180]
     if not safe_name:
