@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "web/**"
+      - "docs/**"
       - "tools/check_static_site.py"
       - ".github/workflows/static-site-ci.yml"
   push:
