@@ -13,7 +13,7 @@ from typing import BinaryIO
 
 from fastapi import HTTPException
 
-_KEY_PATTERN = re.compile(r"^[0-9a-f]{32}\\.pdf$")
+_KEY_PATTERN = re.compile(r"^[0-9a-f]{32}\.pdf$")
 
 
 def store_pdf(source: BinaryIO, root_value: str, max_bytes: int) -> tuple[str, int, str]:
