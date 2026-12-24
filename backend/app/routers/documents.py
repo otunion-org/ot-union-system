@@ -8,8 +8,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.document_ingestion import DocumentIngestionService, InvalidDocument
 from app.malware import MalwareDetected, MalwareScanUnavailable, get_malware_scanner
-from app.models import AuditEvent, DocumentRecord, DocumentVersion, utc_now
-from app.schemas import DocumentCreate, DocumentRead, DocumentVersionCreate, DocumentVersionRead
+from app.models import AuditEvent, DocumentAssignment, DocumentRecord, DocumentVersion, utc_now
+from app.schemas import (DocumentAssignmentCreate, DocumentAssignmentRead, DocumentAssignmentStatusUpdate, DocumentCreate, DocumentRead, DocumentStatusUpdate, DocumentVersionCreate, DocumentVersionRead)
 from app.security import Principal, require_scope
 from app.storage import StorageNotConfigured, get_document_storage
 from app.settings import settings
@@ -217,3 +217,156 @@ def upload_document_pdf(
 
     db.refresh(version)
     return version
+
+
+@router.get("/{document_id}", response_model=DocumentRead)
+def get_document(
+    document_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> DocumentRecord:
+    return _document_for_tenant(db, document_id, uuid.UUID(principal.tenant_id))
+
+
+@router.patch("/{document_id}/status", response_model=DocumentRead)
+def update_document_status(
+    document_id: uuid.UUID,
+    payload: DocumentStatusUpdate,
+    principal: Principal = Depends(require_scope("documents:write")),
+    db: Session = Depends(get_db),
+) -> DocumentRecord:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    document = _document_for_tenant(db, document_id, tenant_id)
+    allowed = {
+        "draft": {"registered"},
+        "registered": {"in_review", "assigned", "closed"},
+        "in_review": {"assigned", "responded", "closed"},
+        "assigned": {"in_review", "responded", "closed"},
+        "responded": {"in_review", "closed"},
+        "closed": {"archived"},
+        "archived": set(),
+    }
+    if payload.status == document.status:
+        return document
+    if payload.status not in allowed.get(document.status, set()):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Invalid document status transition: {document.status} -> {payload.status}",
+        )
+    previous = document.status
+    document.status = payload.status
+    document.updated_at = utc_now()
+    db.add(AuditEvent(
+        tenant_id=tenant_id,
+        actor_subject=principal.subject,
+        action="document.status_changed",
+        target_type="document",
+        target_id=str(document.id),
+    ))
+    db.commit()
+    db.refresh(document)
+    return document
+
+
+@router.get("/{document_id}/assignments", response_model=list[DocumentAssignmentRead])
+def list_document_assignments(
+    document_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> list[DocumentAssignment]:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _document_for_tenant(db, document_id, tenant_id)
+    return list(db.scalars(
+        select(DocumentAssignment)
+        .where(
+            DocumentAssignment.document_id == document_id,
+            DocumentAssignment.tenant_id == tenant_id,
+        )
+        .order_by(DocumentAssignment.created_at.desc())
+        .limit(100)
+    ).all())
+
+
+@router.post(
+    "/{document_id}/assignments",
+    response_model=DocumentAssignmentRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_document_assignment(
+    document_id: uuid.UUID,
+    payload: DocumentAssignmentCreate,
+    principal: Principal = Depends(require_scope("documents:assign")),
+    db: Session = Depends(get_db),
+) -> DocumentAssignment:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    document = _document_for_tenant(db, document_id, tenant_id)
+    if document.status in {"closed", "archived"}:
+        raise HTTPException(status_code=409, detail="Closed or archived documents cannot be assigned")
+    assignment = DocumentAssignment(
+        tenant_id=tenant_id,
+        document_id=document.id,
+        assignee_subject=payload.assignee_subject.strip(),
+        assigned_by=principal.subject,
+        responsible_unit=payload.responsible_unit,
+        due_date=payload.due_date,
+        note=payload.note,
+        status="open",
+    )
+    db.add(assignment)
+    if document.status in {"registered", "in_review"}:
+        document.status = "assigned"
+        document.updated_at = utc_now()
+    db.add(AuditEvent(
+        tenant_id=tenant_id,
+        actor_subject=principal.subject,
+        action="document.assigned",
+        target_type="document",
+        target_id=str(document.id),
+    ))
+    db.commit()
+    db.refresh(assignment)
+    return assignment
+
+
+@router.patch(
+    "/assignments/{assignment_id}/status",
+    response_model=DocumentAssignmentRead,
+)
+def update_document_assignment_status(
+    assignment_id: uuid.UUID,
+    payload: DocumentAssignmentStatusUpdate,
+    principal: Principal = Depends(require_scope("documents:assign")),
+    db: Session = Depends(get_db),
+) -> DocumentAssignment:
+    tenant_id = uuid.UUID(principal.tenant_id)
+    assignment = db.scalar(select(DocumentAssignment).where(
+        DocumentAssignment.id == assignment_id,
+        DocumentAssignment.tenant_id == tenant_id,
+    ))
+    if assignment is None:
+        raise HTTPException(status_code=404, detail="Document assignment not found")
+    allowed = {
+        "open": {"in_progress", "completed", "cancelled"},
+        "in_progress": {"open", "completed", "cancelled"},
+        "completed": set(),
+        "cancelled": set(),
+    }
+    if payload.status == assignment.status:
+        return assignment
+    if payload.status not in allowed.get(assignment.status, set()):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Invalid assignment status transition: {assignment.status} -> {payload.status}",
+        )
+    assignment.status = payload.status
+    assignment.updated_at = utc_now()
+    db.add(AuditEvent(
+        tenant_id=tenant_id,
+        actor_subject=principal.subject,
+        action="document.assignment_status_changed",
+        target_type="document",
+        target_id=str(assignment.document_id),
+    ))
+    db.commit()
+    db.refresh(assignment)
+    return assignment
