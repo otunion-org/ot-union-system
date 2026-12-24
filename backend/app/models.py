@@ -113,7 +113,7 @@ class DocumentRecord(Base):
     title: Mapped[str] = mapped_column(String(240), nullable=False)
     direction: Mapped[str] = mapped_column(String(20), nullable=False)
     document_type: Mapped[str] = mapped_column(String(40), nullable=False)
-    category_code: Mapped[str] = mapped_column(String(8), default="COR", nullable=False)
+    category_code: Mapped[str] = mapped_column(String(8), default="COR", server_default="COR", nullable=False)
     counterparty: Mapped[str | None] = mapped_column(String(180), nullable=True)
     document_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
