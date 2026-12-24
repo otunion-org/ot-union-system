@@ -26,13 +26,23 @@ def _document_for_tenant(db: Session, document_id: uuid.UUID, tenant_id: uuid.UU
 @router.get("", response_model=list[DocumentRead])
 def list_documents(
     limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    q: str | None = Query(default=None, min_length=1, max_length=120),
+    direction: str | None = Query(default=None, pattern=r"^(incoming|outgoing|internal)$"),
     principal: Principal = Depends(require_scope("documents:read")),
     db: Session = Depends(get_db),
 ) -> list[DocumentRecord]:
     tenant_id = uuid.UUID(principal.tenant_id)
+    statement = select(DocumentRecord).where(DocumentRecord.tenant_id == tenant_id)
+    if q:
+        term = f"%{q.strip()}%"
+        statement = statement.where(
+            DocumentRecord.title.ilike(term) | DocumentRecord.document_number.ilike(term)
+        )
+    if direction:
+        statement = statement.where(DocumentRecord.direction == direction)
     return list(db.scalars(
-        select(DocumentRecord).where(DocumentRecord.tenant_id == tenant_id)
-        .order_by(DocumentRecord.updated_at.desc()).limit(limit)
+        statement.order_by(DocumentRecord.updated_at.desc()).offset(offset).limit(limit)
     ).all())
 
 
