@@ -32,6 +32,8 @@ Configure these private environment variables only after selecting and setting u
 - `OIDC_ISSUER`
 - `OIDC_AUDIENCE`
 - `OIDC_JWKS_URL`
+- `DOCUMENT_STORAGE_ROOT` — absolute path to a dedicated persistent volume outside the public web root; required for PDF upload/download
+- `DOCUMENT_UPLOAD_MAX_BYTES` — maximum upload size in bytes (default 15 MiB)
 
 If these settings are missing, protected endpoints fail closed with HTTP 503. No local or hard-coded test identity is accepted.
 
@@ -58,6 +60,24 @@ Only membership number, status, circle, ID, and creation time are exposed. No na
 - `PATCH /api/v1/circles/{circle_id}` — requires `circles:write`; updates a circle or deactivates it with `is_active: false`; records `circle.updated`.
 - `GET /api/v1/audit-events?limit=100` — requires `audit:read`; returns up to 200 newest audit metadata records for the token tenant.
 - Member creation records `member.created`; status changes record `member.status_changed`. Audit rows store actor subject, action, target type/id and timestamp; they do not copy member personal data.
+
+
+## Document register API
+
+- `GET /api/v1/documents?q=&status=&limit=50` — requires `documents:read`; lists at most 200 records scoped to the token tenant, with optional title/number/counterparty search and status filter.
+- `GET /api/v1/documents/{document_id}` — requires `documents:read`; returns a record only within the token tenant.
+- `POST /api/v1/documents` — requires `documents:write`; creates incoming, outgoing, decision, meeting-minutes, or other document metadata and records `document.created`.
+- `PATCH /api/v1/documents/{document_id}/status` — requires `documents:write`; changes the workflow status, records an immutable metadata snapshot, and records `document.status_changed`.
+- `GET /api/v1/documents/{document_id}/versions` — requires `documents:read`; lists up to 100 immutable metadata snapshots newest-first.
+- `GET /api/v1/documents/{document_id}/attachments` — requires `documents:attachments:read`; lists attachment metadata only.
+- `POST /api/v1/documents/{document_id}/attachments` — requires `documents:attachments:write`; accepts PDF only, checks the PDF signature and configured size limit, stores it under a random server-generated key, and records SHA-256.
+- `GET /api/v1/documents/{document_id}/attachments/{attachment_id}/download` — requires `documents:attachments:read`; tenant-checks both document and attachment, then streams as an attachment with private/no-store and nosniff headers.
+- `GET /api/v1/documents/{document_id}/assignments` — requires `documents:read`; lists assignments within the token tenant.
+- `POST /api/v1/documents/{document_id}/assignments` — requires `documents:assign`; assigns the record to an OIDC subject, with optional unit, due date, and note.
+- `PATCH /api/v1/documents/assignments/{assignment_id}/status` — requires `documents:assign`; moves an assignment through open, in-progress, completed, or cancelled and records an audit event.
+- Add `documents:read`, `documents:write`, `documents:assign`, `documents:attachments:read`, and `documents:attachments:write` to the identity provider's access-token scopes before granting access.
+
+The current document number is a collision-resistant temporary identifier, not an approved sequential official register number. PDF attachments are stored on a private local filesystem volume; this is not cloud object storage and the volume must be persistent, access-restricted, encrypted at rest, backed up, and mounted outside the public web root. Uploads are limited to PDF and 15 MiB by default. SHA-256 is recorded for integrity checks. Metadata snapshots are recorded when a document is created and when its status changes. Antivirus scanning, file-content versioning, notifications, and sequential register counters are not implemented. This API remains unavailable for real documents until a production identity provider, authorization policy, secure persistent storage, malware scanning, backups, monitoring, and security review are completed.
 
 ## Current limitations — not production-ready
 
