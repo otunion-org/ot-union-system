@@ -11,7 +11,7 @@ from app.database import get_db
 from app.document_ingestion import DocumentIngestionService, InvalidDocument
 from app.malware import MalwareDetected, MalwareScanUnavailable, get_malware_scanner
 from app.models import AuditEvent, DocumentAssignment, DocumentRecord, DocumentVersion, utc_now
-from app.schemas import (DocumentAssignmentCreate, DocumentAssignmentRead, DocumentAssignmentStatusUpdate, DocumentCreate, DocumentDashboardSummary, DocumentRead, DocumentStatusUpdate, DocumentVersionCreate, DocumentVersionRead)
+from app.schemas import (DocumentAssignmentCreate, DocumentAssignmentRead, DocumentAssignmentStatusUpdate, DocumentCreate, DocumentDashboardSummary, DocumentDueItem, DocumentRead, DocumentStatusUpdate, DocumentVersionCreate, DocumentVersionRead)
 from app.security import Principal, require_scope
 from app.storage import StorageNotConfigured, get_document_storage
 from app.settings import settings
@@ -307,6 +307,83 @@ def document_dashboard_summary(
         documents_by_status={key: count for key, count in status_rows},
         documents_by_category={key: count for key, count in category_rows},
     )
+
+
+@router.get("/dashboard/due-items", response_model=list[DocumentDueItem])
+def document_dashboard_due_items(
+    days: int = Query(default=7, ge=0, le=90),
+    limit: int = Query(default=100, ge=1, le=200),
+    include_overdue: bool = Query(default=True),
+    principal: Principal = Depends(require_scope("documents:read")),
+    db: Session = Depends(get_db),
+) -> list[DocumentDueItem]:
+    """Return a unified tenant-scoped queue of document and assignment deadlines."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    today = utc_now().date()
+    upper_date = today + timedelta(days=days)
+    lower_filter = [] if include_overdue else [DocumentRecord.due_date >= today]
+
+    document_statement = select(DocumentRecord).where(
+        DocumentRecord.tenant_id == tenant_id,
+        DocumentRecord.status.notin_({"closed", "archived"}),
+        DocumentRecord.due_date.is_not(None),
+        DocumentRecord.due_date <= upper_date,
+        *lower_filter,
+    ).order_by(DocumentRecord.due_date.asc()).limit(limit)
+    document_rows = list(db.scalars(document_statement).all())
+
+    assignment_filters = [
+        DocumentAssignment.tenant_id == tenant_id,
+        DocumentAssignment.status.in_({"open", "in_progress"}),
+        DocumentAssignment.due_date.is_not(None),
+        DocumentAssignment.due_date <= upper_date,
+    ]
+    if not include_overdue:
+        assignment_filters.append(DocumentAssignment.due_date >= today)
+
+    assignment_rows = db.execute(
+        select(DocumentAssignment, DocumentRecord)
+        .join(
+            DocumentRecord,
+            (DocumentRecord.id == DocumentAssignment.document_id)
+            & (DocumentRecord.tenant_id == DocumentAssignment.tenant_id),
+        )
+        .where(*assignment_filters)
+        .order_by(DocumentAssignment.due_date.asc())
+        .limit(limit)
+    ).all()
+
+    items = [
+        DocumentDueItem(
+            item_type="document",
+            due_date=document.due_date,
+            days_until_due=(document.due_date - today).days,
+            document_id=document.id,
+            document_number=document.document_number,
+            title=document.title,
+            document_status=document.status,
+            responsible_unit=document.responsible_unit,
+        )
+        for document in document_rows
+    ]
+    items.extend(
+        DocumentDueItem(
+            item_type="assignment",
+            due_date=assignment.due_date,
+            days_until_due=(assignment.due_date - today).days,
+            document_id=document.id,
+            document_number=document.document_number,
+            title=document.title,
+            document_status=document.status,
+            assignment_id=assignment.id,
+            assignee_subject=assignment.assignee_subject,
+            responsible_unit=assignment.responsible_unit or document.responsible_unit,
+            assignment_status=assignment.status,
+        )
+        for assignment, document in assignment_rows
+    )
+    items.sort(key=lambda item: (item.due_date, item.item_type, item.document_number))
+    return items[:limit]
 
 
 @router.get("/{document_id}", response_model=DocumentRead)
