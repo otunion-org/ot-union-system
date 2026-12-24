@@ -68,7 +68,7 @@ def test_document_list_is_limited_to_current_tenant(db, tenants):
     create_document(payload("ҮЭХ/2026/001"), principal(first.id), db)
     create_document(payload("ҮЭХ/2026/002"), principal(second.id), db)
 
-    rows = list_documents(limit=50, offset=0, q=None, direction=None, principal=principal(first.id), db=db)
+    rows = list_documents(limit=50, offset=0, q=None, direction=None, category_code=None, document_status=None, principal=principal(first.id), db=db)
 
     assert [row.document_number for row in rows] == ["ҮЭХ/2026/001"]
 
@@ -119,7 +119,7 @@ def test_document_search_ignores_whitespace_only_query(db, tenants):
     first, _ = tenants
     create_document(payload(), principal(first.id), db)
 
-    rows = list_documents(limit=50, offset=0, principal=principal(first.id), db=db, q="   ", direction=None)
+    rows = list_documents(limit=50, offset=0, principal=principal(first.id), db=db, q="   ", direction=None, category_code=None, document_status=None)
 
     assert len(rows) == 1
 
