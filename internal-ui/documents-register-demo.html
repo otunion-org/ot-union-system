@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>OT UNION · Баримт бичгийн бүртгэл — UI загвар</title>
+<style>
+:root{--navy:#101d35;--navy2:#172947;--gold:#d5ad55;--ink:#18243a;--muted:#718096;--line:#e5eaf1;--bg:#f4f6fa;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,var(--navy),#20395d);color:#fff;padding:22px max(20px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:18px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.02em}.mark{width:42px;height:42px;border:1px solid #cba34e;border-radius:12px;display:grid;place-items:center;color:var(--gold);font-weight:900}
+.brand small{display:block;color:#cbd5e1;font-weight:450;letter-spacing:0}.topnote{font-size:12px;color:#f3dca7;border:1px solid #806a3c;border-radius:30px;padding:7px 12px}
+main{max-width:1180px;margin:30px auto;padding:0 20px}.crumb{font-size:13px;color:var(--muted);margin-bottom:18px}.heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}.heading h1{margin:0;font-size:clamp(24px,4vw,32px);color:var(--navy)}.heading p{margin:5px 0 0;color:var(--muted)}
+button,input,select{font:inherit}button{border:0;border-radius:10px;padding:11px 16px;background:var(--navy);color:#fff;font-weight:650;cursor:pointer}button:hover{background:#29466e}.btn-gold{background:var(--gold);color:#17243a}.btn-light{background:#eef2f7;color:var(--navy);border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}.stat,.panel{background:var(--white);border:1px solid var(--line);border-radius:15px;box-shadow:0 4px 18px #16284708}.stat{padding:17px 19px}.stat span{color:var(--muted);font-size:13px}.stat strong{display:block;font-size:25px;color:var(--navy);margin-top:4px}
+.panel{overflow:hidden}.tools{display:flex;gap:10px;padding:16px;border-bottom:1px solid var(--line);flex-wrap:wrap}.tools input{flex:1;min-width:210px}.tools input,.tools select,.field input,.field select,.field textarea{border:1px solid #dbe2ec;border-radius:9px;padding:10px 12px;background:#fff;color:var(--ink)}
+.tools select{min-width:160px}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}th,td{text-align:left;padding:14px 16px;border-bottom:1px solid var(--line)}th{font-size:12px;color:#64748b;background:#f9fafc;font-weight:700}td{font-size:14px}tbody tr:hover{background:#fbfcfe}.docno{font-weight:750;color:#213b60}.sub{display:block;color:var(--muted);font-size:12px;margin-top:2px}.pill{display:inline-block;border-radius:20px;padding:4px 9px;font-size:12px;background:#eef2f7;color:#40516b}.pill.green{background:#e7f5ee;color:#23734c}.pill.amber{background:#fff4dc;color:#8a641b}.empty{padding:35px;text-align:center;color:var(--muted);display:none}
+footer{max-width:1180px;margin:18px auto 40px;padding:0 20px;color:#8792a3;font-size:12px}
+dialog{border:0;border-radius:16px;width:min(520px,calc(100% - 28px));padding:0;box-shadow:0 20px 70px #0b193355}dialog::backdrop{background:#0b193399}.modalhead{padding:19px 22px;background:var(--navy);color:#fff}.modalhead h2{margin:0;font-size:19px}.modalbody{padding:20px 22px}.field{display:grid;gap:6px;margin-bottom:13px}.field label{font-size:13px;font-weight:650;color:#46566d}.field input,.field select{width:100%}.modalactions{display:flex;justify-content:flex-end;gap:9px;padding:0 22px 20px}
+@media(max-width:650px){header{padding:16px 18px}.topnote{display:none}main{margin:22px auto;padding:0 14px}.heading{align-items:flex-start;flex-direction:column}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:21px}.tools>*{width:100%}.tools input{min-width:0}}
+</style></head>
+<body>
+<header><div class="brand"><div class="mark">OT</div><div>OT UNION HUB<small>TOGETHER STRONGER · УДИРДЛАГЫН СИСТЕМ</small></div></div><div class="topnote">ЗАГВАР ДЭЛГЭЦ · БОДИТ ӨГӨГДӨЛГҮЙ</div></header>
+<main><div class="crumb">Удирдлагын систем　/　Баримт бичиг　/　Бүртгэл</div>
+<section class="heading"><div><h1>Баримт бичгийн бүртгэл</h1><p>Ирсэн, явсан болон дотоод баримт бичгийн нэгдсэн бүртгэл</p></div><button class="btn-gold" id="newDoc">＋ Шинэ баримт бүртгэх</button></section>
+<section class="stats"><div class="stat"><span>Нийт бүртгэл</span><strong id="total">3</strong></div><div class="stat"><span>Ирсэн бичиг</span><strong id="incoming">1</strong></div><div class="stat"><span>Дотоод баримт</span><strong id="internal">1</strong></div></section>
+<section class="panel"><div class="tools"><input id="search" placeholder="Дугаар эсвэл гарчгаар хайх…"><select id="direction"><option value="">Бүх чиглэл</option><option value="incoming">Ирсэн</option><option value="outgoing">Явсан</option><option value="internal">Дотоод</option></select><select id="kind"><option value="">Бүх төрөл</option><option>Албан бичиг</option><option>Хурлын тэмдэглэл</option><option>Тайлан</option></select></div>
+<div class="tablewrap"><table><thead><tr><th>БАРИМТЫН ДУГААР</th><th>ГАРЧИГ</th><th>ЧИГЛЭЛ</th><th>ТӨРӨЛ</th><th>ТӨЛӨВ</th><th>ОГНОО</th></tr></thead><tbody id="rows"></tbody></table></div><div class="empty" id="empty">Хайлтад тохирох баримт олдсонгүй.</div></section></main>
+<footer>Энэ нь зөвхөн интерфэйсийн туршилтын загвар. Нэвтрэлт, API холболт, бодит өгөгдөл болон файл хадгалалт холбогдоогүй.</footer>
+<dialog id="modal"><div class="modalhead"><h2>Шинэ баримт бүртгэх</h2></div><form id="form"><div class="modalbody">
+<div class="field"><label>Баримтын дугаар</label><input name="number" required maxlength="60" placeholder="Жишээ: ҮЭХ/2026/001"></div>
+<div class="field"><label>Баримтын гарчиг</label><input name="title" required maxlength="240" placeholder="Баримтын нэр"></div>
+<div class="field"><label>Чиглэл</label><select name="direction"><option value="incoming">Ирсэн</option><option value="outgoing">Явсан</option><option value="internal">Дотоод</option></select></div>
+<div class="field"><label>Төрөл</label><select name="kind"><option>Албан бичиг</option><option>Хурлын тэмдэглэл</option><option>Тайлан</option></select></div>
+</div><div class="modalactions"><button type="button" class="btn-light" id="cancel">Болих</button><button class="btn-gold" type="submit">Загварт нэмэх</button></div></form></dialog>
+<script>
+const docs=[
+{number:"ҮЭХ/2026/001",title:"Тэргүүлэгчдийн хурлын тэмдэглэл",direction:"internal",kind:"Хурлын тэмдэглэл",status:"Ноорог",date:"2026.12.20"},
+{number:"ҮЭХ/2026/002",title:"Албан хүсэлт хүргүүлэх тухай",direction:"outgoing",kind:"Албан бичиг",status:"Бүртгэсэн",date:"2026.12.21"},
+{number:"ИР/2026/014",title:"Ирсэн албан бичиг",direction:"incoming",kind:"Албан бичиг",status:"Хянаж буй",date:"2026.12.22"}];
+const labels={incoming:"Ирсэн",outgoing:"Явсан",internal:"Дотоод"};
+const rows=document.getElementById("rows");
+function render(){const q=document.getElementById("search").value.toLowerCase(),d=document.getElementById("direction").value,k=document.getElementById("kind").value;
+const shown=docs.filter(x=>(!q||(x.number+" "+x.title).toLowerCase().includes(q))&&(!d||x.direction===d)&&(!k||x.kind===k));
+rows.innerHTML=shown.map(x=>'<tr><td><span class="docno">'+x.number+'</span></td><td>'+x.title+'</td><td>'+labels[x.direction]+'</td><td>'+x.kind+'</td><td><span class="pill '+(x.status==="Бүртгэсэн"?"green":x.status==="Хянаж буй"?"amber":"")+'">'+x.status+'</span></td><td>'+x.date+'</td></tr>').join("");
+document.getElementById("empty").style.display=shown.length?"none":"block";
+document.getElementById("total").textContent=docs.length;document.getElementById("incoming").textContent=docs.filter(x=>x.direction==="incoming").length;document.getElementById("internal").textContent=docs.filter(x=>x.direction==="internal").length;}
+["search","direction","kind"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+const modal=document.getElementById("modal");document.getElementById("newDoc").onclick=()=>modal.showModal();document.getElementById("cancel").onclick=()=>modal.close();
+document.getElementById("form").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);docs.unshift({number:f.get("number"),title:f.get("title"),direction:f.get("direction"),kind:f.get("kind"),status:"Ноорог",date:new Date().toLocaleDateString("sv-SE").replaceAll("-",".")});e.target.reset();modal.close();render();};
+render();
+</script></body></html>
