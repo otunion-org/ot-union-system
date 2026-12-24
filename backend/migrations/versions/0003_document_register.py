@@ -75,9 +75,33 @@ def upgrade() -> None:
     op.create_index("ix_document_versions_tenant_id", "document_versions", ["tenant_id"])
     op.create_index("ix_document_versions_document_id", "document_versions", ["document_id"])
     op.create_index("ix_document_versions_tenant_document", "document_versions", ["tenant_id", "document_id"])
+    op.create_table(
+        "document_attachments",
+        sa.Column("id", sa.Uuid(), nullable=False),
+        sa.Column("tenant_id", sa.Uuid(), nullable=False),
+        sa.Column("document_id", sa.Uuid(), nullable=False),
+        sa.Column("storage_key", sa.String(length=80), nullable=False),
+        sa.Column("original_filename", sa.String(length=180), nullable=False),
+        sa.Column("media_type", sa.String(length=80), nullable=False),
+        sa.Column("byte_size", sa.Integer(), nullable=False),
+        sa.Column("sha256", sa.String(length=64), nullable=False),
+        sa.Column("uploaded_by", sa.String(length=255), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(["tenant_id"], ["tenants.id"]),
+        sa.ForeignKeyConstraint(["document_id"], ["document_records.id"]),
+        sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("tenant_id", "storage_key", name="uq_attachment_tenant_storage_key"),
+    )
+    op.create_index("ix_document_attachments_tenant_id", "document_attachments", ["tenant_id"])
+    op.create_index("ix_document_attachments_document_id", "document_attachments", ["document_id"])
+    op.create_index("ix_attachment_tenant_document", "document_attachments", ["tenant_id", "document_id"])
 
 
 def downgrade() -> None:
+    op.drop_index("ix_attachment_tenant_document", table_name="document_attachments")
+    op.drop_index("ix_document_attachments_document_id", table_name="document_attachments")
+    op.drop_index("ix_document_attachments_tenant_id", table_name="document_attachments")
+    op.drop_table("document_attachments")
     op.drop_index("ix_document_versions_tenant_document", table_name="document_versions")
     op.drop_index("ix_document_versions_document_id", table_name="document_versions")
     op.drop_index("ix_document_versions_tenant_id", table_name="document_versions")
