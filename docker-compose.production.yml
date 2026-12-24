@@ -30,6 +30,11 @@ services:
         condition: service_healthy
     volumes:
       - document_data:/var/lib/otunion/documents
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen(\u0027http://127.0.0.1:8000/health/live\u0027, timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
     ports:
       - "127.0.0.1:8000:8000"
     read_only: true
