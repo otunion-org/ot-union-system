@@ -409,7 +409,11 @@ def download_document_version(
         target_type="document",
         target_id=str(document_id),
     ))
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        stream.close()
+        raise
 
     def content_stream():
         try:
