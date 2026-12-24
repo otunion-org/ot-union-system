@@ -89,6 +89,8 @@ A protected PDF upload route is available:
 - Malware-positive and scanner-unavailable files are never promoted. They remain quarantined and are not exposed by any download route.
 - The API response contains the version number and SHA-256 checksum, never the private storage key.
 
+- `GET /api/v1/documents/{document_id}/versions/{version_id}/download` — requires `documents:read`; verifies tenant/document/version ownership and streams only a `clean/` object with private/no-store and nosniff headers. Every successful download creates an audit event. There is no public object URL.
+
 Configuration:
 - `DOCUMENT_STORAGE_BACKEND=s3`
 - `DOCUMENT_STORAGE_BUCKET` — dedicated private bucket with Block Public Access enabled and no public bucket/object ACLs.
