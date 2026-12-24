@@ -17,6 +17,28 @@ def test_protected_access_fails_closed_when_oidc_is_unconfigured(monkeypatch):
     assert error.value.detail == "Identity provider is not configured"
 
 
+@pytest.mark.parametrize(
+    ("issuer", "audience", "jwks_url"),
+    [
+        (None, "ot-union-api", "https://issuer.example/.well-known/jwks.json"),
+        ("https://issuer.example", None, "https://issuer.example/.well-known/jwks.json"),
+        ("https://issuer.example", "ot-union-api", None),
+    ],
+)
+def test_partial_oidc_configuration_fails_closed_before_token_validation(
+    monkeypatch, issuer, audience, jwks_url
+):
+    monkeypatch.setattr(security.settings, "oidc_issuer", issuer)
+    monkeypatch.setattr(security.settings, "oidc_audience", audience)
+    monkeypatch.setattr(security.settings, "oidc_jwks_url", jwks_url)
+
+    with pytest.raises(HTTPException) as error:
+        security.get_current_principal(credentials=None)
+
+    assert error.value.status_code == 503
+    assert error.value.detail == "Identity provider is not configured"
+
+
 def test_configured_oidc_requires_bearer_token(monkeypatch):
     monkeypatch.setattr(security.settings, "oidc_issuer", "https://issuer.example")
     monkeypatch.setattr(security.settings, "oidc_audience", "ot-union-api")
