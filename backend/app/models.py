@@ -119,3 +119,22 @@ class DocumentRecord(Base):
     created_by: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class DocumentAssignment(Base):
+    """Assignment to an authenticated identity; assignee is an OIDC subject."""
+    __tablename__ = "document_assignments"
+    __table_args__ = (
+        Index("ix_document_assignment_tenant_document", "tenant_id", "document_id"),
+        Index("ix_document_assignment_tenant_assignee", "tenant_id", "assignee_subject"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("document_records.id"), nullable=False, index=True)
+    assignee_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    assigned_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    responsible_unit: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="open", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
