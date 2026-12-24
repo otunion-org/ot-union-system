@@ -178,3 +178,21 @@ class DocumentAssignment(Base):
     status: Mapped[str] = mapped_column(String(24), default="open", nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class DocumentNumberSequence(Base):
+    """Atomic tenant/year/series counter for server-generated document numbers."""
+
+    __tablename__ = "document_number_sequences"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id", "document_year", "series_code",
+            name="uq_document_sequence_scope",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False)
+    document_year: Mapped[int] = mapped_column(nullable=False)
+    series_code: Mapped[str] = mapped_column(String(8), nullable=False)
+    last_value: Mapped[int] = mapped_column(default=0, nullable=False)
