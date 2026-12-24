@@ -72,3 +72,19 @@ UI PR #25-ын салбарт backend-ийг шууд бүхлээр нь хуу
 ## 7. Дараагийн кодын ажил
 
 Эхний хэрэгжүүлэх ажил нь **API permission enforcement ба admin UI-ийн API contract** байна. Үүний өмнө backend branch-ийн migration graph болон одоогийн CI-г бодитоор ажиллуулж баталгаажуулах шаардлагатай. Кодын уншилтын аудит дангаараа энэ шалгуурыг хангахгүй.
+
+
+## 8. CI баталгаажуулалтын шинэчлэл — 2026-12-25
+
+Дээрх аудитын эхний хувилбарт runtime тест болон migration execution баталгаажаагүй гэж тэмдэглэсэн байсан. Үүнийг дараах GitHub Actions үр дүнгээр шинэчилж байна.
+
+- Backend CI run: [51411883862](https://github.com/otunion-org/ot-union-system/actions/runs/51411883862)
+- Шалгасан commit: `1bdfab65ee49acfbaf2cd8e45a98a16924f8f05b` (`integration/combined-platform`)
+- Үр дүн: `success`
+- Амжилттай алхмууд: dependency install, Python compile, `pytest -q`, Alembic `heads`, SQLite дээр `upgrade head`, `current`, `downgrade base`, дахин `upgrade head`, `current`.
+
+Энэ нь тухайн commit-ийн CI орчинд backend тестүүд болон SQLite migration lifecycle амжилттай байсныг нотолно. Production PostgreSQL дээрх migration, бодит OIDC provider, гадаад интеграц, гүйцэтгэл болон security penetration test-ийг орлохгүй.
+
+Мөн `integration/combined-platform` салбарын 16 router файлыг endpoint dependency-ийн түвшинд уншиж шалгахад шалгасан router-ууд `require_scope()` ашиглаж байгаа бөгөөд `require_permission()` хэрэглэсэн дуудлага олдоогүй. Энэ нь role/permission DB загварын dependency одоогоор эдгээр router endpoint-д холбогдоогүй байгааг илтгэнэ. Дараагийн release blocker хэвээр.
+
+**Статусын өөрчлөлт:** migration graph/lifecycle болон тухайн commit-ийн CI тестийн шалгуур — CI дээр баталгаажсан. DB role permission enforcement, resource/circle ACL бүрэн эсэх — баталгаажаагүй, засвар шаардлагатай.
