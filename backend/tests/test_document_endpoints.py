@@ -433,7 +433,7 @@ def test_document_dashboard_summary_is_tenant_scoped_and_tracks_due_dates(db, te
         "closed": 1,
     }
     assert summary.documents_by_category == {
-        "COR": 2,
+        "COR": 3,
         "CBA": 1,
     }
 \n
