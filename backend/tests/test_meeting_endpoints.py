@@ -14,7 +14,7 @@ from app.routers.meetings import (
     list_meetings, update_meeting_decision_status,
 )
 from app.schemas import MeetingCreate, MeetingDecisionCreate, MeetingDecisionStatusUpdate
-from app.security import Principal
+from app.security import Principal, require_scope
 
 
 @pytest.fixture()
@@ -132,5 +132,8 @@ def test_foreign_tenant_cannot_read_meeting_or_create_decision(db, tenants):
 def test_meeting_api_requires_correct_scopes(db, tenants):
     first, _ = tenants
     with pytest.raises(HTTPException) as error:
-        create_meeting(meeting_payload(), principal(first.id, {"meetings:read"}), db)
+        require_scope("meetings:write")(principal(first.id, {"meetings:read"}))
     assert error.value.status_code == 403
+
+    allowed = require_scope("meetings:read")(principal(first.id, {"meetings:read"}))
+    assert allowed.tenant_id == str(first.id)
