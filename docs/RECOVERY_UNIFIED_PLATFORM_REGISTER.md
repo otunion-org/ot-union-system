@@ -389,3 +389,86 @@ GitHub-аас зургаан migration файлыг дахин уншиж, revis
 3. Branch бүрийн unique файлыг ажлын ID-д холбох; аль хэдийн хийсэн ажлыг дахин эхлүүлэхгүй.
 4. OTU-0001–0005 хяналтын ажлуудын нотолгоог бүрдүүлж, master index үүсгэх.
 5. Дараа нь баримт бичгийн хамгаалалттай upload pipeline-г сонгомлоор нэгтгэх ажлыг OTU-0024–0029-аар үргэлжлүүлэх.
+
+
+## 15. GitHub PR/branch нөхөн тулгалт — 2026-12-25
+
+Live шалгалтаар 56 branch, 53 PR (#1–#53; #7 байхгүй) олдов. PR-ийн төлөв нь энэ шалгалтын агшин зуурын зураг бөгөөд цааш өөрчлөгдөж болно. Нээлттэй эсвэл Draft PR нь үндсэн салбарт нэгтгэгдсэн гэсэн үг биш.
+
+### 15.1 Нэгтгэгдсэн PR-үүдийн нотолгоо
+
+| PR | Агуулга | Холбох OTU ID | Төлөвийн тайлбар |
+|---|---|---|---|
+| #49 | Management portal + document/meeting/task/report API | OTU-0006, OTU-0022, OTU-0030–0034 | Merged; PR тайлбарт backend CI ба web mirror workflow pass. Authenticated browser E2E болон production deploy баталгаагүй |
+| #48 | Task dashboard summary API | OTU-0006, OTU-0033 | Merged; API ба regression test багтсан |
+| #47 | Meeting decision-оос task үүсгэх | OTU-0032, OTU-0033 | Merged; tenant scope, lifecycle, audit, migration/test багтсан |
+| #46 | Meeting болон decision tracking | OTU-0030, OTU-0031 | Merged; tenant scope, audit, migration/test багтсан |
+| #45 | Audit event tenant scope/order tests | OTU-0021 | Merged; тестийн нэмэлт, audit feature бүхэлдээ дууссан биш |
+| #44 | Circle/member API boundary tests | OTU-0015, OTU-0043 | Merged; тестийн нэмэлт, 15 тойргийн production эрхийн баталгаа биш |
+| #43 | Document deadline queue terminal-state tests | OTU-0022 | Merged; зөвхөн regression test |
+| #42 | Partial OIDC fail-closed tests | OTU-0019 | Merged; live identity provider тохируулсан биш |
+| #41 | Management navigation restore | OTU-0006 | Merged; UI навигац, бүх модуль API-тай гэсэн үг биш |
+| #40 | API authentication readiness UI | OTU-0013, OTU-0016, OTU-0019 | Merged; login/session bridge баталгаажаагүй |
+| #38 | Identity claim validation tests | OTU-0019 | Merged; тест, live IdP биш |
+| #34 | Validated identity endpoint | OTU-0013, OTU-0019 | Merged; бодит хэрэглэгчийн login урсгал тусдаа |
+| #33 | Mobile-first management portal preview | OTU-0006, OTU-0008, OTU-0009 | Merged; preview UI, production portal биш |
+| #32 | Document register + secure ingestion integration | OTU-0022, OTU-0024–0029 | Merged; scanner/provider runtime баталгаа тусдаа |
+| #30 | Secure document register API foundation | OTU-0022, OTU-0023 | Merged; API foundation, бүрэн upload/versioning биш |
+| #28 | Public news center | OTU-0010, OTU-0051 | Merged; редакцийн workflow тусдаа |
+| #23 | Meeting/decision register demo | OTU-0030, OTU-0031 | Merged; demo, дараа нь #46-ийн API workflow-оор өргөжсөн |
+| #22 | Render Docker build fix | OTU-0055 | Merged; build засвар, production readiness биш |
+| #21 | Backend CI import fix | OTU-0054 | Merged; CI засвар, одоогийн бүх тест ногоон гэсэн үг биш |
+| #18 | Document register prototype | OTU-0022 | Merged; prototype, API хувилбаруудаар үргэлжилсэн |
+| #17 | Public main website v2 | OTU-0010 | Merged; custom domain/live deploy тусдаа |
+| #9 | Public document preview page | OTU-0029 | Merged; private document authorization тусдаа |
+| #6 | Database-backed role permission foundation | OTU-0017 | Merged into integration/combined-platform; recovery migration-тай дахин тулгах шаардлагатай |
+| #5 | Public website GitHub Pages workflow | OTU-0010, OTU-0055 | Merged; custom domain/HTTPS баталгаа биш |
+
+### 15.2 Нээлттэй PR-үүдийн хяналт
+
+| PR | Агуулга | Холбох OTU ID | Төлөв / эрсдэл |
+|---|---|---|---|
+| #53 | RBAC permission foundation + ordered migrations | OTU-0017, OTU-0023, OTU-0053 | Open, Draft; merge болоогүй |
+| #52 | DB readiness health endpoint | OTU-0055 | Open, Draft; CI/merge/deploy баталгаажаагүй |
+| #51 | Main платформыг Render салбарт нэгтгэх | OTU-0001, OTU-0002, OTU-0055 | Open, Draft; 150 commit-ийн divergence, шууд merge хийхгүй |
+| #50 | Render API deployment blueprint | OTU-0055 | Open, Draft; staging/prod-д хэрэгжүүлээгүй |
+| #39 | API status integration | OTU-0013, OTU-0019 | Open; #40-той давхардлыг шалгана |
+| #37 | BFF session security contract | OTU-0019, OTU-0020 | Open; merge болоогүй |
+| #36 | Safe management dashboard API client | OTU-0006, OTU-0013 | Open; browser session bridge/IdP шаардлагатай |
+| #35 | Live dashboard API contract | OTU-0006 | Open |
+| #31 | Quarantine-first scanned PDF ingestion | OTU-0024–0029 | Open; merge болон scanner/storage тест хүлээнэ |
+| #29 | Management dashboard concept | OTU-0006 | Open, Draft; #33/#49-тай давхардлыг шалгана |
+| #27 | Governance API permission inventory | OTU-0017, OTU-0018 | Open, Draft; enforcement бүрэн биш |
+| #26 | RBAC edge-case tests | OTU-0017, OTU-0018 | Open, Draft |
+| #25 | Management portal preview | OTU-0006, OTU-0008 | Open, Draft; #33-тай харьцуулна |
+| #24 | Public site + admin workspace consolidation | OTU-0001, OTU-0006, OTU-0010 | Open, Draft |
+| #20 | Document API deployment foundation | OTU-0022, OTU-0055 | Open, Draft |
+| #19 | Document register backend API | OTU-0022 | Open, Draft; #30/#32-тай давхардлыг шалгана |
+| #16 | Main website + portal integration | OTU-0010, OTU-0006 | Open, Draft |
+| #15 | Mailbox registry and sync | OTU-0045, OTU-0046 | Open, Draft; migration chain-ийг тулгана |
+| #14 | Email-linked document classification | OTU-0045, OTU-0046 | Open, Draft |
+| #13 | Fail-closed ClamAV provider config | OTU-0025 | Open, Draft |
+| #12 | ClamAV daemon scanner adapter | OTU-0025 | Open, Draft |
+| #11 | Quarantine-first ingestion lifecycle | OTU-0024–0026 | Open, Draft |
+| #10 | Malware scan gate | OTU-0024, OTU-0025 | Open, Draft |
+| #8 | Secure inline preview foundation | OTU-0029 | Open, Draft |
+| #4 | Responsive management web interface | OTU-0006, OTU-0008 | Open; 146 commit, #49/unified branch-тай ялгааг тулгана |
+| #3 | Platform modules integration | OTU-0001–0055 | Open; 300 commit, модуль тус бүрээр diff тулгана |
+| #2 | AI HUB foundation | OTU-0048, OTU-0049 | Open, Draft |
+| #1 | Dispute/commission/statutory deadlines | OTU-0038, OTU-0039 | Open, Draft |
+
+### 15.3 Нөхөн тулгалтын дүгнэлт
+
+1. Хурал, шийдвэр, даалгаврын API болон management portal-ийн тодорхой хэсэг PR #46–#49-өөр main-д merge болсон. Гэхдээ production login/session, hosting баталгаажаагүй.
+2. Document API-ийн суурь PR #30, #32-оор merge болсон. Quarantine-first malware scanning-ийн PR #31 болон #8, #10–#13 нээлттэй; хамгаалалттай upload бүрэн дууссан гэж зарлахгүй.
+3. RBAC суурь PR #6 merged боловч enforcement болон migration нэгтгэл бүрэн баталгаажаагүй. PR #53 draft хэвээр.
+4. Health readiness #52 болон Render blueprint #50 draft хэвээр. Production readiness бүрэн хангагдсан гэж үзэхгүй.
+5. Том интеграцийн PR #3, #4, #24, #51-ийг бүхэлд нь merge хийхгүй; файлын diff, migration, тестээр нь салгаж сэргээнэ.
+6. PR бүрийг нэг OTU ажил гэж үзэхгүй. Нэг ажил олон PR-д хуваагдаж болно; нэг PR олон ажлыг хамарч болно. OTU ID нь үндсэн хяналтын нэгж хэвээр.
+
+### 15.4 Дараагийн хэрэгжүүлэлтийн дараалал
+
+- PR #49-өөр main-д орсон meetings/tasks/document UI-ийн recovery branch-д дутуу файлыг compare хийж тогтоох.
+- PR #31 болон security PR #8, #10–#13-ын ingestion файлуудыг recovery суурьтай харьцуулах; model/migration dependency-г тусгаарлах.
+- PR #6 болон #53-ийн RBAC model/migration-ийг нэг canonical chain болгон тулгах.
+- Нэгтгэхээс өмнө CI run, test log, clean PostgreSQL migration test-ийг шалгах.
