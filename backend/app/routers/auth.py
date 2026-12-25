@@ -7,9 +7,11 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 @router.get("/me")
 def current_user(principal: Principal = Depends(get_current_principal)) -> dict[str, object]:
-    """Return the identity and API permissions from the validated access token."""
+    """Return validated identity and authorization context without exposing secrets."""
     return {
         "subject": principal.subject,
         "tenant_id": principal.tenant_id,
         "scopes": sorted(principal.scopes),
+        "roles": sorted(principal.roles),
+        "circle_id": principal.circle_id,
     }
