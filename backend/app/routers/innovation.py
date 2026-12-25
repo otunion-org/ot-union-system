@@ -83,6 +83,10 @@ def update_record(
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         raise HTTPException(status_code=422, detail="At least one field is required")
+    if circle_id and "payload" in changes:
+        updated_payload = dict(changes["payload"] or {})
+        updated_payload["circle_id"] = str(circle_id)
+        changes["payload"] = updated_payload
     for key, value in changes.items():
         setattr(record, key, value)
     record.updated_by = principal.subject
@@ -101,9 +105,11 @@ def archive_record(
     db: Session = Depends(get_db),
 ):
     tenant_id = uuid.UUID(principal.tenant_id)
-    record = db.scalar(select(InnovationRecord).where(
-        InnovationRecord.id == record_id, InnovationRecord.tenant_id == tenant_id
-    ))
+    circle_id = enforce_circle_scope(principal)
+    conditions = [InnovationRecord.id == record_id, InnovationRecord.tenant_id == tenant_id]
+    if circle_id:
+        conditions.append(InnovationRecord.payload["circle_id"].as_string() == str(circle_id))
+    record = db.scalar(select(InnovationRecord).where(*conditions))
     if record is None:
         raise HTTPException(status_code=404, detail="Record not found")
     record.status = "archived"
@@ -274,9 +280,12 @@ def create_meeting_minutes(
     db: Session = Depends(get_db),
 ):
     tenant_id = uuid.UUID(principal.tenant_id)
-    meeting = db.scalar(select(InnovationRecord).where(
-        InnovationRecord.id == meeting_id, InnovationRecord.tenant_id == tenant_id,
-        InnovationRecord.module_key == "meetings"))
+    circle_id = enforce_circle_scope(principal)
+    meeting_conditions = [InnovationRecord.id == meeting_id, InnovationRecord.tenant_id == tenant_id,
+                          InnovationRecord.module_key == "meetings"]
+    if circle_id:
+        meeting_conditions.append(InnovationRecord.payload["circle_id"].as_string() == str(circle_id))
+    meeting = db.scalar(select(InnovationRecord).where(*meeting_conditions))
     if meeting is None:
         raise HTTPException(status_code=404, detail="Meeting not found")
     record = InnovationRecord(
