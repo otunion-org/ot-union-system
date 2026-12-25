@@ -256,3 +256,27 @@ class TaskDashboardSummary(BaseModel):
     completed_tasks: int
     tasks_by_status: dict[str, int]
     tasks_by_unit: dict[str, int]
+
+
+class TaskCompletionReportCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    report_text: str = Field(min_length=1, max_length=5000)
+
+
+class TaskCompletionReportReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    outcome: Literal["accepted", "revision_requested"]
+    review_note: str | None = Field(default=None, max_length=2000)
+
+
+class TaskCompletionReportRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    task_id: uuid.UUID
+    report_text: str
+    outcome: str
+    submitted_by: str
+    submitted_at: datetime
+    reviewer_subject: str | None
+    review_note: str | None
+    reviewed_at: datetime | None
