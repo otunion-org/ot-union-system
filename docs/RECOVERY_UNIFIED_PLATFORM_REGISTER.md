@@ -643,3 +643,41 @@ Main болон recovery branch-ийн дараах файлуудыг GitHub-а
 Нэгтгэхэд хэрэгтэй гол баримт: хоёр lineage нийтлэг ancestor болох `0002_audit_events` дээр ижил суурь schema-тай. Тиймээс боломжит merge төлөвлөгөө нь main-ийн `0003_document_register`–`0011_meeting_minutes` шугам болон recovery-ийн `0002_dispute_commission`–`0025_document_taxonomy_sequences` шугамыг нийтлэг ancestor-аас салаалсан хоёр migration branch байдлаар хадгалах, дараа нь хоёуланг нь хэрэглэсэн merge revision нэмэх хувилбар юм.
 
 Анхаарах зүйл: хоёр салбарын migration-уудын DDL давхцал, хүснэгтийн нэр/constraint collision бүрэн шалгагдаагүй тул merge revision одоогоор үүсгээгүй. Main-ийн 0003–0011 ба recovery-ийн нэмэлт migration-уудыг schema объектын түвшинд тулгах нь дараагийн алхам.
+
+## 20. Recovery ORM — document taxonomy болон sequence загвар нэмэв
+
+2026-12-25-нд `backend/app/models.py` файлд recovery migration 0025-ийн DDL-тай нийцүүлэх зорилгоор хоёр ORM class нэмэв:
+
+- `DocumentCategory` → `document_categories`
+- `DocumentNumberSequence` → `document_number_sequences`
+
+Хамрах талбар/constraint:
+- DocumentCategory: tenant FK, category code CHECK, tenant/code unique, tenant/id unique, active index, confidentiality, vocabulary version, approval metadata, created_at.
+- DocumentNumberSequence: tenant FK, year/direction/next_value CHECK, tenant/year/direction/category_code unique, tenant index, updated_at.
+
+Өөрчлөлт:
+- File: `backend/app/models.py`
+- Commit: `70956db157315e308e058be844fc9c51fe0b374e`
+- Өмнөх blob SHA: `b2dca2eb01b836963b65d7773f99b11eecfb48bb`
+- Шинэ blob SHA: `948867f202629369f813ec5ddc2fa1e40dca448a`
+
+Статик шалгалт:
+- Alembic env нь `app.models`-ийг импортолдог тул шинэ class-ууд Base.metadata-д бүртгэгдэх бүтэцтэй.
+- Migration 0025-ийн хүснэгтийн нэр, талбар, check/unique/index нэрийг эх кодтой тулган загварчилсан.
+- Өмнөх main branch-ийн өөр sequence загварыг recovery branch руу шууд хуулж оруулаагүй; recovery migration-ийн canonical bucket key-г хадгалсан.
+
+Хийгдээгүй:
+- Python compile/import test.
+- SQLAlchemy metadata vs live migration DDL diff.
+- PostgreSQL clean upgrade/downgrade.
+- Document creation API-г sequence counter-той холбох атомик дугаар олголтын service.
+- Өмнө олгосон main sequence дугааруудын өгөгдөл шилжүүлэх migration.
+
+Дараагийн алхам:
+1. Model metadata import/compile test.
+2. `DocumentCategory` болон `DocumentNumberSequence` schema parity test.
+3. Дараа нь mailbox ORM-ийн дөрвөн class-ийг migration 0022/0023-тай тулган нэмэх.
+4. Дугаар олголтын canonical service/API-г хуучин main API-гаас тусад нь compatibility plan-тай хэрэгжүүлэх.
+
+Энэ өөрчлөлт нь GitHub source branch дээрх кодын өөрчлөлт. Runtime, staging, production баталгаажуулалт биш. Production DB, Render, DNS-д өөрчлөлт хийгээгүй.
+
