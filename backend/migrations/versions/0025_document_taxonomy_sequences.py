@@ -8,7 +8,7 @@ import sqlalchemy as sa
 import uuid
 from datetime import datetime, timezone
 
-revision = "0024_document_taxonomy_sequences"
+revision = "0025_document_taxonomy_sequences"
 down_revision = "0024_mailbox_permission_vocabulary"
 branch_labels = None
 depends_on = None
