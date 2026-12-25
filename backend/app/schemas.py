@@ -245,3 +245,14 @@ class TaskRead(BaseModel):
     created_by: str
     created_at: datetime
     updated_at: datetime
+
+
+class TaskDashboardSummary(BaseModel):
+    as_of: date
+    total_tasks: int
+    active_tasks: int
+    overdue_tasks: int
+    due_soon_tasks: int
+    completed_tasks: int
+    tasks_by_status: dict[str, int]
+    tasks_by_unit: dict[str, int]

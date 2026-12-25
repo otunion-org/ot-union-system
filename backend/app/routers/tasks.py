@@ -1,12 +1,13 @@
 import uuid
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import AuditEvent, MeetingDecision, Task, utc_now
-from app.schemas import TaskCreate, TaskRead, TaskStatusUpdate
+from app.schemas import TaskCreate, TaskDashboardSummary, TaskRead, TaskStatusUpdate
 from app.security import Principal, require_scope
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -24,6 +25,47 @@ def list_tasks(
     if task_status:
         statement = statement.where(Task.status == task_status)
     return list(db.scalars(statement.order_by(Task.due_date.asc().nullslast(), Task.created_at.desc()).offset(offset).limit(limit)).all())
+
+
+@router.get("/dashboard", response_model=TaskDashboardSummary)
+def task_dashboard(
+    principal: Principal = Depends(require_scope("tasks:read")),
+    db: Session = Depends(get_db),
+) -> TaskDashboardSummary:
+    """Return tenant-scoped task counts and workload breakdowns."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    today = date.today()
+    active_statuses = ("open", "in_progress")
+    total = db.scalar(select(func.count(Task.id)).where(Task.tenant_id == tenant_id)) or 0
+    active = db.scalar(select(func.count(Task.id)).where(
+        Task.tenant_id == tenant_id, Task.status.in_(active_statuses)
+    )) or 0
+    overdue = db.scalar(select(func.count(Task.id)).where(
+        Task.tenant_id == tenant_id, Task.status.in_(active_statuses),
+        Task.due_date.is_not(None), Task.due_date < today,
+    )) or 0
+    due_soon = db.scalar(select(func.count(Task.id)).where(
+        Task.tenant_id == tenant_id, Task.status.in_(active_statuses),
+        Task.due_date >= today, Task.due_date <= today + timedelta(days=7),
+    )) or 0
+    status_rows = db.execute(
+        select(Task.status, func.count(Task.id))
+        .where(Task.tenant_id == tenant_id).group_by(Task.status)
+    ).all()
+    unit_rows = db.execute(
+        select(Task.responsible_unit, func.count(Task.id))
+        .where(Task.tenant_id == tenant_id).group_by(Task.responsible_unit)
+    ).all()
+    return TaskDashboardSummary(
+        as_of=today,
+        total_tasks=total,
+        active_tasks=active,
+        overdue_tasks=overdue,
+        due_soon_tasks=due_soon,
+        completed_tasks=dict(status_rows).get("completed", 0),
+        tasks_by_status={str(key): value for key, value in status_rows},
+        tasks_by_unit={(key or "Тодорхойгүй"): value for key, value in unit_rows},
+    )
 
 
 @router.post("", response_model=TaskRead, status_code=status.HTTP_201_CREATED)
