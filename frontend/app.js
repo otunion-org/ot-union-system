@@ -323,8 +323,7 @@ function renderInformationRequestWorkspace(section) {
       agreementClause: data.agreementClause,
       periodStart: data.periodStart,
       periodEnd: data.periodEnd,
-      requestedItems: data.requestedItems.split("
-").map(x=>x.trim()).filter(Boolean),
+      requestedItems: data.requestedItems.split("\n").map(x=>x.trim()).filter(Boolean),
       confidentiality: data.confidentiality,
       response: "",
       refusalReason: ""
