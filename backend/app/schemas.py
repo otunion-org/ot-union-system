@@ -280,3 +280,31 @@ class TaskCompletionReportRead(BaseModel):
     reviewer_subject: str | None
     review_note: str | None
     reviewed_at: datetime | None
+
+
+class MeetingAttendanceCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    attendee_subject: str = Field(min_length=1, max_length=255)
+    display_name: str = Field(min_length=1, max_length=180)
+    responsible_unit: str | None = Field(default=None, max_length=160)
+    status: Literal["present", "remote", "excused", "absent"] = "present"
+    note: str | None = Field(default=None, max_length=500)
+
+
+class MeetingAttendanceStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["present", "remote", "excused", "absent"]
+    note: str | None = Field(default=None, max_length=500)
+
+
+class MeetingAttendanceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    meeting_id: uuid.UUID
+    attendee_subject: str
+    display_name: str
+    responsible_unit: str | None
+    status: str
+    note: str | None
+    recorded_by: str
+    recorded_at: datetime
