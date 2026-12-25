@@ -144,7 +144,7 @@ def due_soon_records(
 
 
 # Typed workspace APIs: documents, meetings, minutes and task reports.
-// These endpoints reuse the tenant-scoped, audited InnovationRecord store.
+# These endpoints reuse the tenant-scoped, audited InnovationRecord store.
 from pydantic import BaseModel, Field
 
 class WorkspaceItemCreate(BaseModel):
