@@ -803,3 +803,11 @@ CI run:
 - PR #51 нь 121 файл, 8,120 нэмэлт мөртэй draft бөгөөд mergeable=false; шууд нэгтгэхгүй.
 - PR #24 нь 13 файл, 1,284 нэмэлт мөртэй draft бөгөөд mergeable=true гэж харагдсан ч кодын аудит, тест, production тохиргооны шалгалтгүйгээр merge хийхгүй.
 - Одоогийн ажиллаж буй Render branch-д нөлөөлөх production cutover хийгдээгүй.
+
+## 27. OTU-0056 — Migration compatibility correction
+
+- CI run `51813259324` failed in both SQLite and PostgreSQL for related but distinct reasons: SQLite does not support direct `ALTER TABLE ADD CONSTRAINT`; PostgreSQL rejected the composite FK because the referenced `(tenant_id, id)` key did not exist at the point `0011_electronic_signatures` ran.
+- Corrective change: `0007_document_versions.py` now creates `uq_document_version_tenant_id` together with the table, before signature migrations; `0026_document_version_tenant_key.py` now inspects existing unique keys and conditionally adds the constraint using Alembic batch mode for SQLite and PostgreSQL compatibility.
+- Commits: `aabc929eb68094121c5f530d9f2768dcf381935a` (0026 compatibility), `78f6467161242252492eea68c7eb7ce20ab5eae5` (0007 initial constraint).
+- New Backend CI run: `51814010201`, in progress at the time of this register update. Do not mark complete until both `test` and `postgres-migrations` jobs succeed.
+- Production remains unchanged; no Render deploy, domain/DNS change, or production database migration was run.
