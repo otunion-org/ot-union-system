@@ -826,3 +826,25 @@ CI run:
 - Corrected migration revision id to `0014_sig_evidence_participant` (within 32 characters); migration filename remains unchanged and its `down_revision` remains `0013_signature_integrity_checks`.
 - Commit: `2c706d4342d6bb4dbb8672aca001e1c627daa3f1`.
 - CI result for this commit was not yet returned by the workflow lookup at register update time; PostgreSQL migration is not yet certified.
+
+## 30. OTU-0058 — PostgreSQL migration lifecycle баталгаажуулалт ба revision compatibility
+
+2026-12-26-ны CI run #1173 (51815715222) нь дараах хоёр job-оор бүрэн амжилттай дууссан:
+- test: Python compile, pytest, Alembic graph болон clean SQLite lifecycle — success.
+- postgres-migrations: PostgreSQL 16 clean upgrade, downgrade base, дахин upgrade — success.
+
+Засварын дараалал:
+- 0014 revision ID-г 32 тэмдэгтийн хязгаарт багтаасан.
+- 0015_signature_request_expiry.py-ийн down_revision-ийг шинэ 0014_sig_evidence_participant ID-тай нийцүүлсэн.
+- 0024_mailbox_permission_vocabulary revision ID-г 0024_mailbox_permissions болгон богиносгож, 0025 migration-ийн parent reference-ийг шинэчилсэн.
+- 0026_document_version_tenant_key.py downgrade үед signature_requests хүснэгтийн хамааралтай composite FK-г эхэлж устгадаг болгосон.
+
+Гол баталгаажуулсан засварын commit: 6008b2eb8d8b350ef9e628c908ea81018608a8ab.
+
+CI run ID: 51815715222; run number: 1173; бүх job success.
+
+Хязгаарлалт ба дараагийн алхам:
+- Энэ нь GitHub Actions-ийн цэвэр SQLite/PostgreSQL 16 CI орчны баталгаа; production database migration хийгдээгүй.
+- Recovery ба Render-д холбогдсон feature/mobile-admin-web салбарууд diverged хэвээр: recovery 369 commit ahead, feature 147 commit ahead.
+- Нэгтгэл хийхээс өмнө файлын түвшний collision, API/model нийцэл, frontend build, deploy workflow болон PR-ийн diff-ийг аудитлана.
+- Production Render branch, environment, database, DNS болон одоо ажиллаж буй www.otunion.org вебд өөрчлөлт хийгээгүй.
