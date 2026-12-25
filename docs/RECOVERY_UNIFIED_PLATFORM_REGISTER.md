@@ -861,3 +861,15 @@ CI run ID: 51815715222; run number: 1173; бүх job success.
 Decision: do not merge these PRs wholesale. Resolve overlapping web entrypoints, admin assets, Docker/deployment configuration and CI workflows first. PR #24 is mergeable at GitHub metadata level but remains open and overlaps both other PRs; mergeability alone is not an approval.
 
 Production status: no PR merged and no Render production deployment triggered by this audit.
+## 32. OTU-0060 — PR #24-ийн функциональ ба аюулгүй байдлын кодын аудит
+
+PR #24-ийн `integration/otunion-unified-platform` салбарын эх кодыг шалгав:
+- `web/admin/app.js` дотор хууль зүйн маягт, мэдээлэл хүсэлт, салбарын стратегийн мэдээллийг `localStorage`-д хадгалдаг demo функцүүд байна. Код өөрөө эдгээрийг туршилтын горим, зөвхөн тухайн төхөөрөмжид хадгалагдана гэж анхааруулдаг. Үүнийг production өгөгдөл хадгалалт гэж үзэхгүй.
+- AI chat хүсэлт `https://api.otunion.org/api/v1/ai/chat` руу явдаг боловч browser хүсэлтэд Authorization bearer token дамжуулахгүй байна. Backend endpoint-ийн бодит auth хамгаалалтыг тусад нь шалгах шаардлагатай; одоогоор frontend-ээс auth хийгддэг гэж батлах боломжгүй.
+- Гишүүдийн лавлахын API хэсэг хэрэглэгчээс API base URL болон access token гараар оруулахыг шаарддаг; энэ нь эцсийн identity/OIDC/MFA шийдэл биш.
+- Баримт бичиг үзэх хуудас PDF/PNG/JPG файлыг browser-ийн local object URL-аар үзүүлдэг; серверийн эрхтэй архив, төвлөрсөн хадгалалт биш.
+- Мастер бүртгэлийн өөрийнх нь тайлбарт PR-д CI/build болон production deploy баталгаажаагүй, UI харагдах нь backend/auth/data persistence баталгаа биш гэж тэмдэглэсэн.
+
+Үнэлгээ: PR #24 нь UI болон туршилтын ажлын орчны хувьд хэрэгтэй суурь. Гэхдээ localStorage demo, API authentication, member-data authorization, tenant/circle scope, audit trail, server-side document storage, browser security, CI/build баталгааг шийдээгүй тул production-д шууд гаргах боломжгүй.
+
+Шийдвэр: PR #24-ийг бүхлээр нь merge хийхгүй. Давхардсан файлуудыг #51/#16-тай тулгаж, хэрэгтэй UI-г backend auth ба эрхийн загвартай холбож, staging тест хийсний дараа тус тусад нь нэгтгэнэ. Production branch, Render, DNS-д өөрчлөлт хийгээгүй.
