@@ -143,3 +143,43 @@ Render PostgreSQL instance `ot-union-db` олдсон. Өмнөх шалгалт
 - Суурь салбарын README нь уг төслийг “Initial source foundation only”, “not production-ready”, “not deployed”, production authentication тохируулагдаагүй гэж тэмдэглэсэн.
 
 Иймээс Vercel-ийн deployment status нь тухайн frontend/static deployment амжилттай дууссаны нотолгоо; харин custom domain, API, PostgreSQL, authentication, authorization, бодит модуль бүрэн ажиллаж байгаагийн нотолгоо биш. README-ийн deployment тэмдэглэгээ болон Vercel status хооронд зөрүү байгаа тул дараагийн release checklist-д бодит URL smoke test-ээр шийдвэрлэнэ.
+
+
+## 11. Бүх салбарын харьцуулалтын нэмэлт дүн
+
+2026-12-25-нд repository-ийн 56 салбарыг жагсааж, `main`-тай 54 ажлын салбарын compare шалгалт хийв (өөрийг нь болон энэ сэргээх салбарыг хассан). Git-ийн `ahead/behind` тоо нь өөр өөр merge base, салбарын түүхээс шалтгаалан том гарч болох тул түүнийг шууд “хэдэн шинэ боломж” гэж тайлбарлахгүй; бодит өөрчлөгдсөн файлуудыг тусад нь үзэх шаардлагатай.
+
+### Салбарын бүлгүүд
+
+| Бүлэг | Салбарууд | Олдсон нэмэлт |
+|---|---|---|
+| Нэгдсэн платформ | `integration/otunion-unified-platform`, `integration/combined-platform`, `integration/ot-union-platform` | Удирдлагын UI, API, эрх/тойрог, ХАБЭА, маргаан, хурлын суурь |
+| Баримт бичгийн аюулгүй байдал | `feature/document-ingestion-quarantine-pipeline`, `security/clamav-configured-provider`, `security/clamav-daemon-adapter`, `security/document-malware-scan-gate`, `security/document-quarantine-lifecycle` | Хортой файл шалгалт, quarantine, private storage, preview, document endpoint тест |
+| Имэйл ба ангилал | `documents/email-intake-classification-foundation`, `documents/mailbox-registry-sync-foundation` | Gmail OAuth, mailbox registry, sync cursor, импортолсон мессеж, хүний review queue, taxonomy |
+| Эрхийн хамгаалалт | `security/database-rbac-foundation`, `security/permission-catalogue-governance-draft`, `feature/rbac-enforcement-test-hardening`, `test/auth-claim-validation`, `test/auth-partial-oidc-config-fail-closed`, `test/organization-circle-member-api-boundaries` | Database role-permission, permission vocabulary, tenant/role enforcement, edge-case тест |
+| Удирдлагын UI нэмэлт | `feature/management-portal-foundation`, `feature/management-dashboard-foundation`, `feature/management-dashboard-api-client`, `feat/restore-management-navigation`, `feat/task-dashboard-summary`, `feat/tasks-from-meeting-decisions`, `feat/meetings-and-decisions` | Навигаци, API client, хурлаас үүсэх даалгавар, dashboard |
+| Нийтийн веб | `feature/public-main-website-v2`, `feature/public-news-center`, `integration/main-site-platform`, `deploy/public-website` | Нийтийн веб, мэдээний төв, deployment workflow |
+| Бусад хамгаалалт/засвар | `audit/governance-api-permission-inventory`, `compliance/iso-management-baseline`, `chore/render-production-blueprint`, `fix/backend-ci-pythonpath`, `fix/render-root-docker-deploy`, `test/*` | Governance permission inventory, ISO baseline, Render blueprint, тест/CI засвар |
+
+### Илэрсэн migration зөрчил — нэгтгэхээс өмнө заавал шийдэх
+
+`documents/mailbox-registry-sync-foundation` салбарт:
+- `0021_mailbox_registry` → `0020_database_role_permissions`
+- `0022_mailbox_oauth_state` → `0021_mailbox_registry`
+- `0023_mailbox_permission_vocabulary` → `0022_mailbox_oauth_state`
+- `0024_document_taxonomy_sequences` → `0023_mailbox_permission_vocabulary`
+
+Харин `security/permission-catalogue-governance-draft` салбарт:
+- `0021_permission_catalogue` → `0020_database_role_permissions`
+
+Ингэснээр хоёр тусдаа migration ижил `revision = "0021"` дугаартай, ижил `down_revision = "0020_database_role_permissions"` дээр салаалж байна. Нэгтгэх үед Alembic-ийн migration graph салаалж, revision identifier collision үүсэх эрсдэлтэй. Энэ хоёр салбарыг шууд merge/cherry-pick хийхгүй. Нэг canonical migration chain болгон шинэ revision ID-тай дахин дугаарлаж, бүх migration-ийг хоосон PostgreSQL дээр upgrade/downgrade тестлэнэ.
+
+### Сэргээхэд өндөр ач холбогдолтой файлууд
+
+- `security/database-rbac-foundation`: `backend/app/authorization.py`, `authorization_models.py`, migration `0020_database_role_permissions.py`, DB authorization tests.
+- `security/permission-catalogue-governance-draft`: migration `0021_permission_catalogue.py`, role/permission matrix draft.
+- `documents/mailbox-registry-sync-foundation`: mailbox/Gmail OAuth модуль, migration `0021–0024`, email intake болон taxonomy.
+- `feature/document-ingestion-quarantine-pipeline`: private storage, document ingestion, malware scan/quarantine, олон document endpoint/storage/OIDC тест.
+- `feature/rbac-enforcement-test-hardening`: database authorization edge case болон permission dependency тестүүд.
+
+Эдгээр нь сэргээхэд үнэ цэнтэй нэмэлтүүд боловч нэгтгэхийн өмнө импортын зам, model/schema нийцэл, Alembic migration дараалал, тестийн бодит үр дүнг батална.
