@@ -16,6 +16,7 @@ def test_circle_leader_must_have_assigned_circle():
     principal = Principal(
         subject="leader-1",
         tenant_id="tenant-1",
+        scopes=frozenset(),
         roles=frozenset({"circle_leader"}),
     )
     with pytest.raises(HTTPException) as error:
