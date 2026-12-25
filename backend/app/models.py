@@ -248,6 +248,7 @@ class Task(Base):
     """Tenant-scoped work item optionally originating from a meeting decision."""
     __tablename__ = "tasks"
     __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_task_tenant_id_id"),
         ForeignKeyConstraint(
             ["tenant_id", "decision_id"],
             ["meeting_decisions.tenant_id", "meeting_decisions.id"],
@@ -269,3 +270,76 @@ class Task(Base):
     created_by: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class TaskCompletionReport(Base):
+    """Append-only submission of evidence and outcome for a task."""
+    __tablename__ = "task_completion_reports"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "task_id"],
+            ["tasks.tenant_id", "tasks.id"],
+            name="fk_task_report_tenant_task",
+        ),
+        Index("ix_task_report_tenant_task_submitted", "tenant_id", "task_id", "submitted_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    task_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    report_text: Mapped[str] = mapped_column(String(5000), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(24), default="submitted", nullable=False)
+    submitted_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    reviewer_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    review_note: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MeetingAttendance(Base):
+    """Tenant-scoped attendance record for one participant at a meeting."""
+    __tablename__ = "meeting_attendance"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "meeting_id", "attendee_subject", name="uq_meeting_attendance_person"),
+        ForeignKeyConstraint(
+            ["tenant_id", "meeting_id"],
+            ["meetings.tenant_id", "meetings.id"],
+            name="fk_meeting_attendance_tenant_meeting",
+        ),
+        Index("ix_meeting_attendance_tenant_meeting_status", "tenant_id", "meeting_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    attendee_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(180), nullable=False)
+    responsible_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="present", nullable=False)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    recorded_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+class MeetingMinutes(Base):
+    """Immutable version of formal meeting minutes."""
+    __tablename__ = "meeting_minutes"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "meeting_id", "version_number", name="uq_meeting_minutes_version"),
+        ForeignKeyConstraint(["tenant_id", "meeting_id"], ["meetings.tenant_id", "meetings.id"], name="fk_meeting_minutes_tenant_meeting"),
+        Index("ix_meeting_minutes_tenant_meeting", "tenant_id", "meeting_id", "version_number"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    version_number: Mapped[int] = mapped_column(nullable=False)
+    chairperson: Mapped[str] = mapped_column(String(180), nullable=False)
+    secretary: Mapped[str] = mapped_column(String(180), nullable=False)
+    summary: Mapped[str] = mapped_column(String(5000), nullable=False)
+    discussion: Mapped[str] = mapped_column(String(10000), nullable=False)
+    voting_record: Mapped[str | None] = mapped_column(String(5000), nullable=True)
+    resolutions: Mapped[str] = mapped_column(String(10000), nullable=False)
+    attachments_note: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft", nullable=False)
+    change_note: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)

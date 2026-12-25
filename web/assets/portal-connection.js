@@ -1,5 +1,5 @@
 /** OT UNION browser API adapter: same-origin BFF only; no browser token storage. */
-const API_BASE = "/api/v1";
+const API_BASE = document.querySelector('meta[name="ot-union-api-base"]')?.content?.trim().replace(/\/$/, "") || "";
 
 export class PortalApiError extends Error {
   constructor(message, status = 0, code = "network_error") {
@@ -11,6 +11,9 @@ export class PortalApiError extends Error {
 }
 
 async function get(path, signal) {
+  if (!API_BASE) {
+    throw new PortalApiError("API серверийн хаяг болон хамгаалагдсан нэвтрэлтийн холболт тохируулагдаагүй байна.", 503, "not_ready");
+  }
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
@@ -39,8 +42,13 @@ export async function checkPortalConnection({ signal } = {}) {
       typeof identity.tenant_id !== "string" || !Array.isArray(identity.scopes)) {
     throw new PortalApiError("Нэвтрэлтийн мэдээллийн бүтэц буруу байна.", 200, "invalid_identity");
   }
-  return {
-    identity,
-    canReadDocuments: identity.scopes.includes("documents:read"),
-  };
+  return { identity, canReadTasks: identity.scopes.includes("tasks:read") };
+}
+
+export async function getTaskDashboard({ signal } = {}) {
+  return get("/tasks/dashboard", signal);
+}
+
+export async function getTasks({ limit = 8, signal } = {}) {
+  return get(`/tasks?limit=${encodeURIComponent(limit)}`, signal);
 }

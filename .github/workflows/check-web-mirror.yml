@@ -1,0 +1,33 @@
+name: Check web deployment mirror
+
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - "frontend/**"
+      - ".github/workflows/check-web-mirror.yml"
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "frontend/**"
+      - ".github/workflows/check-web-mirror.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-mirror:
+    name: Verify web and frontend files match
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compare deployable files
+        shell: bash
+        run: |
+          set -euo pipefail
+          diff -qr --exclude='DOCUMENT-REGISTER-PROTOTYPE.md' web frontend
+          echo "Web and frontend deployment files are byte-for-byte identical."
