@@ -41,6 +41,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["tenant_id", "document_id"], ["documents.tenant_id", "documents.id"], name="fk_signature_request_document_tenant"),
         sa.ForeignKeyConstraint(["tenant_id", "document_version_id"], ["document_versions.tenant_id", "document_versions.id"], name="fk_signature_request_version_tenant"),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("tenant_id", "id", name="uq_signature_request_tenant_id"),
     )
     op.create_index("ix_signature_requests_tenant_id", "signature_requests", ["tenant_id"])
     op.create_index("ix_signature_request_tenant_status", "signature_requests", ["tenant_id", "status", "created_at"])
