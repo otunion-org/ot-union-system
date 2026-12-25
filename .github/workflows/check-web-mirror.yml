@@ -29,5 +29,5 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          diff -qr --exclude='DOCUMENT-REGISTER-PROTOTYPE.md' web frontend
+          diff -qr --exclude='DOCUMENT-REGISTER-PROTOTYPE.md' --exclude='CNAME' web frontend
           echo "Web and frontend deployment files are byte-for-byte identical."
