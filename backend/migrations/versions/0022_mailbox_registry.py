@@ -1,12 +1,12 @@
 """Add tenant-scoped mailbox registry, sync cursors and mail provenance.
 
-Revision ID: 0021_mailbox_registry
-Revises: 0020_database_role_permissions
+Revision ID: 0022_mailbox_registry
+Revises: 0021_permission_catalogue
 """
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0021_mailbox_registry"
+revision = "0022_mailbox_registry"
 down_revision = "0021_permission_catalogue"
 branch_labels = None
 depends_on = None
