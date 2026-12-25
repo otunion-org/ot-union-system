@@ -625,3 +625,21 @@ Recovery-ийн revision ID-гаар уншсан түүх мөн нэг дар�
 5. Үүний дараа л canonical merge revision-ийн загварыг батлах.
 
 Статус: revision/down_revision бүх recovery migration (26 файл) болон main migration-ийн 0003–0011 файлуудыг шалгасан; graph нь нэг дараалсан шугам болохыг статик байдлаар тогтоосон. Runtime Alembic verification хийгдээгүй.
+
+
+## 19. Нийтлэг суурь migration-ийн DDL харьцуулалт
+
+Main болон recovery branch-ийн дараах файлуудыг GitHub-аас шууд татаж харьцуулав:
+
+- `0001_initial_schema.py`
+- `0002_audit_events.py`
+
+Үр дүн:
+- Хоёр branch-ийн `0001_initial_schema` ижил 5 хүснэгт үүсгэж байна: `tenants`, `circles`, `members`, `user_accounts`, `role_assignments`.
+- Шалгасан индексийн нэрс болон FK constraint-ийн тоо ижил байна.
+- Хоёр branch-ийн `0002_audit_events` ижил `audit_events` хүснэгт, tenant/time индексүүд, tenant FK үүсгэж байна.
+- Энэ нь нийтлэг суурийн DDL ижил байгааг static source comparison-аар батална. Файлын SHA-256 эсвэл Alembic runtime comparison биш.
+
+Нэгтгэхэд хэрэгтэй гол баримт: хоёр lineage нийтлэг ancestor болох `0002_audit_events` дээр ижил суурь schema-тай. Тиймээс боломжит merge төлөвлөгөө нь main-ийн `0003_document_register`–`0011_meeting_minutes` шугам болон recovery-ийн `0002_dispute_commission`–`0025_document_taxonomy_sequences` шугамыг нийтлэг ancestor-аас салаалсан хоёр migration branch байдлаар хадгалах, дараа нь хоёуланг нь хэрэглэсэн merge revision нэмэх хувилбар юм.
+
+Анхаарах зүйл: хоёр салбарын migration-уудын DDL давхцал, хүснэгтийн нэр/constraint collision бүрэн шалгагдаагүй тул merge revision одоогоор үүсгээгүй. Main-ийн 0003–0011 ба recovery-ийн нэмэлт migration-уудыг schema объектын түвшинд тулгах нь дараагийн алхам.
