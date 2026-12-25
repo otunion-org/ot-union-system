@@ -319,3 +319,27 @@ class MeetingAttendance(Base):
     note: Mapped[str | None] = mapped_column(String(500), nullable=True)
     recorded_by: Mapped[str] = mapped_column(String(255), nullable=False)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+class MeetingMinutes(Base):
+    """Immutable version of formal meeting minutes."""
+    __tablename__ = "meeting_minutes"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "meeting_id", "version_number", name="uq_meeting_minutes_version"),
+        ForeignKeyConstraint(["tenant_id", "meeting_id"], ["meetings.tenant_id", "meetings.id"], name="fk_meeting_minutes_tenant_meeting"),
+        Index("ix_meeting_minutes_tenant_meeting", "tenant_id", "meeting_id", "version_number"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    version_number: Mapped[int] = mapped_column(nullable=False)
+    chairperson: Mapped[str] = mapped_column(String(180), nullable=False)
+    secretary: Mapped[str] = mapped_column(String(180), nullable=False)
+    summary: Mapped[str] = mapped_column(String(5000), nullable=False)
+    discussion: Mapped[str] = mapped_column(String(10000), nullable=False)
+    voting_record: Mapped[str | None] = mapped_column(String(5000), nullable=True)
+    resolutions: Mapped[str] = mapped_column(String(10000), nullable=False)
+    attachments_note: Mapped[str | None] = mapped_column(String(2000), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="draft", nullable=False)
+    change_note: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
