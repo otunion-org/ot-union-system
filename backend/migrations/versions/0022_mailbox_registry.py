@@ -7,7 +7,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = "0021_mailbox_registry"
-down_revision = "0020_database_role_permissions"
+down_revision = "0021_permission_catalogue"
 branch_labels = None
 depends_on = None
 
