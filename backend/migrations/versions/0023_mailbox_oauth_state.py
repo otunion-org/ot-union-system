@@ -1,12 +1,12 @@
 """Add single-use, tenant-bound Gmail OAuth transaction records.
 
-Revision ID: 0022_mailbox_oauth_state
+Revision ID: 0023_mailbox_oauth_state
 Revises: 0022_mailbox_registry
 """
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0022_mailbox_oauth_state"
+revision = "0023_mailbox_oauth_state"
 down_revision = "0022_mailbox_registry"
 branch_labels = None
 depends_on = None
