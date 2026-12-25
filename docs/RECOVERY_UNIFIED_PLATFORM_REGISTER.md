@@ -737,3 +737,28 @@ Migration 0022/0023 дахь багана, constraint, index-ийн нэр бо�
 - Дараагийн шатанд Python test suite ажиллуулж, дараа нь Alembic revision graph болон PostgreSQL clean upgrade/downgrade шалгана.
 - Production DB, Render, DNS-д өөрчлөлт хийгээгүй.
 
+## 23. ORM metadata test болон backend CI-ийн бодит үр дүн
+
+2026-12-26-ны байдлаар `77aaed0f05b994392f5e584332b1f16ff98f5d27` commit дээр GitHub Actions-ийн Backend CI ажиллаж дууссан.
+
+CI run:
+- Run ID: `51803271340`
+- Workflow: `Backend CI`
+- Төлөв: `completed`
+- Дүгнэлт: `success`
+- Job: `test` — бүх алхам амжилттай.
+
+Бодитоор баталгаажсан:
+1. Python compile: амжилттай.
+2. Pytest: **125 passed in 1.35s**.
+3. Alembic revision graph: `alembic heads` амжилттай, ганц head `0025_document_taxonomy_sequences`.
+4. Цэвэр SQLite CI database дээр `alembic upgrade head` амжилттай.
+5. `alembic downgrade base` амжилттай.
+6. Дахин `alembic upgrade head` амжилттай; `alembic current` нь `0025_document_taxonomy_sequences (head)` гэж баталсан.
+
+Энэ нь GitHub Actions-ийн тусгаарлагдсан SQLite орчны баталгаа. PostgreSQL сервер дээрх бодит upgrade, production DB, ORM-vs-PostgreSQL DDL autogenerate diff болон бодит имэйл/OAuth урсгал баталгаажаагүй хэвээр.
+
+Нөлөөлөл:
+- Зөвхөн GitHub CI орчин ашигласан.
+- Production DB, Render, DNS-д өөрчлөлт хийгээгүй.
+
