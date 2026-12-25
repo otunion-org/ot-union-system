@@ -248,6 +248,7 @@ class Task(Base):
     """Tenant-scoped work item optionally originating from a meeting decision."""
     __tablename__ = "tasks"
     __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_task_tenant_id_id"),
         ForeignKeyConstraint(
             ["tenant_id", "decision_id"],
             ["meeting_decisions.tenant_id", "meeting_decisions.id"],
