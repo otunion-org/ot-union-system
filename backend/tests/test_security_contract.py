@@ -29,6 +29,7 @@ def test_circle_leader_is_bound_to_assigned_circle():
     principal = Principal(
         subject="leader-1",
         tenant_id="tenant-1",
+        scopes=frozenset(),
         roles=frozenset({"circle_leader"}),
         circle_id=str(assigned),
     )
@@ -41,6 +42,7 @@ def test_circle_leader_cannot_request_another_circle():
     principal = Principal(
         subject="leader-1",
         tenant_id="tenant-1",
+        scopes=frozenset(),
         roles=frozenset({"circle_leader"}),
         circle_id=str(assigned),
     )
@@ -54,6 +56,7 @@ def test_non_circle_leader_scope_is_not_overridden():
     principal = Principal(
         subject="secretary-1",
         tenant_id="tenant-1",
+        scopes=frozenset(),
         roles=frozenset({"secretary"}),
     )
     assert enforce_circle_scope(principal, requested) == requested
