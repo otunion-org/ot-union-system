@@ -1,4 +1,8 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.database import engine
 
 from app.routers.audit import router as audit_router
 from app.routers.auth import router as auth_router
@@ -34,6 +38,17 @@ app.include_router(task_reports_router, prefix=settings.api_prefix)
 def health_check() -> dict[str, str]:
     """Basic liveness endpoint; does not verify database or identity readiness."""
     return {"status": "ok", "environment": settings.app_env}
+
+
+@app.get("/health/ready", tags=["system"])
+def readiness_check() -> dict[str, str]:
+    """Verify the API can reach its configured database."""
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except SQLAlchemyError as exc:
+        raise HTTPException(status_code=503, detail="Database unavailable") from exc
+    return {"status": "ready", "database": "ok"}
 
 
 @app.get(f"{settings.api_prefix}/status", tags=["system"])
