@@ -256,3 +256,136 @@ GitHub-аас зургаан migration файлыг дахин уншиж, revis
 3. Upload/download эрхийн шалгалт, malware failure, DB/object-storage тасалдлын нөхөн сэргээх тест нэмэх.
 4. Цэвэр PostgreSQL болон тусгаарласан staging орчинд тестлэсний дараа л PR-д оруулах.
 5. PR #53 draft хэвээр үлдэнэ; merge, production deploy, DNS болон өгөгдлийн сангийн өөрчлөлт хийхгүй.
+
+
+## 14. Орхигдолгүй хөгжүүлэлтийн хяналтын журам (Master Control)
+
+Энэ хэсэг нь цаашдын бүх хөгжүүлэлтийн заавал мөрдөх бүртгэлийн стандарт. Хуучин ажлыг арилгахгүй, дууссан гэж таамаглахгүй, нотолгоогүй ажлыг баталгаажсан гэж тэмдэглэхгүй.
+
+### 14.1 Ажлын нэгж ба төлөвийн дүрэм
+
+Ажил бүр давтагдашгүй ID-тай байна: `OTU-0001`, `OTU-0002` гэх мэт. ID-г дахин ашиглахгүй. Ажил жижиг дэд алхамтай бол `OTU-0001.1` гэх мэтээр холбоно.
+
+Зөвшөөрөгдсөн төлөв:
+- `BACKLOG` — шаардлага бүртгэгдсэн, эхлээгүй.
+- `IN_PROGRESS` — ажиллаж байгаа.
+- `CODE_ADDED` — код/баримт нэмсэн, тестийн нотолгоо хараахан бүрдээгүй.
+- `STATIC_CHECKED` — эх код, тохиргоог уншиж статик шалгалт хийсэн.
+- `TESTED` — нэрлэсэн автомат/гар тестийг бодитоор ажиллуулж амжилттай болгосон.
+- `STAGING_VERIFIED` — тусгаарласан staging орчинд бодит урсгал шалгасан.
+- `PRODUCTION_VERIFIED` — production-д зөвшөөрөгдсөн шалгалтаар баталсан.
+- `BLOCKED` — гаднын эрх, үйлчилгээ, шийдвэр эсвэл өгөгдөл хүлээж байгаа.
+- `DEFERRED` — шалтгаантайгаар хойшлуулсан.
+- `REJECTED` — үндэслэлтэйгээр хэрэгжүүлэхгүй гэж шийдсэн.
+
+“Хийсэн”, “бэлэн”, “ажиллаж байна” гэдэг ерөнхий үг төлөв биш. Код байгаа нь TESTED биш; GitHub-д хадгалсан нь deployment биш.
+
+### 14.2 Ажил бүрийн заавал бөглөх нотолгоо
+
+| Талбар | Заавал бүртгэх зүйл |
+|---|---|
+| ID | OTU-#### |
+| Шаардлага | Яг ямар хэрэглэгчийн/бизнесийн хэрэгцээ |
+| Хамрах хүрээ | Backend, frontend, DB, security, docs, deployment аль нь |
+| Төлөв | 14.1-ийн нэг төлөв |
+| Эх сурвалж | Issue, PR, branch, хэрэглэгчийн шийдвэр, өмнөх бүртгэл |
+| Кодын байршил | Файлын зам(ууд) |
+| Хадгалалт | Branch + commit SHA |
+| Шалгалт | Команд/тестийн нэр, үр дүн, огноо |
+| Үлдэгдэл | Юу баталгаажаагүй, ямар эрсдэлтэй |
+| Дараагийн алхам | Хэмжигдэхүйц дараагийн үйлдэл |
+| Хамаарал | Өмнө/дараа хийх ажлын ID |
+| Өөрчлөлтийн зөвшөөрөл | Production/DB/DNS/merge шаардсан бол зөвшөөрлийн тэмдэглэл |
+
+### 14.3 Ажил дуусгах үеийн хаалтын шалгах хуудас
+
+- [ ] Шаардлагыг ажлын ID-тай бүртгэсэн.
+- [ ] Өмнөх ижил/холбоотой ажлуудтай тулгасан.
+- [ ] Кодын өөрчлөлт зөв branch-д хадгалагдсан.
+- [ ] Commit SHA болон файлын замыг тэмдэглэсэн.
+- [ ] Холбогдох тестийг ажиллуулсан эсвэл яагаад боломжгүйг тэмдэглэсэн.
+- [ ] Security, permission, migration, backward compatibility-г шалгасан.
+- [ ] UI болон API хоорондын бодит холболтыг ялгаж тэмдэглэсэн.
+- [ ] Staging/production шалгалтыг хийсэн эсэхийг тусад нь тэмдэглэсэн.
+- [ ] Үлдсэн ажил болон дараагийн эхлэх цэгийг бичсэн.
+- [ ] Master register шинэчлэгдсэн.
+
+### 14.4 Нөхөн тулгах 55 ажлын бүртгэл
+
+Өмнөх ярианд дурдсан “55 ажил”-ын эх жагсаалт энэ удаагийн сэргээсэн контекстэд бүхэлдээ олдоогүй. Иймээс доорх 55 мөр нь өмнөх шаардлага, repository audit, архитектурын шийдвэрээс сэргээн байгуулсан **нөхөн тулгалтын ажлын жагсаалт** бөгөөд өмнөх 55-ын яг хуулбар гэж батлахгүй. Мөр бүрийг нотолгоотой тулгаж төлөвийг шинэчилнэ. Эхний төлөвийг шаардлагын бүртгэл гэж үзнэ; энэ нь гүйцэтгэлийн баталгаа биш.
+
+| ID | Ажлын багц / шалгах зүйл | Эхний төлөв | Батлах нотолгоо / дуусгах шалгуур |
+|---|---|---|---|
+| OTU-0001 | Canonical repository/branch сонгох | STATIC_CHECKED | Нэг эх branch, owner, release strategy |
+| OTU-0002 | Бүх branch inventory, давхардал | IN_PROGRESS | Branch SHA, unique diff, merge-base тайлан |
+| OTU-0003 | Бүх PR inventory ба төлөв | IN_PROGRESS | PR бүрийн diff, CI, merge status |
+| OTU-0004 | Commit болон файл өөрчлөлтийн ledger | IN_PROGRESS | Commit→ажлын ID mapping |
+| OTU-0005 | Master requirements traceability | IN_PROGRESS | Шаардлага→код→тест→release холбоос |
+| OTU-0006 | Нэгдсэн dashboard | BACKLOG | Бодит API өгөгдөл, role-aware view |
+| OTU-0007 | Монгол хэлний UI/i18n | BACKLOG | Хэрэглэгчийн урсгалын бүх дэлгэц Монгол |
+| OTU-0008 | Mobile-first/responsive дизайн | BACKLOG | Гар утасны viewport тест |
+| OTU-0009 | Deep navy + gold, Together Stronger дизайн систем | BACKLOG | Нэгдсэн design tokens/component |
+| OTU-0010 | Public website, нийтэд нээлттэй мэдээлэл | CODE_ADDED | Нийтийн route, content review, smoke test |
+| OTU-0011 | Хөгжүүлэлтийн явцын public page | CODE_ADDED | web/development.html болон live URL шалгалт |
+| OTU-0012 | Homepage navigation холбоос | CODE_ADDED | web/index.html link ба browser smoke test |
+| OTU-0013 | Гишүүний кодоор нэвтрэх | BACKLOG | Баталгаажсан identity flow, abuse/rate-limit test |
+| OTU-0014 | Төв удирдлагын эрх | BACKLOG | Server-side role assignment, audit |
+| OTU-0015 | 15 тойргийн тусгаарласан хандалт | BACKLOG | 15 тойргийн positive/negative API tests |
+| OTU-0016 | Олон нийт ба гишүүний хэсгийн тусгаарлалт | BACKLOG | Anonymous/member access matrix |
+| OTU-0017 | RBAC permission catalogue | CODE_ADDED | Migration + seed + DB integration test |
+| OTU-0018 | Permission dependency бүх API route-д холбох | BACKLOG | Route inventory ба deny-by-default tests |
+| OTU-0019 | OIDC/MFA, identity claim validation | BACKLOG | Provider config, token validation tests |
+| OTU-0020 | Session/token lifecycle, logout/revoke | BACKLOG | Expiry/revoke/refresh tests |
+| OTU-0021 | Audit trail, өөрчлөлтийн мөр | BACKLOG | Actor/action/object/time immutable audit test |
+| OTU-0022 | Document register API | CODE_ADDED | PR #30/main code integration review |
+| OTU-0023 | Баримтын дугаарлалт, ангилал, дараалал | CODE_ADDED | Unique numbering, concurrency test |
+| OTU-0024 | Баримт upload validation | BACKLOG | MIME + magic bytes + size tests |
+| OTU-0025 | Quarantine + malware scan (ClamAV) | STATIC_CHECKED | Scanner integration, fail-closed integration tests |
+| OTU-0026 | Private file storage (filesystem/S3) | STATIC_CHECKED | Private ACL, encryption, IAM/provider tests |
+| OTU-0027 | Баримтын version history | BACKLOG | Version lineage, restore, immutable audit |
+| OTU-0028 | Баримт татах/үзэх эрхийн шалгалт | BACKLOG | IDOR, cross-circle, expired-link tests |
+| OTU-0029 | Document preview/PDF pipeline | BACKLOG | Isolated rendering, content safety tests |
+| OTU-0030 | Хурал товлох, оролцогч/ирц | BACKLOG | CRUD + permission + notification tests |
+| OTU-0031 | Хурлын тэмдэглэл, шийдвэр | BACKLOG | Versioned minutes, approval workflow |
+| OTU-0032 | Шийдвэрээс даалгавар үүсгэх | BACKLOG | Meeting→task linkage integration test |
+| OTU-0033 | Даалгавар, хугацаа, хариуцагч | BACKLOG | Status transitions, overdue rules |
+| OTU-0034 | Ажлын тайлан, нотлох баримт | BACKLOG | Report approval/export, audit |
+| OTU-0035 | Хуульд нийцэх цахим гарын үсэг | BACKLOG | Qualified provider/legal review, timestamp validation |
+| OTU-0036 | Хамтын гэрээний заалтын бүртгэл | BACKLOG | 2025–2027 agreement clause catalogue |
+| OTU-0037 | Гэрээний хэрэгжилтийн мониторинг | BACKLOG | Owner, deadline, evidence, reminder test |
+| OTU-0038 | Хууль, маргаан, шүүхийн хэрэг | BACKLOG | Confidential case workflow and access test |
+| OTU-0039 | ХАБЭА осол/аюулын бүртгэл | BACKLOG | Incident intake, investigation, action log |
+| OTU-0040 | Санхүүгийн орлого/зарлага/төсөв | BACKLOG | Double-entry or approved ledger rules, reconciliation |
+| OTU-0041 | Гишүүний татвар/шимтгэлийн бүртгэл | BACKLOG | Reconciliation, receipt, privacy controls |
+| OTU-0042 | Санхүүгийн тайлан, аудит | BACKLOG | Period close, export, immutable audit |
+| OTU-0043 | Гишүүн/тойргийн үндсэн лавлах | BACKLOG | Core employee-only source, 15-circle mapping |
+| OTU-0044 | OT Union Hub тусдаа аппын интеграц | BLOCKED | Approved API contract, credentials, consent |
+| OTU-0045 | Gmail/mailbox OAuth intake | STATIC_CHECKED | OAuth callback, token encryption, sync tests |
+| OTU-0046 | Имэйл ангилал, хүний review queue | BACKLOG | Classification accuracy and approval workflow |
+| OTU-0047 | Мэдэгдэл/push/email delivery | BACKLOG | Provider delivery, retries, opt-out |
+| OTU-0048 | AI HUB provider integration | BACKLOG | Server-side secrets, quotas, provider failover |
+| OTU-0049 | AI хууль/тайлангийн туслах | BACKLOG | Grounded sources, citations, human review |
+| OTU-0050 | Analytics/гишүүнчлэлийн оролцоо | BACKLOG | Source-backed metrics, date filters, export |
+| OTU-0051 | evlel.mn редакц/контентын workflow | BACKLOG | Editorial roles, approval, legal boundaries |
+| OTU-0052 | Voice greeting/music toggle preferences | BACKLOG | User-controlled settings, no autoplay by default |
+| OTU-0053 | Alembic migration chain/clean DB test | STATIC_CHECKED | Revision graph + PostgreSQL upgrade/downgrade |
+| OTU-0054 | CI, test coverage, build/release gates | BACKLOG | Lint, unit, integration, migration, frontend build |
+| OTU-0055 | Render/DNS/HTTPS/backup/monitoring release | BLOCKED | Approved staging/prod smoke test, restore drill |
+
+### 14.5 Энэ 55 мөрийн тайлбар ба засварын журам
+
+1. Дээрх хүснэгтэд CODE_ADDED болон STATIC_CHECKED гэж тэмдэглэсэн нь зөвхөн өмнөх бүртгэлд байгаа нотолгооны түвшинг илэрхийлнэ; тест эсвэл production баталгаа биш.
+2. OTU-0001–0005 нь ажлын хяналтын суурь бөгөөд бүх модульд үйлчилнэ.
+3. Шинэ шаардлага гарвал 0056-аас цааш дугаарлана. Өмнөх ID-г дахин дугаарлахгүй.
+4. Нэг ажлыг хэд хэдэн commit-д хийж болно; бүх commit-ийг нэг ID-д холбоно. Нэг commit хэд хэдэн ID-г хамарвал тус бүрийг заана.
+5. Нэг ажлын төлөв өөрчлөгдөх бүрд огноо, нотолгоо, commit, тестийн үр дүнг энэ бүртгэлд шинэчилнэ.
+6. Хэрэглэгчийн шаардлага өөрчлөгдвөл хуучин шийдвэрийг устгахгүй; superseded гэж тэмдэглээд шинэ ID/шийдвэртэй холбоно.
+7. Энэ register нь одоогийн сэргээх салбарт хөтлөгдөнө. PR #53 draft, production branch, Render, DNS, production DB-д зөвшөөрөлгүй өөрчлөлт хийхгүй.
+
+### 14.6 Дараагийн ажил — заавал мөрдөх дараалал
+
+1. GitHub-ийн бүх нээлттэй PR, branch, commit, issue-г дахин татаж OTU ID-тай тулгах.
+2. Энэ нөхөн сэргээсэн 55 мөрийг өмнөх хэрэглэгчийн эх жагсаалт/архивтай тулгаж зөрүүг тэмдэглэх; эх жагсаалт олдвол яг тэр дарааллыг хадгалах.
+3. Branch бүрийн unique файлыг ажлын ID-д холбох; аль хэдийн хийсэн ажлыг дахин эхлүүлэхгүй.
+4. OTU-0001–0005 хяналтын ажлуудын нотолгоог бүрдүүлж, master index үүсгэх.
+5. Дараа нь баримт бичгийн хамгаалалттай upload pipeline-г сонгомлоор нэгтгэх ажлыг OTU-0024–0029-аар үргэлжлүүлэх.
