@@ -40,8 +40,8 @@ class Principal:
     subject: str
     tenant_id: str
     scopes: frozenset[str]
-    roles: frozenset[str]
-    circle_id: str | None
+    roles: frozenset[str] = frozenset()
+    circle_id: str | None = None
 
 
 @lru_cache(maxsize=1)
