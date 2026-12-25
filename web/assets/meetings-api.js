@@ -27,3 +27,7 @@ export const updateTaskStatus=(id,status)=>request("/tasks/"+encodeURIComponent(
 export const listCompletionReports=(taskId)=>request("/tasks/"+encodeURIComponent(taskId)+"/completion-reports");
 export const submitCompletionReport=(taskId,report_text)=>request("/tasks/"+encodeURIComponent(taskId)+"/completion-reports",{method:"POST",body:{report_text}});
 export const reviewCompletionReport=(reportId,outcome,review_note)=>request("/tasks/completion-reports/"+encodeURIComponent(reportId)+"/review",{method:"PATCH",body:{outcome,review_note:review_note||null}});
+
+export const listAttendance=(meetingId)=>request("/meetings/"+encodeURIComponent(meetingId)+"/attendance");
+export const createAttendance=(meetingId,data)=>request("/meetings/"+encodeURIComponent(meetingId)+"/attendance",{method:"POST",body:data});
+export const updateAttendance=(attendanceId,status,note)=>request("/meetings/attendance/"+encodeURIComponent(attendanceId),{method:"PATCH",body:{status,note:note||null}});
