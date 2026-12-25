@@ -66,19 +66,15 @@ body.portal{background:var(--mp-bg);color:var(--mp-ink);font-family:"DM Sans",Ar
 <section class="welcome"><div><div class="eyebrow">TOGETHER STRONGER / MANAGEMENT</div><h1>Тавтай морилно уу.</h1><p>Байгууллагын өдөр тутмын ажлыг нэг цэгээс харах удирдлагын орчин.</p></div><div class="date-chip" id="today">Огноо ачаалж байна…</div></section>
 <div class="demo-note" id="demoNotice"><strong>Туршилтын интерфэйс.</strong> Серверийн нэвтрэлт болон tasks:read эрх баталгаажсаны дараа ажлын тоон мэдээлэл бодит API-аас татагдана. Нэвтрэлт болон API холболтгүй үед жишээ тоо харуулахгүй.</div>
 <section class="api-status" id="apiConnectionStatus" data-state="checking" aria-live="polite"><span class="api-status-dot"></span><div><strong id="apiConnectionTitle">API төлөвийг шалгаж байна…</strong><p id="apiConnectionDetail">Нэвтрэлтийн төлөвийг серверээс шалгаж байна…</p></div></section>
-<section class="metric-grid" aria-label="Жишээ үзүүлэлтүүд">
-<article class="metric"><div class="metric-top">Баримт бичиг <span class="metric-icon">▤</span></div><strong>128</strong><small>Жишээ тоон үзүүлэлт</small></article>
-<article class="metric"><div class="metric-top">Хүлээгдэж буй ажил <span class="metric-icon">◷</span></div><strong>12</strong><small>Жишээ тоон үзүүлэлт</small></article>
-<article class="metric"><div class="metric-top">Хурлын шийдвэр <span class="metric-icon">▦</span></div><strong>08</strong><small>Жишээ тоон үзүүлэлт</small></article>
-<article class="metric"><div class="metric-top">Хяналтын сануулга <span class="metric-icon">⚑</span></div><strong>03</strong><small>Жишээ тоон үзүүлэлт</small></article>
+<section class="metric-grid" aria-label="Ажлын тайлангийн үзүүлэлтүүд">
+<article class="metric"><div class="metric-top">Нийт ажил <span class="metric-icon">▤</span></div><strong id="taskTotal">—</strong><small>API мэдээлэл хүлээгдэж байна</small></article>
+<article class="metric"><div class="metric-top">Идэвхтэй ажил <span class="metric-icon">◷</span></div><strong id="taskActive">—</strong><small>Нээлттэй болон хийгдэж буй</small></article>
+<article class="metric"><div class="metric-top">Хугацаа хэтэрсэн <span class="metric-icon">⚑</span></div><strong id="taskOverdue">—</strong><small>Хугацаа хэтэрсэн идэвхтэй ажил</small></article>
+<article class="metric"><div class="metric-top">Дууссан ажил <span class="metric-icon">✓</span></div><strong id="taskCompleted">—</strong><small>Амжилттай дууссан</small></article>
+<article class="metric"><div class="metric-top">Ирэх 7 хоногт дуусах <span class="metric-icon">◷</span></div><strong id="taskDueSoon">—</strong><small>Хугацаатай идэвхтэй ажил</small></article>
 </section>
 <div class="portal-grid-main">
-<section class="panel"><div class="panel-head"><h2>Ажлын явцын тойм</h2><a href="./document-register.html">Бүртгэл рүү очих ↗</a></div><div class="work-list">
-<div class="work-row"><span class="work-mark">▤</span><div><strong>Ирсэн албан бичгийн бүртгэл</strong><small>Баримт бичгийн удирдлага · Жишээ ажил</small></div><span class="status pending">Хянагдаж буй</span></div>
-<div class="work-row"><span class="work-mark">▦</span><div><strong>Тэргүүлэгчдийн хурлын тэмдэглэл</strong><small>Хурал, шийдвэр · Жишээ ажил</small></div><span class="status">Ноорог</span></div>
-<div class="work-row"><span class="work-mark">◷</span><div><strong>Хамтын гэрээний хэрэгжилтийн хяналт</strong><small>Хамтын гэрээ · Жишээ ажил</small></div><span class="status done">Дууссан</span></div>
-<div class="work-row"><span class="work-mark">✉</span><div><strong>Тойргуудаас ирсэн санал нэгтгэх</strong><small>Харилцаа · Жишээ ажил</small></div><span class="status pending">Хүлээгдэж буй</span></div>
-</div></section>
+<section class="panel"><div class="panel-head"><h2>Хэрэгжилтийн тайлан · Сүүлийн ажлууд</h2><a href="./modules.html#reports">Тайлангийн модуль ↗</a></div><div class="work-list" id="taskRecentList" aria-live="polite">API мэдээлэл хүлээгдэж байна…</div></section>
 <div class="side-stack">
 <section class="panel"><div class="panel-head"><h2>Тойргоор ажлын ачаалал</h2></div><div id="taskUnitBreakdown" class="unit-breakdown">API мэдээлэл хүлээгдэж байна…</div></section>\n<section class="panel"><div class="panel-head"><h2>Шуурхай үйлдэл</h2></div><div class="shortcut-grid">
 <a class="shortcut" href="./document-register.html"><span>＋</span><strong>Баримт бүртгэх</strong><small>Ирсэн, явсан бичиг</small></a>
