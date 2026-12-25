@@ -132,3 +132,14 @@ Render PostgreSQL instance `ot-union-db` олдсон. Өмнөх шалгалт
 ---
 
 **Одоогийн бодит статус: Сэргээх суурь сонгогдсон; production систем бүрэн дууссан гэж батлагдаагүй.**
+
+
+## 10. CI болон deployment нотолгоо
+
+2026-12-25-ны шалгалтын нэмэлт үр дүн:
+- Суурь commit `94c7ea696e8e03e9fa9f5a2d609d15af5cc055d4` дээр GitHub-ийн Static site CI амжилттай дууссан.
+- Тухайн commit-ийн GitHub status-д Vercel context `Deployment has completed` гэж буцсан.
+- Гэхдээ энэ commit-д backend CI, frontend CI, database migration test амжилттай болсон гэсэн нотолгоо илрээгүй.
+- Суурь салбарын README нь уг төслийг “Initial source foundation only”, “not production-ready”, “not deployed”, production authentication тохируулагдаагүй гэж тэмдэглэсэн.
+
+Иймээс Vercel-ийн deployment status нь тухайн frontend/static deployment амжилттай дууссаны нотолгоо; харин custom domain, API, PostgreSQL, authentication, authorization, бодит модуль бүрэн ажиллаж байгаагийн нотолгоо биш. README-ийн deployment тэмдэглэгээ болон Vercel status хооронд зөрүү байгаа тул дараагийн release checklist-д бодит URL smoke test-ээр шийдвэрлэнэ.
