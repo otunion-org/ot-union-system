@@ -902,3 +902,16 @@ Production-д нэвтрүүлэхээс өмнө засах шаардлага�
 - Дараагийн ажил: tasks/documents/meetings/attendance/minutes-д circle ownership болон role scope enforcement нэмэх; tenant/circle cross-access 403/404 тест бичих; PR #16-тай Docker/CI файлын зөрчлийг шийдэх.
 
 Хязгаарлалт: Энэ бол PR diff болон эх кодын статик аудит. GitHub Actions-ийг PR #51 head дээр шинээр ажиллуулаагүй; production Render, database, DNS болон www.otunion.org-д ямар ч өөрчлөлт хийгээгүй.
+
+
+## 34. OTU-0062 — Circle leader task access fail-closed хамгаалалт
+
+2026-12-26:
+- PR #51 backend audit-аар `Task` model нь одоогоор зөвхөн `tenant_id`-тай, `circle_id`-гүй болохыг баталгаажуулав. Ийм бүтэцтэй үед тойргийн тэргүүлэгчид task read/write эрх өгөх нь нэг байгууллагын бусад тойргийн ажлын мэдээллийг ил гаргах эрсдэлтэй.
+- Аюулгүй байдлын түр засвар: `require_scope` dependency-д `circle_leader` role-той хэрэглэгчийн `tasks:read` болон `tasks:write` хүсэлтийг 403-оор хаах fail-closed guard нэмэв. Бусад role-ийн task эрх өөрчлөгдөөгүй.
+- Тусгаарласан branch: `fix/circle-task-access-guard-2026-12-26`.
+- Commit: `b0b9477a3f808961090d6b4281d481fd27f874db`.
+- Энэ нь production hotfix биш; branch-ийг Render service-д холбогоогүй, merge хийгээгүй. Commit-д push event-ийн workflow run хараахан илрээгүй.
+- Дараагийн бүрэн шийдэл: meetings болон tasks-д authoritative `circle_id` нэмэх migration, шийдвэр/даалгаврын circle ownership inheritance, task completion report-ийн объектын түвшний шалгалт, бусад тойргийн өгөгдөлд хандах negative tests, PostgreSQL CI. Үүний дараа тойргийн тэргүүлэгчийн өөрийн тойргийн task эрхийг хязгаарлагдмал байдлаар сэргээнэ.
+
+Хязгаарлалт: зөвхөн тусгаарласан засварын branch-д нэг файл өөрчилсөн; recovery branch, PR #51, PR #16, production Render, production database, DNS болон www.otunion.org-д өөрчлөлт хийгээгүй.
