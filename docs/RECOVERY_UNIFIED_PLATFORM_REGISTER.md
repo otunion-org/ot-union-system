@@ -517,3 +517,42 @@ Commit ahead/behind тоо нь merge-base болон түүхийн ялгаа�
 ### 16.4 Одоогийн үргэлжлэх цэг
 
 Дараагийн session эхлэхэд эхлээд main/recovery-ийн ORM model + Alembic migration graph-ийн зөрүүг гаргана. Энэ шалгалтын дараа л quarantine pipeline-ийг аюулгүйгээр recovery branch-д сонгомлоор сэргээнэ.
+
+
+## 17. ORM ба migration graph-ийн зөрүүний аудит — 2026-12-25
+
+### 17.1 Баталгаатай олдсон зөрүү
+
+GitHub-аас main болон recovery branch-ийн файлуудыг шууд уншиж харьцуулахад:
+
+- Main `backend/app/models.py`: 16 ORM class.
+- Recovery `backend/app/models.py`: 23 ORM class.
+- Main-д байгаа боловч recovery-д байхгүй class: `DocumentRecord`, `DocumentAssignment`, `DocumentNumberSequence`, `Meeting`, `MeetingDecision`, `Task`, `TaskCompletionReport`, `MeetingAttendance`, `MeetingMinutes`.
+- Recovery-д байгаа боловч main-д байхгүй class: `DisputeCase`, `DisputeHearing`, `GovernanceMeeting`, `GovernanceDecision`, `GovernanceAttendance`, `DisputeDeadlineEvent`, `Document`, `DocumentPermission`, `GovernanceTask`, signature, circle assignment, membership exit, engagement, safety incident-ийн model-ууд.
+- Main schemas.py-д 35, recovery schemas.py-д 61 class байна. Тоо нь зөвхөн class тоолол бөгөөд schema нийцлийн тест биш.
+- Main migration folder-д 0001–0011 дугаарласан 11 файл байна.
+- Recovery migration folder-д 26 файл байна. Файлын нэршилд `0002` болон `0003` гэсэн давхардсан prefix байна: `0002_audit_events.py` ба `0002_dispute_commission.py`; `0003_documents.py` ба `0003_governance_meetings.py`. Prefix давхардал дангаараа Alembic revision collision гэдгийг батлахгүй; revision/down_revision утгуудыг бүрэн уншиж батлах шаардлагатай.
+- Recovery `backend/migrations/env.py` файлд `authorization_models` ижил import хоёр удаа байсныг илрүүлж, нэгийг нь арилгав.
+
+### 17.2 Оруулсан бодит засвар
+
+Файл: `backend/migrations/env.py`
+Branch: `recovery/unified-platform-baseline-2026-12-25`
+Commit: `9f49925783964662365d532b64df92af14d874af`
+Өөрчлөлт: давхар import-ыг нэг мөр болгосон.
+Шалгалт: GitHub update API commit амжилттай буцаасан. Энэ нь runtime migration тест амжилттай гэсэн баталгаа биш.
+
+### 17.3 Хориглох шийдвэр
+
+Одоогоор main-ийн model/schema/migration-ийг recovery руу, эсвэл recovery-ийн model/schema/migration-ийг main руу шууд хуулж болохгүй. Model нэр, хүснэгтийн нэр, холбоос, migration history өөр тул өгөгдөл алдах, migration branch үүсэх, API contract эвдрэх эрсдэлтэй.
+
+### 17.4 Дараагийн нарийвчилсан ажил
+
+1. Recovery-ийн 26 migration бүрийн `revision` ба `down_revision` утгыг уншиж DAG байдлаар шалгах.
+2. Main-ийн 11 migration-ийн revision graph-ийг гаргах.
+3. Хоёр branch-ийн migration-ийн бодит DDL, table/column/index/constraint өөрчлөлтийг харьцуулах.
+4. Canonical model set гаргаж, main-д байгаа meeting/task/document API-ууд болон recovery-д байгаа dispute/signature/safety/permission/mailbox модулиудыг нэгтгэх төлөвлөгөө гаргах.
+5. Шинэ merge migration эсвэл stamp/branch merge шийдвэрийг clean PostgreSQL дээр туршсаны дараа л гаргах.
+6. Өмнөх production DB дээр migration ажиллуулахгүй; эхлээд тусгаарласан test database ашиглах.
+
+Одоогийн баталгааны хүрээ: GitHub source file static inspection, class inventory, migration filename inventory болон нэг давхар import засвар. Alembic revision DAG, DDL parity, PostgreSQL upgrade/downgrade, API integration runtime тест хараахан хийгдээгүй.
