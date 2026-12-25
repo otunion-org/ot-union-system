@@ -24,7 +24,7 @@ Backend нь OIDC access token-ийг дараах тохиргоогоор ша
 
 Одоогийн код JWT гарын үсгийг JWKS-ээр шалгаж, issuer, audience болон шаардлагатай claim-үүдийг баталгаажуулдаг. Мөн `tenant_id` болон `scope` claim шаардана.
 
-**Identity Provider сонголт хараахан батлагдаагүй.** Keycloak нь өөрийн удирдлагатай байгууллагын нэвтрэлтийн боломжит хувилбар боловч энэ баримт бичигт эцсийн сонголт гэж тэмдэглээгүй. Microsoft Entra ID, Google Identity болон Keycloak-ийн аль нэгийг системийн эзэмшигч баталсны дараа issuer, audience, JWKS URL болон claim mapping-ийг тухайн үйлчилгээний бодит тохиргоогоор тогтооно.
+**Identity Provider-ийн сонголт: Keycloak.** Системийн эзэмшигч Keycloak ашиглахыг зөвшөөрсөн. Гэхдээ `auth.otunion.org` дээр Keycloak сервер байршуулсан, DNS/TLS тохируулсан, realm үүсгэсэн гэсэн үг биш. Эдгээрийг hosting болон DNS эрхээр бодитоор тохируулж, шалгасны дараа issuer, audience, JWKS URL болон claim mapping-ийг идэвхжүүлнэ.
 
 ## 3. Вебээс API руу аюулгүй холбох зарчим
 
