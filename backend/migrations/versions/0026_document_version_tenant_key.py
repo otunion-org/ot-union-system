@@ -28,6 +28,20 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     bind = op.get_bind()
+    # The signature migration (0011) adds a composite FK against this key.
+    # Since Alembic downgrades newer revisions first, remove that dependent FK
+    # here; 0011's subsequent downgrade drops signature_requests itself.
+    if sa.inspect(bind).has_table("signature_requests"):
+        foreign_keys = {
+            item["name"]
+            for item in sa.inspect(bind).get_foreign_keys("signature_requests")
+        }
+        if "fk_signature_request_version_tenant" in foreign_keys:
+            with op.batch_alter_table("signature_requests") as batch_op:
+                batch_op.drop_constraint(
+                    "fk_signature_request_version_tenant", type_="foreignkey"
+                )
+
     existing = {
         item["name"]
         for item in sa.inspect(bind).get_unique_constraints("document_versions")
