@@ -9,6 +9,7 @@ depends_on = None
 
 
 def upgrade() -> None:
+    op.create_index("uq_task_tenant_id_id", "tasks", ["tenant_id", "id"], unique=True)
     op.create_table(
         "task_completion_reports",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -41,3 +42,4 @@ def downgrade() -> None:
     op.drop_index("ix_task_completion_reports_task_id", table_name="task_completion_reports")
     op.drop_index("ix_task_completion_reports_tenant_id", table_name="task_completion_reports")
     op.drop_table("task_completion_reports")
+    op.drop_index("uq_task_tenant_id_id", table_name="tasks")
