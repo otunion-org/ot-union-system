@@ -90,6 +90,7 @@ class LegalDeadlineApproval(BaseModel):
 INNOVATION_MODULES = {
     "command", "compliance", "disputes", "safetyhub", "tasks", "insights",
     "signatures", "transparency", "newsroom", "performance", "knowledge", "circlepulse",
+    "documents", "meetings", "minutes", "task_reports",
 }
 
 
