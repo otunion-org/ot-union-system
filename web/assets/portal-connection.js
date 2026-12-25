@@ -1,5 +1,5 @@
 /** OT UNION browser API adapter: same-origin BFF only; no browser token storage. */
-const API_BASE = "/api/v1";
+const API_BASE = document.querySelector('meta[name="ot-union-api-base"]')?.content?.trim().replace(/\\/$/, "") || "";
 
 export class PortalApiError extends Error {
   constructor(message, status = 0, code = "network_error") {
