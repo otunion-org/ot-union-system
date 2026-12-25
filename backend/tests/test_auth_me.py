@@ -21,6 +21,8 @@ def test_auth_me_returns_validated_principal_without_extra_identity_data():
         "subject": "portal-test-user",
         "tenant_id": "00000000-0000-0000-0000-000000000123",
         "scopes": ["documents:read", "meetings:read"],
+        "roles": [],
+        "circle_id": None,
     }
 
 
