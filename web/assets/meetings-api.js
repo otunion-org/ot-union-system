@@ -23,3 +23,7 @@ export const updateDecisionStatus=(id,status)=>request("/meetings/decisions/"+en
 export const listTasks=({limit=100}={})=>request("/tasks?limit="+encodeURIComponent(limit));
 export const createTask=(data)=>request("/tasks",{method:"POST",body:data});
 export const updateTaskStatus=(id,status)=>request("/tasks/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:{status}});
+
+export const listCompletionReports=(taskId)=>request("/tasks/"+encodeURIComponent(taskId)+"/completion-reports");
+export const submitCompletionReport=(taskId,report_text)=>request("/tasks/"+encodeURIComponent(taskId)+"/completion-reports",{method:"POST",body:{report_text}});
+export const reviewCompletionReport=(reportId,outcome,review_note)=>request("/tasks/completion-reports/"+encodeURIComponent(reportId)+"/review",{method:"PATCH",body:{outcome,review_note:review_note||null}});
