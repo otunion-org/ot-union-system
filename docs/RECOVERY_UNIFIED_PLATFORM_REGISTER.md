@@ -848,3 +848,16 @@ CI run ID: 51815715222; run number: 1173; бүх job success.
 - Recovery ба Render-д холбогдсон feature/mobile-admin-web салбарууд diverged хэвээр: recovery 369 commit ahead, feature 147 commit ahead.
 - Нэгтгэл хийхээс өмнө файлын түвшний collision, API/model нийцэл, frontend build, deploy workflow болон PR-ийн diff-ийг аудитлана.
 - Production Render branch, environment, database, DNS болон одоо ажиллаж буй www.otunion.org вебд өөрчлөлт хийгээгүй.
+## 31. OTU-0059 — PR overlap audit (51 / 24 / 16)
+
+2026-12-26 audit of open pull requests:
+- PR #51: 150 commits, 121 files, +8,120/-17; mergeable=false.
+- PR #24: 15 commits, 13 files, +1,284/-0; mergeable=true (open, not merged).
+- PR #16: 13 commits, 12 files, +1,127/-3; mergeable=false.
+- Shared changed paths: #51/#24 overlap in web/app.js, web/assets/favicon.svg, web/documents.html, web/documents.js, web/index.html, web/styles.css.
+- #51/#16 overlap in backend-ci workflow, backend deployment docs, backend Dockerfile, web/index.html.
+- #24/#16 overlap in web/admin/app.js, web/admin/index.html, web/admin/innovation.js, web/admin/styles.css, web/index.html.
+
+Decision: do not merge these PRs wholesale. Resolve overlapping web entrypoints, admin assets, Docker/deployment configuration and CI workflows first. PR #24 is mergeable at GitHub metadata level but remains open and overlaps both other PRs; mergeability alone is not an approval.
+
+Production status: no PR merged and no Render production deployment triggered by this audit.
