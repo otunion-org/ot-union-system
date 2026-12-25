@@ -811,3 +811,11 @@ CI run:
 - Commits: `aabc929eb68094121c5f530d9f2768dcf381935a` (0026 compatibility), `78f6467161242252492eea68c7eb7ce20ab5eae5` (0007 initial constraint).
 - New Backend CI run: `51814010201`, in progress at the time of this register update. Do not mark complete until both `test` and `postgres-migrations` jobs succeed.
 - Production remains unchanged; no Render deploy, domain/DNS change, or production database migration was run.
+
+## 28. OTU-0056 — Signature migration ordering correction
+
+- CI run `51814010201`: backend test/SQLite lifecycle passed; PostgreSQL 16 failed because the `(tenant_id, id)` unique key added in revision 0007 was not guaranteed to exist on the migration ancestry that reaches revision 0011.
+- Root cause corrected at the point of use: `0011_electronic_signatures.py` now checks the referenced key and creates it with Alembic batch mode before creating `signature_requests` and its composite foreign key.
+- Commit: `edfb1aee732d10ee17533a64ccf06af6646b3c0d`.
+- New CI run: `51814170182` (run #1160), queued at register update time.
+- Render inspection reconfirmed three active services all deploy from `feature/mobile-admin-web` with auto-deploy enabled. No `www.otunion.org` custom domain was exposed in service configuration; domain mapping still requires separate verification. No production deployment or domain change performed.
