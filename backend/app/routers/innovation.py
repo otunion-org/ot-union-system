@@ -143,7 +143,7 @@ def due_soon_records(
     return list(db.scalars(stmt).all())
 
 
-// Typed workspace APIs: documents, meetings, minutes and task reports.
+# Typed workspace APIs: documents, meetings, minutes and task reports.
 // These endpoints reuse the tenant-scoped, audited InnovationRecord store.
 from pydantic import BaseModel, Field
 
