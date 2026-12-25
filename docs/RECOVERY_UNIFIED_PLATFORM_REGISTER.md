@@ -472,3 +472,48 @@ Live шалгалтаар 56 branch, 53 PR (#1–#53; #7 байхгүй) олд�
 - PR #31 болон security PR #8, #10–#13-ын ingestion файлуудыг recovery суурьтай харьцуулах; model/migration dependency-г тусгаарлах.
 - PR #6 болон #53-ийн RBAC model/migration-ийг нэг canonical chain болгон тулгах.
 - Нэгтгэхээс өмнө CI run, test log, clean PostgreSQL migration test-ийг шалгах.
+
+
+## 16. File-level compare: portal, document security, RBAC — 2026-12-25
+
+### 16.1 Compare үр дүн
+
+Recovery branch-ийг дараах эхүүдтэй GitHub compare хийв:
+
+| Харьцуулалт | GitHub compare | Үр дүн |
+|---|---|---|
+| Recovery ↔ feat/connect-task-dashboard-web (PR #49 head) | diverged; head 123 commit ahead, recovery 337 commit ahead | Portal, meetings/tasks, document UI/API болон test файлууд head талд байна. Бүх салбарыг merge хийх боломжгүй; migration болон model давхардалтай |
+| Recovery ↔ feature/document-ingestion-quarantine-pipeline (PR #31 head) | diverged; head 111 commit ahead, recovery 337 commit ahead | Ingestion/malware/storage болон document router/model/test файлууд head талд байна. Бүх салбарыг merge хийхгүй |
+| Recovery ↔ security/database-rbac-foundation (PR #6 head) | diverged; head 7 commit ahead, recovery 39 commit ahead | authorization.py, authorization_models.py, migration 0020, tests болон enforcement plan-ын өөрчлөлт байна |
+| Recovery ↔ main | diverged; head 151 commit ahead, recovery 337 commit ahead | Main-д meetings/tasks, document ingestion, web mirror, identity/deployment docs зэрэг recovery-д байхгүй файлууд байна; blind merge хориглоно |
+
+Commit ahead/behind тоо нь merge-base болон түүхийн ялгааг илэрхийлдэг. Үүнийг шууд шинэ feature-ийн тоо гэж тооцохгүй.
+
+### 16.2 Main салбар дээрх баримт бичгийн хамгаалалтын кодын статик шалгалт
+
+Дараах файлуудыг main branch-аас GitHub fetch хийж эх кодын агуулгыг уншив:
+- backend/app/document_ingestion.py — PDF magic header шалгаж quarantine руу хадгалан scanner ажиллуулж, цэвэр болсон тохиолдолд promote хийх service.
+- backend/app/malware.py — ClamAV INSTREAM scanner; host тохируулаагүй үед fail-closed алдаа үүсгэх загвар.
+- backend/app/storage.py — private storage adapter, StoredObject checksum/size, quarantine/clean object lifecycle.
+- backend/app/routers/documents.py — document endpoint-ууд ingestion/scanner/storage adapter ашиглаж буйг батлав.
+- backend/app/settings.py — storage backend, private root, max bytes, bucket/region/endpoint, ClamAV host/port/timeout тохиргоо.
+- backend/requirements.txt — boto3 болон python-multipart dependency байна.
+- backend/tests/test_document_ingestion.py — clean promotion, invalid file, malware/scanner failure зэрэг ingestion tests-ийн эх код байна.
+- backend/tests/test_malware.py — ClamAV протоколын fake socket tests-ийн эх код байна.
+
+### 16.3 Шийдвэр
+
+Эдгээр файлыг recovery branch руу одоогоор хуулж оруулахгүй. Учир нь main branch дахь document router, models, schemas, migrations нь recovery дээрх RBAC/mailbox migration 0020–0025 болон одоогийн model-уудтай давхцах/зөрөх магадлалтай. Нэг дор хуулбал migration graph, ORM model, route dependency-г эвдэх эрсдэлтэй.
+
+Сонгосон дараагийн алхам:
+1. main болон recovery-ийн models.py, schemas.py, main.py, security.py, migrations 0003–0025-ийг line-by-line тулгах.
+2. Нэг canonical migration history үүсгэх, revision ID давхардлыг арилгах.
+3. Document ingestion/storage/security service-ийг router-оос тусад нь нэгтгэх.
+4. Clean PostgreSQL дээр migration upgrade/downgrade, upload clean/infected/scanner offline, unauthorized download tests ажиллуулах.
+5. Тестийн нотолгоо бүрдээгүй байхад TESTED/STAGING_VERIFIED гэж тэмдэглэхгүй.
+
+Энэ удаагийн баталгааны хүрээ: GitHub compare metadata болон эх кодын статик уншилт. Pytest, ClamAV daemon, S3, PostgreSQL, staging, production-д runtime тест хийгдээгүй.
+
+### 16.4 Одоогийн үргэлжлэх цэг
+
+Дараагийн session эхлэхэд эхлээд main/recovery-ийн ORM model + Alembic migration graph-ийн зөрүүг гаргана. Энэ шалгалтын дараа л quarantine pipeline-ийг аюулгүйгээр recovery branch-д сонгомлоор сэргээнэ.
