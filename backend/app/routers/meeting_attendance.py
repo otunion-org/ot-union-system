@@ -55,6 +55,7 @@ def create_attendance(
         note=payload.note, recorded_by=principal.subject,
     )
     db.add(record)
+    db.flush()
     db.add(AuditEvent(
         tenant_id=tenant_id, actor_subject=principal.subject,
         action="meeting.attendance_recorded", target_type="meeting_attendance",
