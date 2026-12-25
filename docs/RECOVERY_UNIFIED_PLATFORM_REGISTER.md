@@ -183,3 +183,42 @@ Render PostgreSQL instance `ot-union-db` олдсон. Өмнөх шалгалт
 - `feature/rbac-enforcement-test-hardening`: database authorization edge case болон permission dependency тестүүд.
 
 Эдгээр нь сэргээхэд үнэ цэнтэй нэмэлтүүд боловч нэгтгэхийн өмнө импортын зам, model/schema нийцэл, Alembic migration дараалал, тестийн бодит үр дүнг батална.
+
+
+## 12. Сэргээх кодын эхний бодит нэгтгэл
+
+2026-12-25-нд recovery салбарт дараах кодын эх суурийг нэмэв:
+- `backend/app/authorization.py` — идэвхтэй tenant, хэрэглэгчийн бүртгэл, role assignment, DB permission mapping-ийг хамтад нь шалгах суурь.
+- `backend/app/authorization_models.py` — `permissions`, `role_permissions` өгөгдлийн сангийн model.
+- `backend/tests/test_database_authorization.py` — идэвхгүй/цуцлагдсан/хугацаа дууссан эрх, зөвхөн JWT scope-оор эрх олгохгүй байх тестүүд.
+- Alembic `env.py`-д permission model metadata-г бүртгэв.
+
+### Migration дарааллын засвар
+
+Хоёр эх салбарт ижил `0021` revision үүссэн зөрчлийг recovery салбарт дараах шугаман дарааллаар дахин дугаарлав:
+
+| Revision | Зориулалт | Өмнөх revision |
+|---|---|---|
+| 0020 | Tenant role-permission хүснэгт | 0019 |
+| 0021 | Permission catalogue | 0020 |
+| 0022 | Mailbox registry/sync state | 0021 |
+| 0023 | Gmail OAuth state | 0022 |
+| 0024 | Mailbox permission vocabulary | 0023 |
+| 0025 | Document taxonomy/number sequence | 0024 |
+
+GitHub-аас зургаан migration файлыг дахин уншиж, revision болон down_revision талбаруудыг шалгахад 0020 → 0025 хүртэл шугаман холбоос зөв таарч байна. Энэ нь зөвхөн статик шалгалт; Alembic upgrade/downgrade бодит PostgreSQL дээр хараахан ажиллуулаагүй.
+
+### Нээлттэй draft PR
+
+- PR #53: https://github.com/otunion-org/ot-union-system/pull/53
+- Суурь: `integration/otunion-unified-platform`
+- Төлөв: Open, Draft; merge хийгдээгүй.
+- Нийт 9 файл өөрчлөгдсөн, 707 мөр нэмэгдсэн гэж GitHub буцаасан.
+- Pull-request workflow run одоогоор илрээгүй. Иймээс CI амжилттай гэж тэмдэглэхгүй.
+
+### Хэрэгжүүлэлтийн хязгаар
+
+- DB permission dependency-г бүх router-д залгаагүй. Үүнийг шууд залгавал role grant-гүй одоогийн бүх хэрэглэгчийг түгжих эрсдэлтэй; эхлээд эрхийн матриц, админ олголт, migration seed-ийг зөвшилцөнө.
+- Mailbox/Gmail модуль болон `models.py`-ийн өргөтгөлүүдийг энэ PR-д бүрэн хуулж оруулаагүй. Model/migration/test нийцлийг тусдаа ажлаар хийнэ.
+- Миграци зөвхөн revision graph түвшинд шалгагдсан; цэвэр PostgreSQL дээр бодитоор туршаагүй.
+- PR draft хэвээр; production deploy хийгдээгүй.
