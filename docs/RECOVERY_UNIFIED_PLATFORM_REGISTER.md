@@ -717,3 +717,23 @@ Migration 0022/0023 дахь багана, constraint, index-ийн нэр бо�
 
 Энэ commit нь GitHub source кодын өөрчлөлт. Runtime, staging, production баталгаажуулалт биш. Production DB, Render, DNS-д өөрчлөлт хийгээгүй.
 
+## 22. Recovery ORM metadata contract tests нэмэв
+
+2026-12-25-нд `backend/tests/test_recovery_model_metadata.py` тестийн файл нэмэв.
+
+Тестийн хамрах хүрээ:
+- Баримт бичгийн ангилал, дугаарлалтын sequence, дөрвөн mailbox ORM хүснэгт metadata-д бүртгэгдсэн эсэх.
+- DocumentCategory болон DocumentNumberSequence-ийн баганын бүрдэл, үндсэн CHECK/UNIQUE constraint нэрс.
+- Mailbox хүснэгтүүдийн tenant composite FK, provider message ID болон OAuth state unique constraint.
+- Бүх бүртгэгдсэн ORM хүснэгтийг тусгаарлагдсан in-memory SQLite schema дээр үүсгэж болох эсэх.
+
+Өөрчлөлт:
+- File: `backend/tests/test_recovery_model_metadata.py`
+- Commit: `77aaed0f05b994392f5e584332b1f16ff98f5d27`
+
+Хязгаарлалт:
+- Энэ commit нь тестийн эх код нэмсэн; тест ажилласан эсвэл pass болсон гэсэн үг биш.
+- SQLite metadata create_all нь PostgreSQL migration parity-г орлохгүй.
+- Дараагийн шатанд Python test suite ажиллуулж, дараа нь Alembic revision graph болон PostgreSQL clean upgrade/downgrade шалгана.
+- Production DB, Render, DNS-д өөрчлөлт хийгээгүй.
+
