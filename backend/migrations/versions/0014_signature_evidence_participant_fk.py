@@ -1,11 +1,11 @@
 """Bind signature evidence to a real participant of its request.
 
-Revision ID: 0014_signature_evidence_participant_fk
+Revision ID: 0014_sig_evidence_participant
 Revises: 0013_signature_integrity_checks
 """
 from alembic import op
 
-revision = "0014_signature_evidence_participant_fk"
+revision = "0014_sig_evidence_participant"
 down_revision = "0013_signature_integrity_checks"
 branch_labels = None
 depends_on = None

@@ -306,6 +306,7 @@ class DocumentVersion(Base):
             ["documents.tenant_id", "documents.id"],
             name="fk_document_version_document_tenant",
         ),
+        UniqueConstraint("tenant_id", "id", name="uq_document_version_tenant_id"),
         UniqueConstraint(
             "tenant_id", "document_id", "version_number",
             name="uq_document_version_number",
@@ -634,3 +635,246 @@ class SafetyIncident(Base):
     reviewed_by_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+class DocumentCategory(Base):
+    """Tenant-scoped document classification vocabulary; approval is explicit."""
+
+    __tablename__ = "document_categories"
+    __table_args__ = (
+        CheckConstraint(
+            "code IN ('GOV','COR','CBA','MTG','LEG','HSE','FIN','MEM','EVD','MED','TMP')",
+            name="ck_document_category_known_code",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id"], ["tenants.id"], name="fk_document_categories_tenant"
+        ),
+        UniqueConstraint("tenant_id", "code", name="uq_document_category_tenant_code"),
+        UniqueConstraint("tenant_id", "id", name="uq_document_category_tenant_id"),
+        Index("ix_document_category_tenant_active", "tenant_id", "is_active"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    code: Mapped[str] = mapped_column(String(8), nullable=False)
+    name_mn: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str] = mapped_column(String(500), nullable=False)
+    default_confidentiality: Mapped[str] = mapped_column(
+        String(24), default="internal", nullable=False
+    )
+    vocabulary_version: Mapped[str] = mapped_column(
+        String(24), default="proposal-1", nullable=False
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    approved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    approved_by_subject: Mapped[str | None] = mapped_column(
+        String(255), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class DocumentNumberSequence(Base):
+    """Atomic tenant/year/direction/category counter for document numbering."""
+
+    __tablename__ = "document_number_sequences"
+    __table_args__ = (
+        CheckConstraint(
+            "year >= 2000 AND year <= 9999",
+            name="ck_document_number_sequence_year",
+        ),
+        CheckConstraint(
+            "direction IN ('IN','OUT','INT','EXT','SYS')",
+            name="ck_document_number_sequence_direction",
+        ),
+        CheckConstraint(
+            "next_value >= 1",
+            name="ck_document_number_sequence_positive",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id"], ["tenants.id"],
+            name="fk_document_number_sequences_tenant",
+        ),
+        UniqueConstraint(
+            "tenant_id", "year", "direction", "category_code",
+            name="uq_document_number_sequence_bucket",
+        ),
+        Index("ix_document_number_sequence_tenant", "tenant_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    direction: Mapped[str] = mapped_column(String(8), nullable=False)
+    category_code: Mapped[str] = mapped_column(String(8), nullable=False)
+    next_value: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+class MailboxConnection(Base):
+    """Tenant-scoped Gmail mailbox registration; OAuth secrets remain external."""
+
+    __tablename__ = "mailbox_connections"
+    __table_args__ = (
+        CheckConstraint("provider = 'gmail'", name="ck_mailbox_provider"),
+        CheckConstraint(
+            "status IN ('pending_authorization', 'connected', 'paused', 'revoked', 'error')",
+            name="ck_mailbox_status",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id"], ["tenants.id"], name="fk_mailbox_connections_tenant"
+        ),
+        UniqueConstraint("tenant_id", "id", name="uq_mailbox_tenant_id"),
+        UniqueConstraint(
+            "tenant_id", "provider", "email_address",
+            name="uq_mailbox_tenant_provider_email",
+        ),
+        Index("ix_mailbox_connections_tenant_id", "tenant_id"),
+        Index("ix_mailbox_tenant_status", "tenant_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    provider: Mapped[str] = mapped_column(String(24), default="gmail", nullable=False)
+    email_address: Mapped[str] = mapped_column(String(254), nullable=False)
+    display_label: Mapped[str] = mapped_column(String(120), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32), default="pending_authorization", nullable=False
+    )
+    token_secret_ref: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    authorized_by_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    connected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class MailboxSyncState(Base):
+    """Mailbox synchronization cursor and status, scoped to its owning tenant."""
+
+    __tablename__ = "mailbox_sync_states"
+    __table_args__ = (
+        CheckConstraint(
+            "sync_mode IN ('historical_import', 'incremental')",
+            name="ck_mailbox_sync_mode",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id"], ["tenants.id"], name="fk_mailbox_sync_states_tenant"
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "mailbox_id"],
+            ["mailbox_connections.tenant_id", "mailbox_connections.id"],
+            name="fk_mailbox_sync_tenant",
+        ),
+        UniqueConstraint(
+            "tenant_id", "mailbox_id", "sync_mode", name="uq_mailbox_sync_mode"
+        ),
+        Index("ix_mailbox_sync_states_tenant_id", "tenant_id"),
+        Index("ix_mailbox_sync_states_mailbox_id", "mailbox_id"),
+        Index("ix_mailbox_sync_tenant_mailbox", "tenant_id", "mailbox_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    mailbox_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    sync_mode: Mapped[str] = mapped_column(String(24), nullable=False)
+    provider_cursor: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    is_complete: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    last_success_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error_code: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class ImportedMailMessage(Base):
+    """Imported message provenance; raw message bodies are not stored in this row."""
+
+    __tablename__ = "imported_mail_messages"
+    __table_args__ = (
+        CheckConstraint(
+            "review_status IN ('pending_review', 'approved', 'rejected')",
+            name="ck_imported_mail_review_status",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id"], ["tenants.id"], name="fk_imported_mail_messages_tenant"
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "mailbox_id"],
+            ["mailbox_connections.tenant_id", "mailbox_connections.id"],
+            name="fk_imported_mail_mailbox_tenant",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "document_id"],
+            ["documents.tenant_id", "documents.id"],
+            name="fk_imported_mail_document_tenant",
+        ),
+        UniqueConstraint(
+            "tenant_id", "mailbox_id", "provider_message_id",
+            name="uq_imported_mail_provider_message",
+        ),
+        Index("ix_imported_mail_messages_tenant_id", "tenant_id"),
+        Index("ix_imported_mail_messages_mailbox_id", "mailbox_id"),
+        Index(
+            "ix_imported_mail_review_queue",
+            "tenant_id", "review_status", "received_at",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    mailbox_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    provider_message_id: Mapped[str] = mapped_column(String(512), nullable=False)
+    provider_thread_id: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    content_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    review_status: Mapped[str] = mapped_column(
+        String(24), default="pending_review", nullable=False
+    )
+    document_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+    imported_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class MailboxOAuthState(Base):
+    """Single-use OAuth transaction metadata; only secret references are persisted."""
+
+    __tablename__ = "mailbox_oauth_states"
+    __table_args__ = (
+        CheckConstraint(
+            "length(state_hash) >= 64", name="ck_mailbox_oauth_state_hash"
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id"], ["tenants.id"], name="fk_mailbox_oauth_states_tenant"
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "mailbox_id"],
+            ["mailbox_connections.tenant_id", "mailbox_connections.id"],
+            name="fk_mailbox_oauth_state_mailbox_tenant",
+        ),
+        UniqueConstraint("state_hash", name="uq_mailbox_oauth_state_hash"),
+        Index("ix_mailbox_oauth_states_tenant_id", "tenant_id"),
+        Index("ix_mailbox_oauth_states_mailbox_id", "mailbox_id"),
+        Index(
+            "ix_mailbox_oauth_state_expiry", "expires_at", "consumed_at"
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    mailbox_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    actor_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    state_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    nonce_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    pkce_verifier_secret_ref: Mapped[str] = mapped_column(String(512), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+

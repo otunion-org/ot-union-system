@@ -1,13 +1,13 @@
 """Add optional expiry to electronic signature requests.
 
 Revision ID: 0015_signature_request_expiry
-Revises: 0014_signature_evidence_participant_fk
+Revises: 0014_sig_evidence_participant
 """
 from alembic import op
 import sqlalchemy as sa
 
 revision = "0015_signature_request_expiry"
-down_revision = "0014_signature_evidence_participant_fk"
+down_revision = "0014_sig_evidence_participant"
 branch_labels = None
 depends_on = None
 

@@ -13,6 +13,17 @@ depends_on = None
 
 
 def upgrade() -> None:
+    # Ensure the referenced composite key exists before creating the FK.
+    bind = op.get_bind()
+    unique_keys = {
+        tuple(item["column_names"])
+        for item in sa.inspect(bind).get_unique_constraints("document_versions")
+    }
+    if ("tenant_id", "id") not in unique_keys:
+        with op.batch_alter_table("document_versions") as batch_op:
+            batch_op.create_unique_constraint(
+                "uq_document_version_tenant_id", ["tenant_id", "id"]
+            )
     op.create_table(
         "signature_requests",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -30,6 +41,7 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(["tenant_id", "document_id"], ["documents.tenant_id", "documents.id"], name="fk_signature_request_document_tenant"),
         sa.ForeignKeyConstraint(["tenant_id", "document_version_id"], ["document_versions.tenant_id", "document_versions.id"], name="fk_signature_request_version_tenant"),
         sa.PrimaryKeyConstraint("id"),
+        sa.UniqueConstraint("tenant_id", "id", name="uq_signature_request_tenant_id"),
     )
     op.create_index("ix_signature_requests_tenant_id", "signature_requests", ["tenant_id"])
     op.create_index("ix_signature_request_tenant_status", "signature_requests", ["tenant_id", "status", "created_at"])

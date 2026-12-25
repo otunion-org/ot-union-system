@@ -37,6 +37,7 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("tenant_id", "document_id", "version_number", name="uq_document_version_number"),
+        sa.UniqueConstraint("tenant_id", "id", name="uq_document_version_tenant_id"),
         sa.UniqueConstraint("storage_key", name="uq_document_version_storage_key"),
     )
     op.create_index(
