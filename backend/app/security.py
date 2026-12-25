@@ -12,12 +12,36 @@ from app.settings import settings
 
 bearer = HTTPBearer(auto_error=False)
 
+# Role-to-permission mapping. IdP role claims must be explicitly assigned by an
+# authorized administrator; a role name supplied by the client is never trusted.
+ROLE_SCOPES: dict[str, frozenset[str]] = {
+    "union_chair": frozenset({
+        "members:read", "members:write", "circles:read", "circles:write",
+        "documents:read", "documents:write", "documents:assign",
+        "meetings:read", "meetings:write", "tasks:read", "tasks:write",
+        "audit:read", "access:manage",
+    }),
+    "secretary": frozenset({
+        "circles:read", "documents:read", "documents:write", "documents:assign",
+        "meetings:read", "meetings:write", "tasks:read", "tasks:write",
+    }),
+    "circle_leader": frozenset({
+        "members:read", "circles:read", "meetings:read", "tasks:read", "tasks:write",
+    }),
+    "finance_officer": frozenset({"finance:read", "finance:write"}),
+    "legal_officer": frozenset({"legal:read", "legal:write"}),
+    "member": frozenset({"profile:read", "profile:write"}),
+    "public": frozenset({"public:read"}),
+}
+
 
 @dataclass(frozen=True)
 class Principal:
     subject: str
     tenant_id: str
     scopes: frozenset[str]
+    roles: frozenset[str]
+    circle_id: str | None
 
 
 @lru_cache(maxsize=1)
@@ -30,7 +54,7 @@ def _jwks_client() -> PyJWKClient:
 def get_current_principal(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
 ) -> Principal:
-    """Validate an OIDC access token; reject all protected access if IdP is unset."""
+    """Validate OIDC token and read server-issued role/circle claims."""
     if not settings.oidc_issuer or not settings.oidc_audience or not settings.oidc_jwks_url:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -52,6 +76,8 @@ def get_current_principal(
         subject = claims.get("sub")
         tenant_id = claims.get("tenant_id")
         raw_scopes = claims.get("scope", "")
+        raw_roles = claims.get("roles", [])
+        raw_circle_id = claims.get("circle_id")
         if not isinstance(subject, str) or not subject:
             raise ValueError("Missing subject")
         if not isinstance(tenant_id, str) or not tenant_id:
@@ -59,15 +85,31 @@ def get_current_principal(
         tenant_id = str(uuid.UUID(tenant_id))
         if not isinstance(raw_scopes, str):
             raise ValueError("Invalid scope claim")
-        scopes = frozenset(raw_scopes.split())
-        return Principal(subject=subject, tenant_id=tenant_id, scopes=scopes)
+        if not isinstance(raw_roles, list) or not all(isinstance(role, str) for role in raw_roles):
+            raise ValueError("Invalid roles claim")
+        circle_id = str(uuid.UUID(raw_circle_id)) if raw_circle_id else None
+        return Principal(
+            subject=subject,
+            tenant_id=tenant_id,
+            scopes=frozenset(raw_scopes.split()),
+            roles=frozenset(raw_roles),
+            circle_id=circle_id,
+        )
     except (PyJWTError, ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=401, detail="Invalid access token") from exc
 
 
 def require_scope(required_scope: str):
     def dependency(principal: Principal = Depends(get_current_principal)) -> Principal:
-        if required_scope not in principal.scopes:
+        role_scopes = frozenset().union(*(ROLE_SCOPES.get(role, frozenset()) for role in principal.roles))
+        if required_scope not in principal.scopes and required_scope not in role_scopes:
             raise HTTPException(status_code=403, detail="Insufficient scope")
         return principal
     return dependency
+
+
+def enforce_circle_access(principal: Principal, member_circle_id: uuid.UUID | None) -> None:
+    """Restrict circle leaders to their assigned circle; never trust client filters."""
+    if "circle_leader" in principal.roles:
+        if principal.circle_id is None or str(member_circle_id) != principal.circle_id:
+            raise HTTPException(status_code=404, detail="Member not found")
