@@ -873,3 +873,32 @@ PR #24-ийн `integration/otunion-unified-platform` салбарын эх ко�
 Үнэлгээ: PR #24 нь UI болон туршилтын ажлын орчны хувьд хэрэгтэй суурь. Гэхдээ localStorage demo, API authentication, member-data authorization, tenant/circle scope, audit trail, server-side document storage, browser security, CI/build баталгааг шийдээгүй тул production-д шууд гаргах боломжгүй.
 
 Шийдвэр: PR #24-ийг бүхлээр нь merge хийхгүй. Давхардсан файлуудыг #51/#16-тай тулгаж, хэрэгтэй UI-г backend auth ба эрхийн загвартай холбож, staging тест хийсний дараа тус тусад нь нэгтгэнэ. Production branch, Render, DNS-д өөрчлөлт хийгээгүй.
+
+## 33. OTU-0061 — PR #51 backend, authorization, storage ба deployment аудит
+
+2026-12-26-ны аудит:
+- PR #51: `Integrate main platform modules into Render deployment branch`; base `main`, head `main`, head SHA `7c85174298ee9f2ea9e9903deb1ed530376dfd7c`; open, `mergeable=false`. 121 өөрчлөгдсөн файлтай.
+- PR #16 мөн open, `mergeable=false`; backend Dockerfile, backend deployment docs, backend CI workflow зэрэг файлууд PR #51-тэй давхцаж байна. #51/#16-ийг бүхлээр нь нэгтгэхгүй.
+
+Эерэг суурь:
+- OIDC JWT баталгаажуулалт нь issuer, audience, JWKS, RS256 болон exp/iat/iss/aud/sub шаарддаг.
+- Tenant ID болон role/scope claim-ийг token-оос уншдаг; members endpoint-үүд tenant-аар тусгаарлагдсан.
+- Гишүүний жагсаалтад circle_leader-ийн circle_id шүүлтүүр байна; ганцаарчилсан гишүүний уншилтад мөн тойргийн хяналт байна.
+- Баримтын storage adapter нь filesystem-ийг зөвхөн development/test-д зөвшөөрч, S3-compatible private bucket, quarantine/clean төлөв, SHA-256 checksum, хэмжээний хязгаарлалт болон malware scan урсгалын суурьтай.
+- Document download нь tenant/document/version ownership шалгаж, clean object key шаардаж, download audit event үүсгэдэг.
+- Docker image non-root хэрэглэгч ашигладаг; CI workflow compile, pytest, Alembic upgrade болон Docker build алхмуудтай.
+
+Production-д нэвтрүүлэхээс өмнө засах шаардлагатай:
+1. **Тойргийн эрхийн зөрүү:** `circle_leader` role-д `tasks:read` болон `tasks:write` өгсөн боловч `tasks.py` жагсаалт, dashboard, task үүсгэх/төлөв өөрчлөх endpoint-үүд зөвхөн tenant-аар шүүж байна; `circle_id`-аар хязгаарлахгүй. Иймээс тойргийн тэргүүлэгчид tenant доторх бусад тойргийн даалгавар, тайланг харах/өөрчлөх эрсдэлтэй.
+2. **Баримтын тойргийн хязгаарлалт:** document endpoint-үүд tenant-аар шүүж байгаа ч circle leader-ийн тойргийн түвшний хязгаарлалт харагдсангүй. Мөн `documents:read/write/assign` нь role map-д circle_leader-д өгөөгүй ч IdP scope claim-ээр нэмэлт эрх орж ирэх боломжтой тул backend дээрх объектын түвшний тойргийн шалгалтыг заавал хийх хэрэгтэй.
+3. **Хурлын мэдээлэл:** meetings/attendance/minutes endpoint-үүд tenant-аар тусгаарлагдсан; meeting/record түвшний circle scope харагдсангүй. IdP-ээс meetings scope олгогдсон хэрэглэгч тойрог хоорондын өгөгдөлд хүрэх эсэхийг тусгайлан тестлэх шаардлагатай.
+4. **Эрхийн загварын бүрэн байдал:** token дахь `roles` ба `scope` claim-ийг IdP дээр зөвхөн эрх бүхий админ олгодог тохиргоо, provisioning, эрх цуцлалт, MFA болон 15 тойргийн бодит хэрэглэгчийн mapping-ийг энэ кодын шалгалтаар баталгаажуулах боломжгүй.
+5. **Storage/production тохиргоо:** S3 adapter байгаа нь production bucket private policy, IAM least privilege, backup/restore, retention, malware scanner availability, key rotation болон Render persistent storage тохиргоог батлахгүй. Эдгээр нь environment/staging дээр тусдаа шалгагдана.
+6. **CI coverage:** PR #51-ийн backend-ci workflow нь compile, pytest, Alembic upgrade, Docker build хийдэг боловч энэ workflow өөрөө PostgreSQL service/container lifecycle test ажиллуулахгүй. Өмнөх recovery CI-ийн PostgreSQL 16 амжилтыг энэ PR-ийн head commit-д автоматаар хамааруулж болохгүй.
+
+Шийдвэр:
+- PR #51-ийн backend нь OIDC, tenant-aware API, document storage, meetings/tasks болон audit-ийн хэрэгтэй суурь агуулж байна.
+- Гэхдээ circle-level authorization-ийн зөрүү нь OT UNION-ийн 15 тойргийн нэвтрэх эрхийн баталсан шаардлагад нийцэхгүй тул засвар, negative authorization tests, PostgreSQL CI болон staging verification-гүйгээр production-д гаргахгүй.
+- Дараагийн ажил: tasks/documents/meetings/attendance/minutes-д circle ownership болон role scope enforcement нэмэх; tenant/circle cross-access 403/404 тест бичих; PR #16-тай Docker/CI файлын зөрчлийг шийдэх.
+
+Хязгаарлалт: Энэ бол PR diff болон эх кодын статик аудит. GitHub Actions-ийг PR #51 head дээр шинээр ажиллуулаагүй; production Render, database, DNS болон www.otunion.org-д ямар ч өөрчлөлт хийгээгүй.
