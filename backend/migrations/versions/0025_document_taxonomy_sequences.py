@@ -1,7 +1,7 @@
 """Add tenant-scoped document taxonomy and registration sequence buckets.
 
 Revision ID: 0024_document_taxonomy_sequences
-Revises: 0024_mailbox_permission_vocabulary
+Revises: 0024_mailbox_permissions
 """
 from alembic import op
 import sqlalchemy as sa
@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timezone
 
 revision = "0025_document_taxonomy_sequences"
-down_revision = "0024_mailbox_permission_vocabulary"
+down_revision = "0024_mailbox_permissions"
 branch_labels = None
 depends_on = None
 
