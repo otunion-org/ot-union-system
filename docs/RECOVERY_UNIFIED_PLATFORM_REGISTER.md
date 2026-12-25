@@ -222,3 +222,37 @@ GitHub-аас зургаан migration файлыг дахин уншиж, revis
 - Mailbox/Gmail модуль болон `models.py`-ийн өргөтгөлүүдийг энэ PR-д бүрэн хуулж оруулаагүй. Model/migration/test нийцлийг тусдаа ажлаар хийнэ.
 - Миграци зөвхөн revision graph түвшинд шалгагдсан; цэвэр PostgreSQL дээр бодитоор туршаагүй.
 - PR draft хэвээр; production deploy хийгдээгүй.
+
+
+## 13. Баримт бичгийн хамгаалалттай файл урсгал — нэмэлт аудит ба нийтийн мэдээлэл
+
+2026-12-25-нд `feature/document-ingestion-quarantine-pipeline` салбарын өөрчлөлтийг recovery салбартай харьцуулж шалгав.
+- Хоёр салбарын түүх ихээхэн зөрүүтэй: compare үр дүнд `diverged`, recovery тал 332 commit-оор түрүүлсэн, нөгөө тал 111 commit-оор түрүүлсэн гэж гарсан. Иймд уг салбарыг бүхэлд нь merge хийхгүй.
+- Нөгөө салбарт `DocumentIngestionService`, ClamAV INSTREAM scanner, private filesystem/S3 storage adapter, document upload route болон тусгай тестүүд байгааг статик байдлаар уншиж баталгаажуулав.
+- Урсгалын санаа: PDF magic bytes шалгах → quarantine хадгалалт → malware scan → цэвэр файлыг clean төлөвт шилжүүлэх → metadata/version/audit бүртгэх.
+- Scanner тохируулаагүй эсвэл ажиллахгүй үед upload-ийг хаах fail-closed зарчим туссан.
+- S3 adapter нь public ACL тохируулахгүй, server-side encryption хүсдэг. Гэхдээ provider bucket policy, public access block, KMS, versioning, lifecycle болон бодит IAM эрхийг код дангаараа батлахгүй.
+- Одоогийн recovery салбарт эдгээр модулийг хуулж оруулаагүй. Model, router, dependency, migration, OIDC болон тестийн нийцлийг тусдаа шалгаж байж дараагийн PR үүсгэнэ.
+- Энэ удаагийн шалгалт нь GitHub эх кодын статик уншилт; pytest, ClamAV daemon, S3 provider, PostgreSQL дээр ажиллуулсан тест биш.
+
+### Нийтийн сайтад нэмсэн мэдээлэл
+
+- `web/development.html` — OT UNION системийн хөгжүүлэлтийн чиглэл, үе шат, дараагийн ажлын дарааллыг олон нийтэд зориулан тайлбарласан хуудас.
+- `web/index.html` — нүүр хуудасны үндсэн цэсэнд “Хөгжүүлэлтийн явц” холбоос нэмэв.
+- Нийтийн хуудсанд серверийн нэр, дотоод branch/PR, нэвтрэх эрхийн бүтэц, сул тал, нууц тохиргоо, хувийн баримтын мэдээлэл оруулаагүй.
+- Нийтийн хуудсанд байгаа төлөвүүд нь хөгжүүлэлтийн тойм; production-д нэвтэрсэн гэсэн мэдэгдэл биш.
+
+### Энэ удаагийн хадгалалтын баталгаа
+
+- Нийтийн хуудасны commit: `200dd74eb471f7c0066a5467c2e1591bb83cc834`
+- Нүүр хуудасны холбоосын commit: `306d3d2a34bddafaf97257ae1d77a5a6d95d0ec7`
+- Хоёр өөрчлөлт хоёулаа `recovery/unified-platform-baseline-2026-12-25` салбарт хадгалагдсан.
+- Энэ нь GitHub repository-д хадгалсан өөрчлөлт; Render/Vercel production deployment хийсэн гэсэн үг биш.
+
+### Дараагийн үргэлжлэх цэг
+
+1. Recovery branch дахь migration/model-ийн бодит нийцлийг дахин шалгах.
+2. Quarantine/storage модулиас тусгаарлаж авах боломжтой файлуудыг сонгож, одоогийн model ба settings-тэй нийцүүлэх.
+3. Upload/download эрхийн шалгалт, malware failure, DB/object-storage тасалдлын нөхөн сэргээх тест нэмэх.
+4. Цэвэр PostgreSQL болон тусгаарласан staging орчинд тестлэсний дараа л PR-д оруулах.
+5. PR #53 draft хэвээр үлдэнэ; merge, production deploy, DNS болон өгөгдлийн сангийн өөрчлөлт хийхгүй.
