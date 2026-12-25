@@ -294,3 +294,28 @@ class TaskCompletionReport(Base):
     reviewer_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
     review_note: Mapped[str | None] = mapped_column(String(2000), nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MeetingAttendance(Base):
+    """Tenant-scoped attendance record for one participant at a meeting."""
+    __tablename__ = "meeting_attendance"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "meeting_id", "attendee_subject", name="uq_meeting_attendance_person"),
+        ForeignKeyConstraint(
+            ["tenant_id", "meeting_id"],
+            ["meetings.tenant_id", "meetings.id"],
+            name="fk_meeting_attendance_tenant_meeting",
+        ),
+        Index("ix_meeting_attendance_tenant_meeting_status", "tenant_id", "meeting_id", "status"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    attendee_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(180), nullable=False)
+    responsible_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="present", nullable=False)
+    note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    recorded_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
