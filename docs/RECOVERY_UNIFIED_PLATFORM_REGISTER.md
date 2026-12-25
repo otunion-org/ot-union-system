@@ -681,3 +681,39 @@ Main болон recovery branch-ийн дараах файлуудыг GitHub-а
 
 Энэ өөрчлөлт нь GitHub source branch дээрх кодын өөрчлөлт. Runtime, staging, production баталгаажуулалт биш. Production DB, Render, DNS-д өөрчлөлт хийгээгүй.
 
+## 21. Mailbox ORM загваруудыг recovery migration-тэй нийцүүлэв
+
+2026-12-25-нд `backend/app/models.py` файлд migration 0022/0023-ын хүснэгтүүдэд зориулсан дөрвөн ORM class нэмэв:
+
+- `MailboxConnection` → `mailbox_connections`
+- `MailboxSyncState` → `mailbox_sync_states`
+- `ImportedMailMessage` → `imported_mail_messages`
+- `MailboxOAuthState` → `mailbox_oauth_states`
+
+### Загварын хамгаалалт
+- Mailbox бүр tenant-д харьяалагдана; provider нь одоогоор Gmail гэж хязгаарлагдсан.
+- Sync cursor нь mailbox + tenant composite FK-ээр холбогдоно.
+- Импортолсон имэйл нь эх mailbox болон тухайн tenant-ийн document-той холбогдоно.
+- OAuth state нь зөвхөн state/nonce hash болон PKCE secret reference хадгална. OAuth token, PKCE verifier-ийн бодит нууц утгыг ORM талбарт хадгалахгүй.
+- Давхардсан provider message ID, OAuth state hash, sync mode-ийг unique constraint хязгаарлана.
+
+### Өөрчлөлт
+- File: `backend/app/models.py`
+- Commit: `803e7d1664c17a2830242ed7c893a19fbe8025b8`
+- Өмнөх blob SHA: `948867f202629369f813ec5ddc2fa1e40dca448a`
+- Шинэ blob SHA: `351091f9873e50a894224cf5b7c2f62173d41818`
+
+### Статик шалгалтын хүрээ
+Migration 0022/0023 дахь багана, constraint, index-ийн нэр болон төрлийг эх кодтой тулган ORM загвар гаргасан. Alembic env нь `app.models`-ийг импортолдог тул эдгээр class-ууд metadata-д бүртгэгдэхээр нэг файлд байрласан.
+
+### Хийгдээгүй / анхаарах зүйл
+- Python compile болон SQLAlchemy mapper import test хараахан ажиллуулаагүй.
+- PostgreSQL дээр migration/metadata parity test хийгдээгүй.
+- OAuth callback, Gmail API sync, secret manager холболт, permission enforcement хийгдээгүй.
+- Migration 0024-ийн permission vocabulary нь permission grant биш; ямар ч role-д mailbox эрх автоматаар олгоогүй.
+- Mailbox-оос орж ирсэн имэйл шууд албан бичиг болохгүй; хүний review/approve процесс шаардлагатай.
+
+Дараагийн алхам: model import/compile test, дараа нь migration parity test. Дараа нь Gmail OAuth болон sync service-ийг permission enforcement-тэй, нууц утгыг secret manager-т хадгалдаг байдлаар тусад нь хөгжүүлнэ.
+
+Энэ commit нь GitHub source кодын өөрчлөлт. Runtime, staging, production баталгаажуулалт биш. Production DB, Render, DNS-д өөрчлөлт хийгээгүй.
+
