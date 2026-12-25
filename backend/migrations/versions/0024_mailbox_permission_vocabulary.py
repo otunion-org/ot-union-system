@@ -1,6 +1,6 @@
 """Seed mailbox permission vocabulary without granting any role access.
 
-Revision ID: 0024_mailbox_permission_vocabulary
+Revision ID: 0024_mailbox_permissions
 Revises: 0023_mailbox_oauth_state
 """
 from datetime import datetime, timezone
@@ -9,7 +9,7 @@ import uuid
 from alembic import op
 import sqlalchemy as sa
 
-revision = "0024_mailbox_permission_vocabulary"
+revision = "0024_mailbox_permissions"
 down_revision = "0023_mailbox_oauth_state"
 branch_labels = None
 depends_on = None
