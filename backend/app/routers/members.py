@@ -8,18 +8,19 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import AuditEvent, Circle, Member
 from app.schemas import MemberCircleUpdate, MemberCreate, MemberRead, MemberStatusUpdate
-from app.security import Principal, require_scope
+from app.security import Principal, enforce_circle_access, require_scope
 
 router = APIRouter(prefix="/members", tags=["members"])
 
 
-def _member_for_tenant(db: Session, member_id: uuid.UUID, tenant_id: uuid.UUID) -> Member:
+def _member_for_tenant(db: Session, member_id: uuid.UUID, principal: Principal) -> Member:
     member = db.scalar(select(Member).where(
         Member.id == member_id,
-        Member.tenant_id == tenant_id,
+        Member.tenant_id == uuid.UUID(principal.tenant_id),
     ))
     if member is None:
         raise HTTPException(status_code=404, detail="Member not found")
+    enforce_circle_access(principal, member.circle_id)
     return member
 
 
@@ -29,9 +30,13 @@ def list_members(
     db: Session = Depends(get_db),
 ) -> list[Member]:
     tenant_id = uuid.UUID(principal.tenant_id)
+    statement = select(Member).where(Member.tenant_id == tenant_id)
+    if "circle_leader" in principal.roles:
+        if principal.circle_id is None:
+            raise HTTPException(status_code=403, detail="Circle assignment is required")
+        statement = statement.where(Member.circle_id == uuid.UUID(principal.circle_id))
     return list(db.scalars(
-        select(Member).where(Member.tenant_id == tenant_id)
-        .order_by(Member.created_at.desc()).limit(200)
+        statement.order_by(Member.created_at.desc()).limit(200)
     ).all())
 
 
@@ -41,7 +46,7 @@ def get_member(
     principal: Principal = Depends(require_scope("members:read")),
     db: Session = Depends(get_db),
 ) -> Member:
-    return _member_for_tenant(db, member_id, uuid.UUID(principal.tenant_id))
+    return _member_for_tenant(db, member_id, principal)
 
 
 @router.post("", response_model=MemberRead, status_code=status.HTTP_201_CREATED)
@@ -51,6 +56,8 @@ def create_member(
     db: Session = Depends(get_db),
 ) -> Member:
     tenant_id = uuid.UUID(principal.tenant_id)
+    if "circle_leader" in principal.roles:
+        raise HTTPException(status_code=403, detail="Circle leaders cannot create member records")
     if payload.circle_id is not None:
         circle = db.scalar(select(Circle).where(
             Circle.id == payload.circle_id,
@@ -88,7 +95,9 @@ def update_member_status(
     db: Session = Depends(get_db),
 ) -> Member:
     tenant_id = uuid.UUID(principal.tenant_id)
-    member = _member_for_tenant(db, member_id, tenant_id)
+    member = _member_for_tenant(db, member_id, principal)
+    if "circle_leader" in principal.roles:
+        raise HTTPException(status_code=403, detail="Circle leaders cannot change membership status")
     if member.status == payload.status:
         return member
     member.status = payload.status
@@ -109,7 +118,9 @@ def update_member_circle(
     db: Session = Depends(get_db),
 ) -> Member:
     tenant_id = uuid.UUID(principal.tenant_id)
-    member = _member_for_tenant(db, member_id, tenant_id)
+    member = _member_for_tenant(db, member_id, principal)
+    if "circle_leader" in principal.roles:
+        raise HTTPException(status_code=403, detail="Circle leaders cannot reassign members")
     if payload.circle_id is not None:
         circle = db.scalar(select(Circle).where(
             Circle.id == payload.circle_id,
