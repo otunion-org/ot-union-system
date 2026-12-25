@@ -39,8 +39,13 @@ export async function checkPortalConnection({ signal } = {}) {
       typeof identity.tenant_id !== "string" || !Array.isArray(identity.scopes)) {
     throw new PortalApiError("Нэвтрэлтийн мэдээллийн бүтэц буруу байна.", 200, "invalid_identity");
   }
-  return {
-    identity,
-    canReadDocuments: identity.scopes.includes("documents:read"),
-  };
+  return { identity, canReadTasks: identity.scopes.includes("tasks:read") };
+}
+
+export async function getTaskDashboard({ signal } = {}) {
+  return get("/tasks/dashboard", signal);
+}
+
+export async function getTasks({ limit = 8, signal } = {}) {
+  return get(`/tasks?limit=${encodeURIComponent(limit)}`, signal);
 }
