@@ -308,3 +308,33 @@ class MeetingAttendanceRead(BaseModel):
     note: str | None
     recorded_by: str
     recorded_at: datetime
+
+class MeetingMinutesCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    chairperson: str = Field(min_length=1, max_length=180)
+    secretary: str = Field(min_length=1, max_length=180)
+    summary: str = Field(min_length=1, max_length=5000)
+    discussion: str = Field(min_length=1, max_length=10000)
+    voting_record: str | None = Field(default=None, max_length=5000)
+    resolutions: str = Field(min_length=1, max_length=10000)
+    attachments_note: str | None = Field(default=None, max_length=2000)
+    status: Literal["draft", "final"] = "draft"
+    change_note: str = Field(min_length=1, max_length=500)
+
+
+class MeetingMinutesRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    meeting_id: uuid.UUID
+    version_number: int
+    chairperson: str
+    secretary: str
+    summary: str
+    discussion: str
+    voting_record: str | None
+    resolutions: str
+    attachments_note: str | None
+    status: str
+    change_note: str
+    created_by: str
+    created_at: datetime
