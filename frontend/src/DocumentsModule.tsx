@@ -1,97 +1,103 @@
-import { useMemo, useState, type FormEvent } from "react";
-import { FilePlus2, Search, Filter, CalendarClock, FileText, X, CheckCircle2 } from "lucide-react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
+import { FilePlus2, Search, Filter, CalendarClock, FileText, X, CheckCircle2, RefreshCw, ShieldAlert } from "lucide-react";
 
-type Direction = "Ирсэн" | "Явсан" | "Дотоод";
-type Status = "Бүртгэсэн" | "Хариу хүлээж байна" | "Шийдвэрлэж байна" | "Хаасан";
+type Direction = "incoming" | "outgoing" | "internal";
+type ApiStatus = "registered" | "in_progress" | "waiting_reply" | "closed";
 type DocumentRow = {
-  id: number; regNo: string; direction: Direction; subject: string; sender: string;
-  receivedAt: string; dueDate: string; owner: string; status: Status;
+  id: string; document_id: string; direction: Direction; subject: string;
+  organization: string | null; created_at: string; due_at: string | null;
+  owner_subject: string | null; status: ApiStatus; classification: string;
 };
-
-const initialRows: DocumentRow[] = [
-  { id: 1, regNo: "ИР-2026-001", direction: "Ирсэн", subject: "Хамтын гэрээний хэрэгжилтийн мэдээлэл ирүүлэх тухай", sender: "Оюу Толгой ХХК", receivedAt: "2026-12-18", dueDate: "2026-12-28", owner: "Нарийн бичгийн дарга", status: "Хариу хүлээж байна" },
-  { id: 2, regNo: "ЯВ-2026-001", direction: "Явсан", subject: "Ажлын хэсгийн уулзалт товлох тухай", sender: "Хүний нөөцийн газар", receivedAt: "2026-12-16", dueDate: "2026-12-23", owner: "Хорооны дарга", status: "Шийдвэрлэж байна" },
-  { id: 3, regNo: "ДОТ-2026-001", direction: "Дотоод", subject: "2027 оны ажлын төлөвлөгөө боловсруулах", sender: "Хорооны ажлын алба", receivedAt: "2026-12-12", dueDate: "2026-12-30", owner: "Ажлын алба", status: "Бүртгэсэн" },
-];
+const API=(import.meta.env.VITE_API_BASE_URL||"").replace(/\\/$/,"");
+const directions:Record<Direction,string>={incoming:"Ирсэн",outgoing:"Явсан",internal:"Дотоод"};
+const statuses:Record<ApiStatus,string>={registered:"Бүртгэсэн",in_progress:"Шийдвэрлэж байна",waiting_reply:"Хариу хүлээж байна",closed:"Хаасан"};
 
 export default function DocumentsModule() {
-  const [rows, setRows] = useState<DocumentRow[]>(initialRows);
-  const [showForm, setShowForm] = useState(false);
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("Бүгд");
-  const [direction, setDirection] = useState<Direction>("Ирсэн");
-  const [subject, setSubject] = useState("");
-  const [sender, setSender] = useState("");
-  const [dueDate, setDueDate] = useState("");
-  const [owner, setOwner] = useState("");
-  const [notice, setNotice] = useState("");
+  const [rows,setRows]=useState<DocumentRow[]>([]);
+  const [token,setToken]=useState("");
+  const [showForm,setShowForm]=useState(false);
+  const [query,setQuery]=useState("");
+  const [filter,setFilter]=useState("Бүгд");
+  const [direction,setDirection]=useState<Direction>("incoming");
+  const [subject,setSubject]=useState("");
+  const [organization,setOrganization]=useState("");
+  const [documentId,setDocumentId]=useState("");
+  const [owner,setOwner]=useState("");
+  const [dueDate,setDueDate]=useState("");
+  const [classification,setClassification]=useState("internal");
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
 
-  const visible = useMemo(() => rows.filter((row) => {
-    const matchesQuery = [row.regNo, row.subject, row.sender, row.owner].join(" ").toLowerCase().includes(query.toLowerCase());
-    return matchesQuery && (filter === "Бүгд" || row.status === filter);
-  }), [rows, query, filter]);
+  const request=useCallback(async(path:string,init:RequestInit={})=>{
+    if(!API)throw new Error("VITE_API_BASE_URL тохируулаагүй байна.");
+    if(!token.trim())throw new Error("Эрх бүхий access token оруулна уу.");
+    const response=await fetch(API+path,{...init,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token.trim(),...(init.headers||{})}});
+    if(!response.ok){let detail="API хүсэлт амжилтгүй ("+response.status+")";try{const data=await response.json();detail=data.detail||detail;}catch{}throw new Error(detail);}
+    return response.status===204?null:response.json();
+  },[token]);
 
-  const counts = {
-    total: rows.length,
-    waiting: rows.filter((r) => r.status === "Хариу хүлээж байна").length,
-    active: rows.filter((r) => r.status === "Шийдвэрлэж байна").length,
-    closed: rows.filter((r) => r.status === "Хаасан").length,
-  };
+  const load=useCallback(async()=>{
+    setLoading(true);setError("");setNotice("");
+    try{const data=await request("/documents?limit=200");setRows(Array.isArray(data)?data:[]);setNotice("Серверээс баримтын бүртгэл амжилттай татлаа.");}
+    catch(e){setError(e instanceof Error?e.message:"Баримтын жагсаалт татахад алдаа гарлаа.");}
+    finally{setLoading(false);}
+  },[request]);
 
-  function registerDocument(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const year = new Date().getFullYear();
-    const prefix = direction === "Ирсэн" ? "ИР" : direction === "Явсан" ? "ЯВ" : "ДОТ";
-    const nextNumber = rows.filter((r) => r.direction === direction).length + 1;
-    const row: DocumentRow = {
-      id: Math.max(0, ...rows.map((r) => r.id)) + 1,
-      regNo: `${prefix}-${year}-${String(nextNumber).padStart(3, "0")}`,
-      direction, subject: subject.trim(), sender: sender.trim(),
-      receivedAt: new Date().toISOString().slice(0, 10), dueDate,
-      owner: owner.trim(), status: "Бүртгэсэн",
-    };
-    setRows((current) => [row, ...current]);
-    setSubject(""); setSender(""); setDueDate(""); setOwner("");
-    setShowForm(false);
-    setNotice("Баримтыг туршилтын жагсаалтад нэмлээ. Энэ бүртгэл серверт хадгалагдаагүй.");
+  const visible=useMemo(()=>rows.filter(row=>{
+    const text=[row.document_id,row.subject,row.organization||"",row.owner_subject||""].join(" ").toLowerCase();
+    return text.includes(query.toLowerCase())&&(filter==="Бүгд"||statuses[row.status]===filter);
+  }),[rows,query,filter]);
+  const counts={total:rows.length,waiting:rows.filter(r=>r.status==="waiting_reply").length,active:rows.filter(r=>r.status==="in_progress").length,closed:rows.filter(r=>r.status==="closed").length};
+
+  async function registerDocument(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();setError("");setNotice("");
+    try{
+      await request("/documents",{method:"POST",body:JSON.stringify({
+        document_id:documentId.trim(),direction,document_type:"correspondence",classification,
+        subject:subject.trim(),organization:organization.trim()||null,owner_subject:owner.trim()||null,
+        due_at:dueDate?new Date(dueDate+"T23:59:00+08:00").toISOString():null
+      })});
+      setSubject("");setOrganization("");setDocumentId("");setOwner("");setDueDate("");setShowForm(false);
+      setNotice("Баримтыг серверийн бүртгэлд хадгаллаа.");await load();
+    }catch(e){setError(e instanceof Error?e.message:"Баримт хадгалахад алдаа гарлаа.");}
   }
-
-  function updateStatus(id: number, status: Status) {
-    setRows((current) => current.map((r) => r.id === id ? { ...r, status } : r));
+  async function updateStatus(id:string,status:ApiStatus){
+    setError("");setNotice("");
+    try{await request("/documents/"+id+"/status",{method:"PATCH",body:JSON.stringify({status})});setRows(current=>current.map(row=>row.id===id?{...row,status}:row));setNotice("Баримтын төлөв шинэчлэгдлээ.");}
+    catch(e){setError(e instanceof Error?e.message:"Төлөв шинэчлэхэд алдаа гарлаа.");}
   }
 
   return <section className="documents-view">
     <div className="documents-heading">
-      <div><div className="eyebrow">DOCUMENT CONTROL</div><h1>Бичиг баримтын удирдлага</h1><p>Ирсэн, явсан болон дотоод баримтын бүртгэл, хариуцах эзэн, хугацаа, шийдвэрлэлтийг хянана.</p></div>
-      <button className="primary-button" onClick={() => { setShowForm(!showForm); setNotice(""); }}><FilePlus2 size={16}/>{showForm ? "Форм хаах" : "Шинэ бичиг бүртгэх"}</button>
+      <div><div className="eyebrow">DOCUMENT CONTROL</div><h1>Бичиг баримтын удирдлага</h1><p>Ирсэн, явсан болон дотоод баримтын бүртгэл, хариуцах эзэн, хугацаа, шийдвэрлэлтийг серверийн API-аар удирдана.</p></div>
+      <div className="document-form-actions"><button className="secondary-button" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Шинэчлэх</button><button className="primary-button" onClick={()=>{setShowForm(!showForm);setNotice("");}}><FilePlus2 size={16}/>{showForm?"Форм хаах":"Шинэ бичиг бүртгэх"}</button></div>
     </div>
-    <div className="demo-warning"><FileText size={17}/><span><strong>Туршилтын өгөгдөл.</strong> Энэ дэлгэцийн жишээ бүртгэл болон таны нэмэх бичиг зөвхөн тухайн нээлттэй хуудасны санах ойд байна. Серверт хадгалах, албан ёсны дугаар олгох, файл хавсаргах боломж хараахан холбогдоогүй.</span></div>
-    {notice && <div className="document-success"><CheckCircle2 size={16}/>{notice}</div>}
-    {showForm && <form className="document-form" onSubmit={registerDocument}>
+    <div className="document-form">
+      <label>Эрх бүхий API access token<input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)} placeholder="Token — зөвхөн энэ дэлгэцийн санах ойд"/></label>
+      <div className="document-form-actions"><button className="primary-button" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/>{loading?"Уншиж байна":"Серверээс бүртгэл татах"}</button><span className="module-footnote">Token-ийг хадгалахгүй. Нэвтрэх/OIDC тохиргоог орлохгүй.</span></div>
+    </div>
+    {error&&<div className="demo-warning"><ShieldAlert size={17}/><span>{error}</span></div>}
+    {notice&&<div className="document-success"><CheckCircle2 size={16}/>{notice}</div>}
+    {showForm&&<form className="document-form" onSubmit={registerDocument}>
       <h2>Шинэ баримтын бүртгэл</h2>
       <div className="document-fields">
-        <label>Баримтын төрөл<select value={direction} onChange={(e) => setDirection(e.target.value as Direction)}><option>Ирсэн</option><option>Явсан</option><option>Дотоод</option></select></label>
-        <label>Илгээгч / Хүлээн авагч<input required value={sender} onChange={(e) => setSender(e.target.value)} placeholder="Байгууллага, нэгж"/></label>
-        <label className="wide">Гарчиг / Товч утга<input required value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Баримтын агуулгыг товч бичнэ үү"/></label>
-        <label>Хариуцах ажилтан<input required value={owner} onChange={(e) => setOwner(e.target.value)} placeholder="Албан тушаал / ажилтан"/></label>
-        <label>Хариу өгөх хугацаа<input type="date" required value={dueDate} onChange={(e) => setDueDate(e.target.value)}/></label>
+        <label>Бүртгэлийн дугаар<input required value={documentId} onChange={e=>setDocumentId(e.target.value)} placeholder="ИР-2026-001"/></label>
+        <label>Баримтын төрөл<select value={direction} onChange={e=>setDirection(e.target.value as Direction)}><option value="incoming">Ирсэн</option><option value="outgoing">Явсан</option><option value="internal">Дотоод</option></select></label>
+        <label>Нууцлалын ангилал<select value={classification} onChange={e=>setClassification(e.target.value)}><option value="public">Нээлттэй</option><option value="internal">Дотоод</option><option value="confidential">Нууц</option><option value="restricted">Хязгаарлагдмал</option></select></label>
+        <label>Байгууллага<input value={organization} onChange={e=>setOrganization(e.target.value)} placeholder="Илгээгч / хүлээн авагч"/></label>
+        <label className="wide">Гарчиг / товч утга<input required value={subject} onChange={e=>setSubject(e.target.value)} placeholder="Баримтын агуулга"/></label>
+        <label>Хариуцах ажилтны эрхийн ID<input value={owner} onChange={e=>setOwner(e.target.value)} placeholder="OIDC subject"/></label>
+        <label>Хариу өгөх хугацаа<input type="date" value={dueDate} onChange={e=>setDueDate(e.target.value)}/></label>
       </div>
-      <div className="document-form-actions"><button type="button" className="secondary-button" onClick={() => setShowForm(false)}><X size={15}/> Болих</button><button type="submit" className="primary-button">Туршилтаар бүртгэх</button></div>
+      <div className="document-form-actions"><button type="button" className="secondary-button" onClick={()=>setShowForm(false)}><X size={15}/> Болих</button><button type="submit" className="primary-button">Серверт хадгалах</button></div>
     </form>}
-    <div className="document-stats">
-      <div><span>Нийт баримт</span><strong>{counts.total}</strong></div>
-      <div><span>Хариу хүлээж байна</span><strong>{counts.waiting}</strong></div>
-      <div><span>Шийдвэрлэж байна</span><strong>{counts.active}</strong></div>
-      <div><span>Хаасан</span><strong>{counts.closed}</strong></div>
-    </div>
-    <div className="document-tools">
-      <div className="document-search"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Дугаар, гарчиг, байгууллага, ажилтнаар хайх"/></div>
-      <label className="document-filter"><Filter size={15}/><select value={filter} onChange={(e) => setFilter(e.target.value)}><option>Бүгд</option><option>Бүртгэсэн</option><option>Хариу хүлээж байна</option><option>Шийдвэрлэж байна</option><option>Хаасан</option></select></label>
-    </div>
+    <div className="document-stats"><div><span>Нийт баримт</span><strong>{counts.total}</strong></div><div><span>Хариу хүлээж байна</span><strong>{counts.waiting}</strong></div><div><span>Шийдвэрлэж байна</span><strong>{counts.active}</strong></div><div><span>Хаасан</span><strong>{counts.closed}</strong></div></div>
+    <div className="document-tools"><div className="document-search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Дугаар, гарчиг, байгууллага, ажилтнаар хайх"/></div><label className="document-filter"><Filter size={15}/><select value={filter} onChange={e=>setFilter(e.target.value)}><option>Бүгд</option>{Object.values(statuses).map(value=><option key={value}>{value}</option>)}</select></label></div>
     <div className="document-table-wrap"><table className="document-table"><thead><tr><th>Бүртгэлийн дугаар</th><th>Баримтын мэдээлэл</th><th>Огноо / хугацаа</th><th>Хариуцах эзэн</th><th>Төлөв</th></tr></thead><tbody>
-      {visible.map((row) => <tr key={row.id}><td><strong>{row.regNo}</strong><small>{row.direction}</small></td><td><strong>{row.subject}</strong><small>{row.sender}</small></td><td><span>{row.receivedAt}</span><small><CalendarClock size={12}/> Дуусах: {row.dueDate || "Тодорхойгүй"}</small></td><td>{row.owner || "—"}</td><td><select className={`doc-status ${row.status === "Хаасан" ? "closed" : row.status === "Хариу хүлээж байна" ? "waiting" : ""}`} value={row.status} onChange={(e) => updateStatus(row.id, e.target.value as Status)}><option>Бүртгэсэн</option><option>Хариу хүлээж байна</option><option>Шийдвэрлэж байна</option><option>Хаасан</option></select></td></tr>)}
-      {visible.length === 0 && <tr><td colSpan={5} className="document-empty">Тохирох баримт олдсонгүй.</td></tr>}
+      {visible.map(row=><tr key={row.id}><td><strong>{row.document_id}</strong><small>{directions[row.direction]}</small></td><td><strong>{row.subject}</strong><small>{row.organization||"—"}</small></td><td><span>{new Date(row.created_at).toLocaleDateString("mn-MN")}</span><small><CalendarClock size={12}/> Дуусах: {row.due_at?new Date(row.due_at).toLocaleDateString("mn-MN"):"Тодорхойгүй"}</small></td><td>{row.owner_subject||"—"}</td><td><select className={`doc-status ${row.status==="closed"?"closed":row.status==="waiting_reply"?"waiting":""}`} value={row.status} onChange={e=>void updateStatus(row.id,e.target.value as ApiStatus)}>{Object.entries(statuses).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></td></tr>)}
+      {visible.length===0&&<tr><td colSpan={5} className="document-empty">Серверийн бүртгэлд тохирох баримт олдсонгүй. Эхлээд access token-оор холбогдоно уу.</td></tr>}
     </tbody></table></div>
-    <p className="module-footnote">Албан ёсны бүртгэлийн дугаарын давхардалгүй олголт, файл хадгалалт, хувилбарын түүх, эрхийн хяналт, аудитын мөрийг серверийн API болон өгөгдлийн сантай холбосны дараа идэвхжүүлнэ.</p>
+    <p className="module-footnote">Энэ хувилбар серверийн бүртгэл, төлөв, нууцлалын ангилал, эрхийн хяналттай API-г ашиглана. Файл хавсаргах/татах endpoint энэ холболтод хараахан нэмэгдээгүй; баримтын хувилбарын API тусдаа шалгалт шаардлагатай.</p>
   </section>;
 }
