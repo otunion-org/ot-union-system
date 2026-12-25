@@ -101,6 +101,11 @@ def get_current_principal(
 
 def require_scope(required_scope: str):
     def dependency(principal: Principal = Depends(get_current_principal)) -> Principal:
+        # Fail closed for circle leaders until tasks carry an authoritative circle_id.
+        # The current Task model is tenant-scoped only, so allowing task scopes here
+        # would expose work items belonging to other circles in the same tenant.
+        if "circle_leader" in principal.roles and required_scope in {"tasks:read", "tasks:write"}:
+            raise HTTPException(status_code=403, detail="Circle-scoped task access is not configured")
         role_scopes = frozenset().union(*(ROLE_SCOPES.get(role, frozenset()) for role in principal.roles))
         if required_scope not in principal.scopes and required_scope not in role_scopes:
             raise HTTPException(status_code=403, detail="Insufficient scope")
