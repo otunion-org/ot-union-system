@@ -141,3 +141,139 @@ def due_soon_records(
         InnovationRecord.status.not_in(["done", "archived"]),
     ).order_by(InnovationRecord.due_date.asc()).limit(limit)
     return list(db.scalars(stmt).all())
+
+
+// Typed workspace APIs: documents, meetings, minutes and task reports.
+// These endpoints reuse the tenant-scoped, audited InnovationRecord store.
+from pydantic import BaseModel, Field
+
+class WorkspaceItemCreate(BaseModel):
+    title: str = Field(min_length=2, max_length=240)
+    status: str = Field(default="new", min_length=1, max_length=40)
+    due_date: datetime | None = None
+    payload: dict = Field(default_factory=dict)
+
+class MeetingMinutesCreate(BaseModel):
+    title: str = Field(default="Хурлын тэмдэглэл", min_length=2, max_length=240)
+    content: str = Field(min_length=1, max_length=50000)
+    meeting_date: datetime | None = None
+    attendees: list[str] = Field(default_factory=list, max_length=300)
+    decisions: list[str] = Field(default_factory=list, max_length=300)
+
+def _workspace_list(module_key: str, principal: Principal, db: Session, limit: int = 100):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    stmt = select(InnovationRecord).where(
+        InnovationRecord.tenant_id == tenant_id,
+        InnovationRecord.module_key == module_key,
+        InnovationRecord.status != "archived",
+    ).order_by(InnovationRecord.created_at.desc()).limit(limit)
+    return list(db.scalars(stmt).all())
+
+def _workspace_create(module_key: str, payload: WorkspaceItemCreate, principal: Principal, db: Session):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    record = InnovationRecord(
+        tenant_id=tenant_id, module_key=module_key, title=payload.title,
+        status=payload.status, due_date=payload.due_date, payload=payload.payload,
+        created_by=principal.subject, updated_by=principal.subject,
+    )
+    db.add(record)
+    db.flush()
+    db.add(AuditEvent(tenant_id=tenant_id, actor_subject=principal.subject,
+        action=f"{module_key}.created", target_type=module_key, target_id=str(record.id)))
+    db.commit()
+    db.refresh(record)
+    return record
+
+@router.get("/documents", response_model=list[InnovationRecordRead])
+def list_documents(
+    limit: int = Query(default=100, ge=1, le=200),
+    principal: Principal = Depends(require_scope("innovation:read")),
+    db: Session = Depends(get_db),
+):
+    return _workspace_list("documents", principal, db, limit)
+
+@router.post("/documents", response_model=InnovationRecordRead, status_code=status.HTTP_201_CREATED)
+def create_document(
+    payload: WorkspaceItemCreate,
+    principal: Principal = Depends(require_scope("innovation:write")),
+    db: Session = Depends(get_db),
+):
+    return _workspace_create("documents", payload, principal, db)
+
+@router.get("/meetings", response_model=list[InnovationRecordRead])
+def list_meetings(
+    limit: int = Query(default=100, ge=1, le=200),
+    principal: Principal = Depends(require_scope("innovation:read")),
+    db: Session = Depends(get_db),
+):
+    return _workspace_list("meetings", principal, db, limit)
+
+@router.post("/meetings", response_model=InnovationRecordRead, status_code=status.HTTP_201_CREATED)
+def create_meeting(
+    payload: WorkspaceItemCreate,
+    principal: Principal = Depends(require_scope("innovation:write")),
+    db: Session = Depends(get_db),
+):
+    return _workspace_create("meetings", payload, principal, db)
+
+@router.get("/meetings/{meeting_id}/minutes", response_model=list[InnovationRecordRead])
+def list_meeting_minutes(
+    meeting_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("innovation:read")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    meeting = db.scalar(select(InnovationRecord).where(
+        InnovationRecord.id == meeting_id, InnovationRecord.tenant_id == tenant_id,
+        InnovationRecord.module_key == "meetings"))
+    if meeting is None:
+        raise HTTPException(status_code=404, detail="Meeting not found")
+    stmt = select(InnovationRecord).where(
+        InnovationRecord.tenant_id == tenant_id, InnovationRecord.module_key == "minutes",
+        InnovationRecord.payload["meeting_id"].as_string() == str(meeting_id),
+        InnovationRecord.status != "archived",
+    ).order_by(InnovationRecord.created_at.desc())
+    return list(db.scalars(stmt).all())
+
+@router.post("/meetings/{meeting_id}/minutes", response_model=InnovationRecordRead, status_code=status.HTTP_201_CREATED)
+def create_meeting_minutes(
+    meeting_id: uuid.UUID,
+    payload: MeetingMinutesCreate,
+    principal: Principal = Depends(require_scope("innovation:write")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    meeting = db.scalar(select(InnovationRecord).where(
+        InnovationRecord.id == meeting_id, InnovationRecord.tenant_id == tenant_id,
+        InnovationRecord.module_key == "meetings"))
+    if meeting is None:
+        raise HTTPException(status_code=404, detail="Meeting not found")
+    record = InnovationRecord(
+        tenant_id=tenant_id, module_key="minutes", title=payload.title, status="draft",
+        payload={"meeting_id": str(meeting_id), "content": payload.content,
+                 "meeting_date": payload.meeting_date.isoformat() if payload.meeting_date else None,
+                 "attendees": payload.attendees, "decisions": payload.decisions},
+        created_by=principal.subject, updated_by=principal.subject)
+    db.add(record)
+    db.flush()
+    db.add(AuditEvent(tenant_id=tenant_id, actor_subject=principal.subject,
+        action="minutes.created", target_type="minutes", target_id=str(record.id)))
+    db.commit()
+    db.refresh(record)
+    return record
+
+@router.get("/tasks/reports", response_model=list[InnovationRecordRead])
+def list_task_reports(
+    limit: int = Query(default=100, ge=1, le=200),
+    principal: Principal = Depends(require_scope("innovation:read")),
+    db: Session = Depends(get_db),
+):
+    return _workspace_list("task_reports", principal, db, limit)
+
+@router.post("/tasks/reports", response_model=InnovationRecordRead, status_code=status.HTTP_201_CREATED)
+def create_task_report(
+    payload: WorkspaceItemCreate,
+    principal: Principal = Depends(require_scope("innovation:write")),
+    db: Session = Depends(get_db),
+):
+    return _workspace_create("task_reports", payload, principal, db)
