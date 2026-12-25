@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="mn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071a33">
+  <meta name="description" content="OT UNION — Оюу толгойн орон нутгийн ажилчдын үйлдвэрчний эвлэлийн хорооны албан ёсны мэдээ, мэдээлэл, мэдэгдэл.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://www.otunion.org/news.html">
+  <title>Мэдээ, мэдээлэл — OT UNION</title>
+  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./news.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Үндсэн агуулга руу алгасах</a>
+  <header class="header">
+    <div class="wrap nav-wrap">
+      <a class="brand" href="./index.html" aria-label="OT UNION нүүр хуудас"><span class="mark">OT<i></i></span><span><b>OT UNION</b><small>TOGETHER STRONGER</small></span></a>
+      <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Цэс нээх"><span></span><span></span></button>
+      <nav id="mainNav" aria-label="Үндсэн цэс"><a href="./index.html#about">Бидний тухай</a><a href="./index.html#work">Үйл ажиллагаа</a><a href="./news.html" aria-current="page">Мэдээ, мэдээлэл</a><a href="./index.html#members">Гишүүдэд</a><a href="./index.html#contact">Холбоо барих</a></nav>
+      <a class="nav-contact" href="mailto:adminotunion.org@gmail.com?subject=OT%20UNION%20-%20Мэдээлэл">Холбоо барих ↗</a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap hero-inner"><div class="eyebrow"><i></i> OT UNION · АЛБАН ЁСНЫ МЭДЭЭЛЭЛ</div><h1>Мэдээ, <em>мэдээлэл.</em></h1><p>Үйлдвэрчний эвлэлийн хорооноос нийтэд хүргэх мэдээ, албан мэдэгдэл, үйл ажиллагааны мэдээллийг энд байршуулна.</p><div class="hero-meta"><span>НЭГ ЭВЛЭЛ · НЭГ ДУУ ХООЛОЙ</span><a href="./index.html">← Нүүр хуудас</a></div></div>
+    </section>
+    <section class="content wrap" aria-labelledby="newsTitle">
+      <div class="section-heading"><div><span class="kicker">МЭДЭЭЛЛИЙН САН</span><h2 id="newsTitle">Албан мэдээллийн булан</h2></div><p>Зөвхөн баталгаажсан, нийтэд түгээх зөвшөөрөлтэй мэдээлэл нийтлэгдэнэ.</p></div>
+      <div class="toolbar">
+        <label class="search-box"><span aria-hidden="true">⌕</span><input id="newsSearch" type="search" placeholder="Гарчиг, түлхүүр үгээр хайх" aria-label="Мэдээ хайх"></label>
+        <label class="filter-label" for="newsCategory">Ангилал</label><select id="newsCategory"><option value="all">Бүх ангилал</option><option value="announcement">Албан мэдэгдэл</option><option value="news">Мэдээ</option><option value="activity">Үйл ажиллагаа</option></select>
+      </div>
+      <div id="newsList" class="news-list" aria-live="polite"></div>
+      <div id="emptyState" class="empty-state"><div class="empty-symbol">✦</div><h3>Одоогоор нийтлэгдсэн мэдээлэл алга</h3><p>Шинэ мэдээ, албан мэдэгдлийг баталгаажуулсны дараа энэ хэсэгт нийтэлнэ. Баталгаажаагүй болон дотоод мэдээллийг энд харуулахгүй.</p></div>
+      <p class="source-note">Мэдээллийн үнэн зөв, нийтлэх эрх, хувийн мэдээллийн нууцлалыг нийтлэхээс өмнө хариуцсан ажилтан шалгана.</p>
+    </section>
+    <section class="subscribe"><div class="wrap subscribe-inner"><div><span class="kicker">ХОЛБОО БАРИХ</span><h2>Мэдээлэл тодруулах уу?</h2><p>Албан ёсны сувгаар ҮЭХ-той холбогдоорой.</p></div><a href="mailto:adminotunion.org@gmail.com?subject=OT%20UNION%20-%20Мэдээлэл%20тодруулах" class="button">Имэйл илгээх ↗</a></div></section>
+  </main>
+  <footer class="footer"><div class="wrap footer-inner"><a class="brand" href="./index.html"><span class="mark">OT<i></i></span><span><b>OT UNION</b><small>TOGETHER STRONGER</small></span></a><span>© <span id="year"></span> OT UNION. Бүх эрх хуулиар хамгаалагдана.</span></div></footer>
+  <script src="./news.js"></script>
+</body>
+</html>
