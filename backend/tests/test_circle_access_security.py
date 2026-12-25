@@ -80,3 +80,36 @@ def test_role_scope_grants_only_declared_permission():
         forbidden_dependency(principal)
 
     assert error.value.status_code == 403
+
+def test_unknown_role_does_not_grant_any_scope():
+    principal = Principal(
+        subject="unknown",
+        tenant_id=TENANT_ID,
+        scopes=frozenset(),
+        roles=frozenset({"made_up_admin"}),
+    )
+
+    dependency = require_scope("members:read")
+    with pytest.raises(HTTPException) as error:
+        dependency(principal)
+
+    assert error.value.status_code == 403
+
+
+def test_multiple_roles_union_only_their_declared_scopes():
+    principal = Principal(
+        subject="officer",
+        tenant_id=TENANT_ID,
+        scopes=frozenset(),
+        roles=frozenset({"circle_leader", "legal_officer"}),
+        circle_id=str(CIRCLE_A),
+    )
+
+    assert require_scope("members:read")(principal) is principal
+    assert require_scope("legal:read")(principal) is principal
+
+    with pytest.raises(HTTPException) as error:
+        require_scope("members:write")(principal)
+
+    assert error.value.status_code == 403
+
