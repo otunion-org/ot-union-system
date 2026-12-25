@@ -31,3 +31,6 @@ export const reviewCompletionReport=(reportId,outcome,review_note)=>request("/ta
 export const listAttendance=(meetingId)=>request("/meetings/"+encodeURIComponent(meetingId)+"/attendance");
 export const createAttendance=(meetingId,data)=>request("/meetings/"+encodeURIComponent(meetingId)+"/attendance",{method:"POST",body:data});
 export const updateAttendance=(attendanceId,status,note)=>request("/meetings/attendance/"+encodeURIComponent(attendanceId),{method:"PATCH",body:{status,note:note||null}});
+
+export const listMeetingMinutes=(id)=>request('/meetings/'+encodeURIComponent(id)+'/minutes');
+export const createMeetingMinutes=(id,data)=>request('/meetings/'+encodeURIComponent(id)+'/minutes',{method:'POST',body:data});
