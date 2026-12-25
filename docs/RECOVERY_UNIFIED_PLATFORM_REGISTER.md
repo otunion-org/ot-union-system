@@ -787,3 +787,19 @@ CI run:
 - Зөвхөн GitHub Actions-ийн түр PostgreSQL CI database-д ажиллана.
 - Production PostgreSQL, Render, DNS болон бодит хэрэглэгчийн өгөгдөлд холбогдохгүй.
 - PostgreSQL migration lifecycle амжилттай болох нь ORM metadata ба бүх migration DDL бүрэн ижил гэдгийг дангаараа батлахгүй. Дараагийн ажилд metadata diff/autogenerate-ийн гарцыг тусад нь шалгаж, migration-уудаар зориуд үүсгэсэн зөрүүг тайлбарлана.
+
+## 25. OTU-0056 — PostgreSQL document-version tenant key
+
+- Илэрсэн асуудал: PostgreSQL 16 migration run `51811853939` нь `signature_requests` хүснэгтийн `(tenant_id, document_version_id)` гадаад түлхүүрийг үүсгэх үед `document_versions(tenant_id, id)` баганад тохирох UNIQUE constraint байхгүй тул унасан.
+- Засвар: `0026_document_version_tenant_key` migration нэмсэн; `DocumentVersion` ORM metadata-д `uq_document_version_tenant_id` constraint-ийг тусгасан.
+- Commit: migration `1583342eeb13c9fea80e953721989a750960ddd5`; ORM `d1a88770f53dd89314ec87659f72788bca4abd91`.
+- Баталгаажуулалт: засварын дараах Backend CI run `51813259324` queued төлөвтэй; PostgreSQL 16 дээр амжилттай дуусахаас өмнө энэ ажлыг баталгаажсан гэж үзэхгүй.
+- Production: Render болон `www.otunion.org` руу deploy хийгээгүй.
+
+## 26. 354 commit-ийн нэмэлт аудит
+
+- `feature/mobile-admin-web` болон `recovery/unified-platform-baseline-2026-12-25` салбарууд diverged төлөвтэй: recovery талд 354 commit ahead, харин feature талд 147 commit ahead.
+- Энэ нь 354 тусдаа ажил/модуль гэсэн үг биш. Commit бүрийг файл, модуль, тест, migration болон давхардлаар ангилж байж OTU-0057-аас цааш шинэ ажлууд болгон бүртгэнэ.
+- PR #51 нь 121 файл, 8,120 нэмэлт мөртэй draft бөгөөд mergeable=false; шууд нэгтгэхгүй.
+- PR #24 нь 13 файл, 1,284 нэмэлт мөртэй draft бөгөөд mergeable=true гэж харагдсан ч кодын аудит, тест, production тохиргооны шалгалтгүйгээр merge хийхгүй.
+- Одоогийн ажиллаж буй Render branch-д нөлөөлөх production cutover хийгдээгүй.
