@@ -556,3 +556,72 @@ Commit: `9f49925783964662365d532b64df92af14d874af`
 6. Өмнөх production DB дээр migration ажиллуулахгүй; эхлээд тусгаарласан test database ашиглах.
 
 Одоогийн баталгааны хүрээ: GitHub source file static inspection, class inventory, migration filename inventory болон нэг давхар import засвар. Alembic revision DAG, DDL parity, PostgreSQL upgrade/downgrade, API integration runtime тест хараахан хийгдээгүй.
+
+
+## 18. Alembic revision graph — бодит холбоосоор баталгаажуулсан нь
+
+### 18.1 Main branch
+
+Main migration түүх нэг дараалсан шугам байна:
+
+`0001_initial_schema`
+→ `0002_audit_events`
+→ `0003_document_register`
+→ `0004_document_assignments`
+→ `0005_document_metadata`
+→ `0006_document_number_sequences`
+→ `0007_meetings_and_decisions`
+→ `0008_tasks`
+→ `0009_task_completion_reports`
+→ `0010_meeting_attendance`
+→ `0011_meeting_minutes`
+
+### 18.2 Recovery branch
+
+Recovery-ийн revision ID-гаар уншсан түүх мөн нэг дараалсан шугам байна:
+
+`0001_initial_schema`
+→ `0002_audit_events`
+→ `0002_dispute_commission`
+→ `0003_governance_meetings`
+→ `0004_dispute_deadline_events`
+→ `0003_documents`
+→ `0005_governance_tasks`
+→ `0006_document_reply_link`
+→ `0007_document_versions`
+→ `0008_document_metadata_acl`
+→ `0009_role_assignment_lifecycle`
+→ `0010_active_role_grant_unique`
+→ `0011_electronic_signatures`
+→ `0012_signature_workflow_mode`
+→ `0013_signature_integrity_checks`
+→ `0014_signature_evidence_participant_fk`
+→ `0015_signature_request_expiry`
+→ `0016_circle_user_assignments`
+→ `0017_member_engagement_events`
+→ `0018_membership_exit_requests`
+→ `0019_safety_incidents`
+→ `0020_database_role_permissions`
+→ `0021_permission_catalogue`
+→ `0022_mailbox_registry`
+→ `0023_mailbox_oauth_state`
+→ `0024_mailbox_permission_vocabulary`
+→ `0025_document_taxonomy_sequences`
+
+### 18.3 Дүгнэлт
+
+- Recovery-д файлын нэрний дугаар давхардсан боловч шалгасан revision ID-ууд өөр байна. Тиймээс зөвхөн filename prefix давхардсан нь revision collision биш.
+- Recovery-ийн `0003_documents` migration нь `0004_dispute_deadline_events`-ээс хамаарч байна. Файлын дугаарын дараалал revision-ийн дараалалтай адил биш.
+- Main ба recovery хоёр өөр migration lineage-тэй: main нь `0002_audit_events`-ийн дараа үндсэн document/meeting/task модулиудаар явдаг; recovery нь dispute/governance/documents/signature/permission/mailbox чиглэлээр үргэлжилдэг.
+- Иймд хоёр branch-ийн migration-уудыг тус тусад нь хэвээр хадгалаад, нэгтгэхдээ migration graph-ийн хоёр салааг нийтлэг ancestor дээр тулгуурлан нэг merge revision-д нэгтгэх эсэхийг DDL болон ORM dependency audit-ийн дараа шийдэх шаардлагатай.
+- Одоогийн шалгалт нь GitHub дахь revision/down_revision утгуудын static inspection. Alembic өөрөө ажиллуулсан graph check биш; бодит PostgreSQL дээр upgrade/downgrade баталгаажаагүй.
+
+### 18.4 Дараагийн ажил
+
+1. Main болон recovery-ийн 0001 initial schema migration-ийн DDL-ийг мөр мөрөөр харьцуулах.
+2. Хоёр lineage-д үүсэх table, index, FK, unique constraint давхцал/зөрүүг гаргах.
+3. ORM metadata-тай migration state-ийг тулгах.
+4. Тусгаарласан PostgreSQL test DB дээр хоёр lineage-ийн цэвэр upgrade болон downgrade-ийг турших.
+5. Үүний дараа л canonical merge revision-ийн загварыг батлах.
+
+Статус: revision/down_revision бүх recovery migration (26 файл) болон main migration-ийн 0003–0011 файлуудыг шалгасан; graph нь нэг дараалсан шугам болохыг статик байдлаар тогтоосон. Runtime Alembic verification хийгдээгүй.
