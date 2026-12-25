@@ -634,3 +634,82 @@ class SafetyIncident(Base):
     reviewed_by_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+class DocumentCategory(Base):
+    """Tenant-scoped document classification vocabulary; approval is explicit."""
+
+    __tablename__ = "document_categories"
+    __table_args__ = (
+        CheckConstraint(
+            "code IN ('GOV','COR','CBA','MTG','LEG','HSE','FIN','MEM','EVD','MED','TMP')",
+            name="ck_document_category_known_code",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id"], ["tenants.id"], name="fk_document_categories_tenant"
+        ),
+        UniqueConstraint("tenant_id", "code", name="uq_document_category_tenant_code"),
+        UniqueConstraint("tenant_id", "id", name="uq_document_category_tenant_id"),
+        Index("ix_document_category_tenant_active", "tenant_id", "is_active"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    code: Mapped[str] = mapped_column(String(8), nullable=False)
+    name_mn: Mapped[str] = mapped_column(String(120), nullable=False)
+    description: Mapped[str] = mapped_column(String(500), nullable=False)
+    default_confidentiality: Mapped[str] = mapped_column(
+        String(24), default="internal", nullable=False
+    )
+    vocabulary_version: Mapped[str] = mapped_column(
+        String(24), default="proposal-1", nullable=False
+    )
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    approved_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    approved_by_subject: Mapped[str | None] = mapped_column(
+        String(255), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+
+class DocumentNumberSequence(Base):
+    """Atomic tenant/year/direction/category counter for document numbering."""
+
+    __tablename__ = "document_number_sequences"
+    __table_args__ = (
+        CheckConstraint(
+            "year >= 2000 AND year <= 9999",
+            name="ck_document_number_sequence_year",
+        ),
+        CheckConstraint(
+            "direction IN ('IN','OUT','INT','EXT','SYS')",
+            name="ck_document_number_sequence_direction",
+        ),
+        CheckConstraint(
+            "next_value >= 1",
+            name="ck_document_number_sequence_positive",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id"], ["tenants.id"],
+            name="fk_document_number_sequences_tenant",
+        ),
+        UniqueConstraint(
+            "tenant_id", "year", "direction", "category_code",
+            name="uq_document_number_sequence_bucket",
+        ),
+        Index("ix_document_number_sequence_tenant", "tenant_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(nullable=False)
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    direction: Mapped[str] = mapped_column(String(8), nullable=False)
+    category_code: Mapped[str] = mapped_column(String(8), nullable=False)
+    next_value: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
