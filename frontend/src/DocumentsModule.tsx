@@ -8,7 +8,7 @@ type DocumentRow = {
   organization: string | null; created_at: string; due_at: string | null;
   owner_subject: string | null; status: ApiStatus; classification: string;
 };
-const API=(import.meta.env.VITE_API_BASE_URL||"").replace(/\\/$/,"");
+const API=(import.meta.env.VITE_API_BASE_URL||"").replace(/\/$/,"");
 const directions:Record<Direction,string>={incoming:"Ирсэн",outgoing:"Явсан",internal:"Дотоод"};
 const statuses:Record<ApiStatus,string>={registered:"Бүртгэсэн",in_progress:"Шийдвэрлэж байна",waiting_reply:"Хариу хүлээж байна",closed:"Хаасан"};
 
