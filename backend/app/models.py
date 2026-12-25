@@ -306,6 +306,7 @@ class DocumentVersion(Base):
             ["documents.tenant_id", "documents.id"],
             name="fk_document_version_document_tenant",
         ),
+        UniqueConstraint("tenant_id", "id", name="uq_document_version_tenant_id"),
         UniqueConstraint(
             "tenant_id", "document_id", "version_number",
             name="uq_document_version_number",
