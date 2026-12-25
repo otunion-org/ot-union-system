@@ -222,6 +222,7 @@ class MeetingDecision(Base):
     """A decision and its accountable owner/deadline from a meeting."""
     __tablename__ = "meeting_decisions"
     __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_meeting_decision_tenant_id_id"),
         ForeignKeyConstraint(
             ["tenant_id", "meeting_id"],
             ["meetings.tenant_id", "meetings.id"],
@@ -234,6 +235,33 @@ class MeetingDecision(Base):
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
     meeting_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     decision_text: Mapped[str] = mapped_column(String(3000), nullable=False)
+    owner_subject: Mapped[str] = mapped_column(String(255), nullable=False)
+    responsible_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="open", nullable=False)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class Task(Base):
+    """Tenant-scoped work item optionally originating from a meeting decision."""
+    __tablename__ = "tasks"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "decision_id"],
+            ["meeting_decisions.tenant_id", "meeting_decisions.id"],
+            name="fk_task_tenant_decision",
+        ),
+        Index("ix_task_tenant_status_due", "tenant_id", "status", "due_date"),
+        Index("ix_task_tenant_owner", "tenant_id", "owner_subject"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    decision_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True, index=True)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(3000), nullable=True)
     owner_subject: Mapped[str] = mapped_column(String(255), nullable=False)
     responsible_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)

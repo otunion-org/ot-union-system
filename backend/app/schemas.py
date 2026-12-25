@@ -216,3 +216,32 @@ class MeetingDecisionRead(BaseModel):
     created_by: str
     created_at: datetime
     updated_at: datetime
+
+
+class TaskCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=240)
+    description: str | None = Field(default=None, max_length=3000)
+    owner_subject: str = Field(min_length=1, max_length=255)
+    responsible_unit: str | None = Field(default=None, max_length=160)
+    due_date: date | None = None
+    decision_id: uuid.UUID | None = None
+
+
+class TaskStatusUpdate(BaseModel):
+    status: Literal["open", "in_progress", "completed", "cancelled"]
+
+
+class TaskRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    decision_id: uuid.UUID | None
+    title: str
+    description: str | None
+    owner_subject: str
+    responsible_unit: str | None
+    due_date: date | None
+    status: str
+    created_by: str
+    created_at: datetime
+    updated_at: datetime
