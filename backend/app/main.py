@@ -59,5 +59,13 @@ def readiness_check():
 
 
 @app.get(f"{settings.api_prefix}/status", tags=["system"])
-def api_status() -> dict[str, str]:
-    return {"service": "ot-union-api", "version": "0.4.0"}
+def api_status() -> dict[str, object]:
+    """Expose non-secret configuration readiness for deployment diagnostics."""
+    oidc_ready = all((settings.oidc_issuer, settings.oidc_audience, settings.oidc_jwks_url))
+    return {
+        "service": "ot-union-api",
+        "version": "0.4.0",
+        "identity_provider_configured": bool(oidc_ready),
+        "ai_provider_configured": bool(settings.ai_api_key),
+        "cors_origins_configured": len([origin for origin in settings.cors_allowed_origins.split(",") if origin.strip()]),
+    }

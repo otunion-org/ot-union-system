@@ -323,8 +323,7 @@ function renderInformationRequestWorkspace(section) {
       agreementClause: data.agreementClause,
       periodStart: data.periodStart,
       periodEnd: data.periodEnd,
-      requestedItems: data.requestedItems.split("
-").map(x=>x.trim()).filter(Boolean),
+      requestedItems: data.requestedItems.split("\n").map(x=>x.trim()).filter(Boolean),
       confidentiality: data.confidentiality,
       response: "",
       refusalReason: ""
@@ -466,13 +465,16 @@ function renderAiCenter(section) {
   const copy=document.createElement("button");copy.type="button";copy.className="secondary-button";copy.textContent="Хариуг хуулах";
   actions.append(send,copy);
   const output=document.createElement("textarea");output.rows=12;output.readOnly=true;output.placeholder="AI-ийн бодит хариу энд гарна.";
-  const status=document.createElement("p");status.className="module-state";status.textContent="Холболтын төлөв: backend сервер болон эрхийн тохиргоо шаардлагатай.";
+  const tokenLabel=document.createElement("label");tokenLabel.className="legal-field";tokenLabel.textContent="Нэвтрэх эрхийн access token";
+  const tokenInput=document.createElement("input");tokenInput.type="password";tokenInput.autocomplete="off";tokenInput.placeholder="Баталгаажсан access token";tokenLabel.append(tokenInput);
+  const status=document.createElement("p");status.className="module-state";status.textContent="AI API нь хамгаалалттай нэвтрэх токен шаарддаг. Токен энэ хуудсанд хадгалагдахгүй.";
   send.addEventListener("click",async()=>{
     if(!task.value.trim()){status.textContent="Эхлээд даалгавраа бичнэ үү.";return;}
-    const apiBase="https://api.otunion.org";
+    const token=tokenInput.value.trim();if(!token){status.textContent="AI ашиглахын тулд эрх бүхий access token оруулна уу.";return;}
+    const apiBase=(window.OT_UNION_CONFIG?.apiBase||"https://ot-union-system.onrender.com/api/v1").replace(/\/$/,"");
     send.disabled=true;send.textContent="AI боловсруулж байна...";status.textContent="Сервертэй холбогдож байна...";
     try{
-      const response=await fetch(apiBase+"/api/v1/ai/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({assistant:select.value,task:task.value.trim(),context:context.value.trim()})});
+      const response=await fetch(apiBase+"/ai/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({assistant:select.value,task:task.value.trim(),context:context.value.trim()})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok){const detail=data.detail||("HTTP "+response.status);throw new Error(detail);}
       output.value=data.answer||"AI хариу буцаасангүй.";
@@ -482,5 +484,5 @@ function renderAiCenter(section) {
     }finally{send.disabled=false;send.textContent="AI-д илгээх";}
   });
   copy.addEventListener("click",async()=>{if(!output.value){status.textContent="Хуулах AI хариу алга байна.";return;}try{await navigator.clipboard.writeText(output.value);status.textContent="AI хариуг хууллаа.";}catch(_){output.focus();output.select();status.textContent="Текстийг сонголоо. Copy командыг ашиглана уу."; }});
-  panel.append(h,select,taskLabel,contextLabel,actions,output,status);section.append(panel);
+  panel.append(h,select,taskLabel,contextLabel,tokenLabel,actions,output,status);section.append(panel);
 }
