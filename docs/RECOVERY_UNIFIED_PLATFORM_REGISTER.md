@@ -819,3 +819,10 @@ CI run:
 - Commit: `edfb1aee732d10ee17533a64ccf06af6646b3c0d`.
 - New CI run: `51814170182` (run #1160), queued at register update time.
 - Render inspection reconfirmed three active services all deploy from `feature/mobile-admin-web` with auto-deploy enabled. No `www.otunion.org` custom domain was exposed in service configuration; domain mapping still requires separate verification. No production deployment or domain change performed.
+
+## 29. OTU-0057 — Alembic revision identifier length
+
+- CI run `51814440395`: backend test job passed; PostgreSQL 16 migration advanced through signature request/participant creation but failed updating `alembic_version` because revision id `0014_signature_evidence_participant_fk` exceeded the default `VARCHAR(32)` limit.
+- Corrected migration revision id to `0014_sig_evidence_participant` (within 32 characters); migration filename remains unchanged and its `down_revision` remains `0013_signature_integrity_checks`.
+- Commit: `2c706d4342d6bb4dbb8672aca001e1c627daa3f1`.
+- CI result for this commit was not yet returned by the workflow lookup at register update time; PostgreSQL migration is not yet certified.
