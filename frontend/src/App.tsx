@@ -14,7 +14,7 @@ import {
   Wallet, X
 } from "lucide-react";
 
-type Section = "home" | "documents" | "meetings" | "cooperation" | "reports" | "plans" | "agreement" | "finance" | "law" | "ai" | "engagement" | "analytics" | "membership" | "safety" | "signature" | "leadership";
+type Section = "home" | "documents" | "meetings" | "cooperation" | "reports" | "plans" | "agreement" | "finance" | "law" | "ai" | "engagement" | "analytics" | "membership" | "safety" | "signature" | "leadership" | "members" | "circles" | "cases" | "information-requests" | "digital-id" | "surveys" | "communications" | "hr" | "integration" | "command" | "compliance" | "disputes" | "tasks" | "insights" | "performance" | "knowledge" | "circlepulse";
 
 const navItems: { id: Section; label: string; icon: typeof Home }[] = [
   { id: "home", label: "Нүүр хуудас", icon: Home },
@@ -33,6 +33,23 @@ const navItems: { id: Section; label: string; icon: typeof Home }[] = [
   { id: "membership", label: "Гишүүнчлэлийн хүсэлт", icon: ShieldCheck },
   { id: "safety", label: "ХАБЭА, эрсдэлийн бүртгэл", icon: ShieldCheck },
   { id: "signature", label: "Цахим гарын үсэг", icon: ShieldCheck },
+  { id: "members", label: "Гишүүдийн мэдээлэл (унших)", icon: ShieldCheck },
+  { id: "circles", label: "15 тойргийн удирдлага", icon: Handshake },
+  { id: "cases", label: "Өргөдөл, гомдол", icon: FileText },
+  { id: "information-requests", label: "Хамтын хэлэлцээний мэдээлэл хүсэлт", icon: FileText },
+  { id: "digital-id", label: "Цахим үнэмлэх, QR", icon: ShieldCheck },
+  { id: "surveys", label: "Санал асуулга", icon: Activity },
+  { id: "communications", label: "Мэдээлэл, контент · evlel.mn", icon: BookOpen },
+  { id: "hr", label: "Хорооны хүний нөөц", icon: Activity },
+  { id: "integration", label: "OT Union Hub холболт", icon: Handshake },
+  { id: "command", label: "Ухаалаг удирдлагын төв", icon: Activity },
+  { id: "compliance", label: "Хамтын гэрээний хэрэгжилтийн хяналт", icon: FileText },
+  { id: "disputes", label: "Хууль зүйн хэрэг, маргаан", icon: Landmark },
+  { id: "tasks", label: "Даалгавар, шийдвэрийн хяналт", icon: CalendarDays },
+  { id: "insights", label: "Гишүүдийн саналын шинжилгээ", icon: Activity },
+  { id: "performance", label: "Ажилтны гүйцэтгэлийн үнэлгээ", icon: Activity },
+  { id: "knowledge", label: "OT UNION AI мэдлэгийн сан", icon: BookOpen },
+  { id: "circlepulse", label: "15 тойргийн идэвхийн самбар", icon: Activity },
 ];
 
 const cards = [
@@ -51,6 +68,22 @@ const cards = [
   { label: "Гишүүнчлэлийн хүсэлт", description: "Гишүүнчлэлээс гарах хүсэлт, шийдвэрлэлтийн түүх", icon: ShieldCheck, section: "membership" as Section },
   { label: "ХАБЭА, эрсдэлийн бүртгэл", description: "Аюул, осол, эрсдэл, залруулах арга хэмжээний бүртгэл", icon: ShieldCheck, section: "safety" as Section },
   { label: "Цахим гарын үсэг", description: "Баримтын хувилбар, гарын үсгийн хүсэлт, баталгаажуулалт", icon: ShieldCheck, section: "signature" as Section },
+  { label: "Гишүүдийн мэдээлэл", description: "OT Union Hub-аас ирсэн мэдээллийг зөвхөн унших", icon: ShieldCheck, section: "members" as Section },
+  { label: "15 тойргийн удирдлага", description: "Тойргийн бүтэц, эрх, идэвхийн хяналт", icon: Handshake, section: "circles" as Section },
+  { label: "Өргөдөл, гомдол", description: "Нууцлалтай бүртгэл, шийдвэрлэлтийн явц", icon: FileText, section: "cases" as Section },
+  { label: "Хамтын хэлэлцээний хүсэлт", description: "Мэдээлэл хүсэлт, хариу, хугацааны бүртгэл", icon: FileText, section: "information-requests" as Section },
+  { label: "Цахим үнэмлэх, QR", description: "Гишүүний үнэмлэх, гэрчилгээний төлөв", icon: ShieldCheck, section: "digital-id" as Section },
+  { label: "Санал асуулга", description: "Гишүүдийн санал, оролцооны үр дүн", icon: Activity, section: "surveys" as Section },
+  { label: "Мэдээлэл, контент", description: "evlel.mn редакц, нийтлэл, контентын календарь", icon: BookOpen, section: "communications" as Section },
+  { label: "OT Union Hub интеграц", description: "Зөвхөн унших API холболт, синхрончлолын төлөв", icon: Handshake, section: "integration" as Section },
+  { label: "Ухаалаг удирдлагын төв", description: "Хугацаа, хариуцагч, эрсдэлийн нэгдсэн хяналт", icon: Activity, section: "command" as Section },
+  { label: "Хамтын гэрээний хэрэгжилт", description: "84 заалт, нотлох баримт, биелэлтийн хяналт", icon: FileText, section: "compliance" as Section },
+  { label: "Хууль зүйн хэрэг, маргаан", description: "Материал, шүүхийн тов, шийдвэрлэлтийн түүх", icon: Landmark, section: "disputes" as Section },
+  { label: "Даалгавар, шийдвэр", description: "Хурлын шийдвэрээс даалгавар үүсгэж хянах", icon: CalendarDays, section: "tasks" as Section },
+  { label: "Саналын шинжилгээ", description: "Гишүүдийн санал хүсэлтийг сэдвээр нэгтгэх", icon: Activity, section: "insights" as Section },
+  { label: "Ажилтны гүйцэтгэл", description: "Төлөвлөгөө, KPI, үнэлгээ", icon: Activity, section: "performance" as Section },
+  { label: "AI мэдлэгийн сан", description: "Баталгаатай баримтаас эх сурвалжтай хайлт", icon: BookOpen, section: "knowledge" as Section },
+  { label: "15 тойргийн идэвх", description: "Тойргийн санал, хурал, асуудлын нэгтгэл", icon: Activity, section: "circlepulse" as Section },
 ];
 
 function App() {
