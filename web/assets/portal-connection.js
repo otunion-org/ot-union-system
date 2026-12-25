@@ -1,5 +1,5 @@
 /** OT UNION browser API adapter: same-origin BFF only; no browser token storage. */
-const API_BASE = document.querySelector('meta[name="ot-union-api-base"]')?.content?.trim().replace(/\\/$/, "") || "";
+const API_BASE = document.querySelector('meta[name="ot-union-api-base"]')?.content?.trim().replace(/\/$/, "") || "";
 
 export class PortalApiError extends Error {
   constructor(message, status = 0, code = "network_error") {
@@ -11,6 +11,9 @@ export class PortalApiError extends Error {
 }
 
 async function get(path, signal) {
+  if (!API_BASE) {
+    throw new PortalApiError("API серверийн хаяг болон хамгаалагдсан нэвтрэлтийн холболт тохируулагдаагүй байна.", 503, "not_ready");
+  }
   let response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
