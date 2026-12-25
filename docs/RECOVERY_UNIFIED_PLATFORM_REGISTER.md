@@ -762,3 +762,28 @@ CI run:
 - Зөвхөн GitHub CI орчин ашигласан.
 - Production DB, Render, DNS-д өөрчлөлт хийгээгүй.
 
+
+
+## 24. PostgreSQL 16 migration lifecycle CI job нэмэв
+
+2026-12-26-нд .github/workflows/backend-ci.yml workflow-д тусгаарлагдсан PostgreSQL 16 service ашиглах postgres-migrations job нэмэв.
+
+Шалгах дараалал:
+1. PostgreSQL 16 контейнерийн health check (pg_isready).
+2. Backend requirements суулгах.
+3. alembic heads.
+4. PostgreSQL дээр alembic upgrade head.
+5. alembic current.
+6. alembic downgrade base.
+7. Дахин alembic upgrade head болон alembic current.
+
+Өөрчлөлт:
+- File: .github/workflows/backend-ci.yml
+- Commit: 0f7683de36c61602ed04214cf134f4bcbadcbbfa
+- GitHub Actions run: 51811853939 (run #1149)
+- Бүртгэл шинэчлэх үеийн төлөв: queued — PostgreSQL job-ийн үр дүн хараахан баталгаажаагүй.
+
+Хязгаарлалт:
+- Зөвхөн GitHub Actions-ийн түр PostgreSQL CI database-д ажиллана.
+- Production PostgreSQL, Render, DNS болон бодит хэрэглэгчийн өгөгдөлд холбогдохгүй.
+- PostgreSQL migration lifecycle амжилттай болох нь ORM metadata ба бүх migration DDL бүрэн ижил гэдгийг дангаараа батлахгүй. Дараагийн ажилд metadata diff/autogenerate-ийн гарцыг тусад нь шалгаж, migration-уудаар зориуд үүсгэсэн зөрүүг тайлбарлана.
