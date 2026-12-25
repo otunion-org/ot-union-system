@@ -7,6 +7,7 @@ from app.routers.documents import router as documents_router
 from app.routers.members import router as members_router
 from app.routers.meetings import router as meetings_router
 from app.routers.meeting_attendance import router as meeting_attendance_router
+from app.routers.meeting_minutes import router as meeting_minutes_router
 from app.routers.tasks import router as tasks_router
 from app.routers.task_reports import router as task_reports_router
 from app.settings import settings
@@ -24,6 +25,7 @@ app.include_router(documents_router, prefix=settings.api_prefix)
 app.include_router(audit_router, prefix=settings.api_prefix)
 app.include_router(meetings_router, prefix=settings.api_prefix)
 app.include_router(meeting_attendance_router, prefix=settings.api_prefix)
+app.include_router(meeting_minutes_router, prefix=settings.api_prefix)
 app.include_router(tasks_router, prefix=settings.api_prefix)
 app.include_router(task_reports_router, prefix=settings.api_prefix)
 
