@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import AuditEvent, Circle, Member
 from app.schemas import CircleCreate, CircleRead, CircleSummaryRead, CircleUpdate
-from app.security import Principal, require_scope
+from app.security import Principal, enforce_circle_scope, require_scope
 
 router = APIRouter(prefix="/circles", tags=["circles"])
 
@@ -30,8 +30,12 @@ def list_circles(
     db: Session = Depends(get_db),
 ) -> list[Circle]:
     tenant_id = uuid.UUID(principal.tenant_id)
+    effective_circle_id = enforce_circle_scope(principal)
+    conditions = [Circle.tenant_id == tenant_id]
+    if effective_circle_id:
+        conditions.append(Circle.id == effective_circle_id)
     return list(db.scalars(
-        select(Circle).where(Circle.tenant_id == tenant_id)
+        select(Circle).where(*conditions)
         .order_by(Circle.code.asc()).limit(100)
     ).all())
 
@@ -43,6 +47,7 @@ def circle_summary(
 ) -> list[dict]:
     """Tenant-scoped aggregate only; member records remain read-only."""
     tenant_id = uuid.UUID(principal.tenant_id)
+    effective_circle_id = enforce_circle_scope(principal)
     rows = db.execute(
         select(
             Circle.id,
@@ -57,7 +62,7 @@ def circle_summary(
             Member,
             (Member.circle_id == Circle.id) & (Member.tenant_id == tenant_id),
         )
-        .where(Circle.tenant_id == tenant_id)
+        .where(Circle.tenant_id == tenant_id, *([Circle.id == effective_circle_id] if effective_circle_id else []))
         .group_by(Circle.id, Circle.code, Circle.name, Circle.is_active)
         .order_by(Circle.code.asc())
         .limit(100)
@@ -82,6 +87,8 @@ def create_circle(
     principal: Principal = Depends(require_scope("circles:write")),
     db: Session = Depends(get_db),
 ) -> Circle:
+    if "circle_leader" in principal.roles:
+        raise HTTPException(status_code=403, detail="Circle leaders cannot create circles")
     tenant_id = uuid.UUID(principal.tenant_id)
     circle = Circle(tenant_id=tenant_id, code=payload.code, name=payload.name, is_active=True)
     db.add(circle)
@@ -103,6 +110,8 @@ def update_circle(
     principal: Principal = Depends(require_scope("circles:write")),
     db: Session = Depends(get_db),
 ) -> Circle:
+    if "circle_leader" in principal.roles:
+        raise HTTPException(status_code=403, detail="Circle leaders cannot modify circle structure")
     tenant_id = uuid.UUID(principal.tenant_id)
     circle = db.scalar(select(Circle).where(Circle.id == circle_id, Circle.tenant_id == tenant_id))
     if circle is None:

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Member
 from app.schemas import MemberRead
-from app.security import Principal, require_scope
+from app.security import Principal, enforce_circle_scope, require_scope
 
 router = APIRouter(prefix="/members", tags=["member-directory"])
 
@@ -31,14 +31,15 @@ def list_members(
     until privacy scopes and the external API contract are approved.
     """
     tenant_id = uuid.UUID(principal.tenant_id)
+    effective_circle_id = enforce_circle_scope(principal, circle_id)
     statement = select(Member).where(Member.tenant_id == tenant_id)
 
     if q:
         statement = statement.where(Member.membership_number.ilike(f"%{q.strip()}%"))
     if status:
         statement = statement.where(Member.status == status)
-    if circle_id:
-        statement = statement.where(Member.circle_id == circle_id)
+    if effective_circle_id:
+        statement = statement.where(Member.circle_id == effective_circle_id)
 
     statement = (
         statement.order_by(Member.created_at.desc())
@@ -55,12 +56,11 @@ def get_member(
     db: Session = Depends(get_db),
 ) -> Member:
     tenant_id = uuid.UUID(principal.tenant_id)
-    member = db.scalar(
-        select(Member).where(
-            Member.id == member_id,
-            Member.tenant_id == tenant_id,
-        )
-    )
+    effective_circle_id = enforce_circle_scope(principal)
+    conditions = [Member.id == member_id, Member.tenant_id == tenant_id]
+    if effective_circle_id:
+        conditions.append(Member.circle_id == effective_circle_id)
+    member = db.scalar(select(Member).where(*conditions))
     if member is None:
         from fastapi import HTTPException
         raise HTTPException(status_code=404, detail="Member not found")
