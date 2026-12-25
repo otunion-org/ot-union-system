@@ -2,7 +2,7 @@
 <html lang="mn">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#071a33">
-<meta name="description" content="OT UNION удирдлагын порталын интерфэйсийн туршилтын хувилбар.">
+<meta name="description" content="OT UNION нэгдсэн удирдлагын портал. Баримт бичиг, хурал, даалгавар, тайлангийн ажлын орчин.">
 <title>Удирдлагын портал — OT UNION</title>
 <link rel="stylesheet" href="./styles.css">
 <style>
@@ -61,10 +61,10 @@ body.portal{background:var(--mp-bg);color:var(--mp-ink);font-family:"DM Sans",Ar
 <div class="side-foot">НЭГДМЭЛ ХҮЧ · НЭГДСЭН ИРЭЭДҮЙ<br>OT UNION / MANAGEMENT PORTAL</div>
 </aside>
 <main class="portal-main">
-<header class="portal-topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Цэс нээх" aria-expanded="false">☰</button><div class="crumb">OT UNION <span> / </span> <strong>Ерөнхий самбар</strong></div><div class="top-actions"><span class="demo-pill">DEMO · ТУРШИЛТЫН ХУВИЛБАР</span><div class="profile"><span class="avatar">ҮЭ</span><div><strong>Удирдлагын портал</strong><small>Эрх баталгаажаагүй</small></div></div></div></header>
+<header class="portal-topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Цэс нээх" aria-expanded="false">☰</button><div class="crumb">OT UNION <span> / </span> <strong>Ерөнхий самбар</strong></div><div class="top-actions"><span class="demo-pill">УРЬДЧИЛСАН ХУВИЛБАР</span><div class="profile"><span class="avatar">ҮЭ</span><div><strong>Удирдлагын портал</strong><small>Эрх баталгаажаагүй</small></div></div></div></header>
 <div class="portal-content">
 <section class="welcome"><div><div class="eyebrow">TOGETHER STRONGER / MANAGEMENT</div><h1>Тавтай морилно уу.</h1><p>Байгууллагын өдөр тутмын ажлыг нэг цэгээс харах удирдлагын орчин.</p></div><div class="date-chip" id="today">Огноо ачаалж байна…</div></section>
-<div class="demo-note" id="demoNotice"><strong>Туршилтын интерфэйс.</strong> Серверийн нэвтрэлт болон tasks:read эрх баталгаажсаны дараа ажлын тоон мэдээлэл бодит API-аас татагдана. Нэвтрэлт болон API холболтгүй үед жишээ тоо харуулахгүй.</div>
+<div class="demo-note" id="demoNotice"><strong>Туршилтын интерфэйс.</strong> Серверийн нэвтрэлт болон tasks:read эрх баталгаажсаны дараа ажлын тоон мэдээлэл бодит API-аас татагдана. Нэвтрэлт болон API холболтгүй үед жишээ тоо харуулахгүй. Энэ дэлгэцэд хувийн болон санхүүгийн бодит мэдээлэл холбогдоогүй.</div>
 <section class="api-status" id="apiConnectionStatus" data-state="checking" aria-live="polite"><span class="api-status-dot"></span><div><strong id="apiConnectionTitle">API төлөвийг шалгаж байна…</strong><p id="apiConnectionDetail">Нэвтрэлтийн төлөвийг серверээс шалгаж байна…</p></div></section>
 <section class="metric-grid" aria-label="Ажлын тайлангийн үзүүлэлтүүд">
 <article class="metric"><div class="metric-top">Нийт ажил <span class="metric-icon">▤</span></div><strong id="taskTotal">—</strong><small>API мэдээлэл хүлээгдэж байна</small></article>
@@ -90,12 +90,12 @@ body.portal{background:var(--mp-bg);color:var(--mp-ink);font-family:"DM Sans",Ar
 </div></section>
 </div>
 </div>
-<div class="portal-bottom"><span>OT UNION · MANAGEMENT PORTAL · INTERFACE PREVIEW</span><a href="./index.html">Нийтийн веб рүү буцах ↑</a></div>
+<div class="portal-bottom"><span>OT UNION · НЭГДСЭН УДИРДЛАГЫН ОРЧИН · УРЬДЧИЛСАН ХУВИЛБАР</span><a href="./index.html">Нийтийн веб рүү буцах ↑</a></div>
 </div>
 </main>
 </div>
 <script>
-(()=>{const side=document.getElementById('portalSide'),btn=document.getElementById('mobileMenu');btn.addEventListener('click',()=>{const open=side.classList.toggle('open');btn.setAttribute('aria-expanded',String(open));btn.setAttribute('aria-label',open?'Цэс хаах':'Цэс нээх')});side.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{side.classList.remove('open');btn.setAttribute('aria-expanded','false')}));const date=new Intl.DateTimeFormat('mn-MN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});document.getElementById('today').textContent=date.format(new Date())})();
+(()=>{const side=document.getElementById('portalSide'),btn=document.getElementById('mobileMenu');btn.addEventListener('click',()=>{const open=side.classList.toggle('open');btn.setAttribute('aria-expanded',String(open));btn.setAttribute('aria-label',open?'Цэс хаах':'Цэс нээх')});side.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{side.classList.remove('open');btn.setAttribute('aria-expanded','false')}));document.addEventListener('keydown',e=>{if(e.key==='Escape'){side.classList.remove('open');btn.setAttribute('aria-expanded','false')}});document.addEventListener('click',e=>{if(side.classList.contains('open')&&!side.contains(e.target)&&e.target!==btn){side.classList.remove('open');btn.setAttribute('aria-expanded','false')}});const date=new Intl.DateTimeFormat('mn-MN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});document.getElementById('today').textContent=date.format(new Date())})();
 </script>
 <script type="module" src="./assets/management-status.js"></script>
 </body>
