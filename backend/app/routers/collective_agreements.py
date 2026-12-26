@@ -13,7 +13,7 @@ from app.schemas import (
     AgreementVersionCreate, AgreementVersionRead, AgreementChapterCreate,
     AgreementChapterRead, AgreementClauseCreate, AgreementClauseRead,
     ClauseObligationCreate, ClauseObligationRead, ClauseReviewCreate,
-    ClauseReviewRead, ClauseEvidenceCreate, ClauseEvidenceRead,
+    ClauseReviewRead, ClauseEvidenceCreate, ClauseEvidenceRead, AgreementClauseApprove,
 )
 from app.security import Principal, require_scope
 
@@ -283,16 +283,12 @@ def link_evidence(
 @router.post("/clauses/{clause_id}/approve-source", response_model=AgreementClauseRead)
 def approve_clause_source(
     clause_id: uuid.UUID,
-    payload,
+    payload: AgreementClauseApprove,
     principal: Principal = Depends(require_scope("agreement:approve")),
     db: Session = Depends(get_db),
 ):
     """Approve transcription only after checksum and signed-source visual verification."""
     from datetime import datetime, timezone
-    from app.schemas import AgreementClauseApprove
-
-    if not isinstance(payload, AgreementClauseApprove):
-        payload = AgreementClauseApprove.model_validate(payload)
     tenant_id = uuid.UUID(principal.tenant_id)
     clause = _clause(db, clause_id, tenant_id)
     version = _version(db, clause.agreement_version_id, tenant_id)
