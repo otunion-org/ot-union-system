@@ -29,4 +29,11 @@ Digital platform for the **Оюу толгойн орон нутгийн ажи�
 See [backend/README.md](backend/README.md).
 
 ## Current status
-Initial source foundation only. Not deployed. No real member data or production authentication is configured.
+- Canonical public site: https://www.otunion.org/
+- Production static deployment source: `web/` on `main`.
+- The public homepage and management workspace are integrated into one page; `management.html` is a compatibility redirect.
+- The `frontend/` tree is a mirror checked by GitHub Actions, not a separate public site.
+- Deployment and mirror checks succeeded for commit `44fb10ff201813473157d5607cc1c8106d5dc2af` on 2026-12-26.
+- Management modules and backend capabilities still require module-by-module authentication, authorization, data, and production-readiness validation. Do not use real confidential member data until those controls are verified.
+
+See [Single-platform site audit](docs/SINGLE_PLATFORM_SITE_AUDIT_2026-12-26.md) for the inventory of old preview pages and integration branches.
