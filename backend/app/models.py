@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -351,6 +351,7 @@ class AgreementVersion(Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "id", name="uq_agreement_version_tenant_id"),
         UniqueConstraint("tenant_id", "title", "term_start", name="uq_agreement_version_tenant_title_start"),
+        ForeignKeyConstraint(["tenant_id", "source_document_id"], ["document_records.tenant_id", "document_records.id"], name="fk_agreement_source_document"),
     )
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
@@ -391,7 +392,7 @@ class AgreementClause(Base):
     agreement_version_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     chapter_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
     clause_number: Mapped[str] = mapped_column(String(20), nullable=False)
-    text_mn: Mapped[str] = mapped_column(String, nullable=False)
+    text_mn: Mapped[str] = mapped_column(Text, nullable=False)
     source_page_start: Mapped[int | None] = mapped_column(nullable=True)
     source_page_end: Mapped[int | None] = mapped_column(nullable=True)
     source_review_status: Mapped[str] = mapped_column(String(32), default="needs_visual_verification", nullable=False)
