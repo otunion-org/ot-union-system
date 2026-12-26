@@ -30,7 +30,7 @@
       </a>
       <button class="menu-toggle" id="menuToggle" aria-label="Цэс нээх" aria-expanded="false"><span></span><span></span></button>
       <nav class="main-nav" id="mainNav" aria-label="Үндсэн цэс">
-        <a href="./about.html">Бидний тухай</a><a href="#work">Үйл ажиллагаа</a><a href="./news.html">Мэдээ, мэдээлэл</a><a href="./collective-agreement.html">Хамтын гэрээ</a><a href="./members.html">Гишүүдэд</a><a href="#workspace" id="openManagement">Удирдлагын орчин ↗</a><a href="#platform">Цахим орчин</a><a href="#transparency">Ил тод байдал</a><a href="./privacy.html">Нууцлал</a><a href="#contact">Холбоо барих</a>
+        <a href="./about.html">Бидний тухай</a><a href="#work">Үйл ажиллагаа</a><a href="./news.html">Мэдээ, мэдээлэл</a><a href="#workspace" id="openAgreementsWorkspace">Хамтын гэрээ</a><a href="./members.html">Гишүүдэд</a><a href="#workspace" id="openManagement">Удирдлагын орчин ↗</a><a href="#platform">Цахим орчин</a><a href="#transparency">Ил тод байдал</a><a href="./privacy.html">Нууцлал</a><a href="#contact">Холбоо барих</a>
       </nav>
       <a class="nav-cta" href="#contact">Холбоо барих <span>↗</span></a>
     </div>
@@ -250,6 +250,7 @@
   const open=()=>{publicNodes.forEach(n=>n.hidden=true);css.disabled=false;app.hidden=false;document.body.classList.add("management-mode");window.scrollTo(0,0);history.replaceState(null,"","#workspace");};
   const close=()=>{app.hidden=true;css.disabled=true;document.body.classList.remove("management-mode");publicNodes.forEach(n=>n.hidden=false);window.scrollTo(0,0);history.replaceState(null,"","#top");};
   document.getElementById("openManagement")?.addEventListener("click",e=>{e.preventDefault();open();});
+  document.getElementById("openAgreementsWorkspace")?.addEventListener("click",e=>{e.preventDefault();open();document.querySelector('[data-view="agreements"]')?.click();});
   document.getElementById("returnPublic")?.addEventListener("click",e=>{e.preventDefault();close();});
   if(location.hash==="#workspace")open();
   window.addEventListener("hashchange",()=>{if(location.hash==="#workspace")open();else if(location.hash==="#top"&&!app.hidden)close();});
