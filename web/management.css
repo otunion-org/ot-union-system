@@ -233,3 +233,5 @@ h1{font-size:30px;letter-spacing:-1.1px;margin:0;color:var(--navy);font-weight:7
 #managementApp[hidden]{display:none!important}
 .return-public{display:inline-flex;align-items:center;justify-content:center;padding:9px 12px;border:1px solid #d8dfeb;border-radius:9px;color:#34435b;text-decoration:none;font-size:11px;font-weight:700;white-space:nowrap}
 .return-public:hover{border-color:var(--gold);color:var(--ink)}
+
+body.management-mode .skip-link,body.management-mode .site-header[hidden],body.management-mode>main[hidden],body.management-mode>.site-footer[hidden]{display:none!important}
