@@ -4,6 +4,7 @@ const pageInfo = {
   circles: ["Тойргийн удирдлага", "15 тойргийн бүтэц, удирдлагын мэдээлэл. Гишүүний тойргийн харьяаллыг тусдаа гишүүнчлэлийн application удирдана."],
   finance: ["Санхүү, татвар", "Гишүүний татвар, орлого, зарлага, төсөв болон баталгаажуулалтын модуль."],
   documents: ["Албан бичиг, архив", "Албан бичиг, хурлын тэмдэглэл, шийдвэр, гэрээ болон цахим архив."],
+  meetings: ["Хурал, ирц, шийдвэр", "Хурлын тов, оролцогчдын ирц, тэмдэглэл, шийдвэр, даалгавар болон биелэлтийн тайлан."],
   agreements: ["Хамтын гэрээ", "Хамтын гэрээний заалт, хэрэгжилтийн төлөв, нотлох баримтын хяналт."],
   cases: ["Өргөдөл, гомдол", "Гишүүдийн хүсэлт, өргөдөл, гомдлын нууцлалтай бүртгэл, шийдвэрлэлтийн явц."],
   legal: ["Хууль зүйн туслалцаа, хэрэг", "Гишүүний хүсэлтээс хэрэг хаах хүртэлх 12 стандарт маягтын ажлын орчин."],
@@ -74,6 +75,21 @@ function openView(key) {
     content.innerHTML = initialContent;
     bindNavigation();
     animateWorkspace();
+    return;
+  }
+
+  if (key === "meetings") {
+    const frame = document.createElement("iframe");
+    frame.className = "meetings-workspace-frame";
+    frame.title = "Хурал, ирц, шийдвэрийн удирдлага";
+    frame.src = "./meetings.html?embed=1";
+    frame.loading = "lazy";
+    frame.style.cssText = "display:block;width:100%;min-height:1100px;border:0;background:#fff;border-radius:12px";
+    section.append(heading, description, frame);
+    content.append(section);
+    animateWorkspace();
+    setMobileMenu(false);
+    section.scrollIntoView({behavior:"auto",block:"start"});
     return;
   }
 
