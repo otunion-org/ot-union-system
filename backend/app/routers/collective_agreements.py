@@ -169,6 +169,7 @@ def create_clause(
         source_review_status="needs_visual_verification",
     )
     db.add(row)
+    db.flush()
     db.add(AuditEvent(
         tenant_id=tenant_id, actor_subject=principal.subject, action="agreement.clause_created",
         target_type="agreement_clause", target_id=str(row.id),
