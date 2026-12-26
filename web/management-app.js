@@ -93,6 +93,7 @@ function openView(key) {
     frame.loading = "lazy";
     frame.style.cssText = "display:block;width:100%;min-height:1100px;border:0;background:#fff;border-radius:12px";
     section.append(heading, description, frame);
+    content.innerHTML = "";
     content.append(section);
     animateWorkspace();
     setMobileMenu(false);
