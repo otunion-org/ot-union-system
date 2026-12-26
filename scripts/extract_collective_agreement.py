@@ -80,7 +80,11 @@ def main() -> int:
                 current_page = page_index
             elif current_number is not None:
                 value = line.strip()
-                if value and not PAGE_NUMBER.fullmatch(value):
+                if (
+                    value
+                    and not PAGE_NUMBER.fullmatch(value)
+                    and not re.search(r"\\bБҮЛЭГ\\b", value, re.IGNORECASE)
+                ):
                     current_lines.append(value)
     flush()
 
