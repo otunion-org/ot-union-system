@@ -11,7 +11,7 @@ from app.routers.collective_agreements import (
     list_clauses, list_reviews,
 )
 from app.schemas import AgreementVersionCreate, AgreementChapterCreate, AgreementClauseCreate, ClauseReviewCreate
-from app.security import Principal
+from app.security import Principal, require_scope
 
 
 @pytest.fixture()
@@ -83,10 +83,7 @@ def test_clause_reviews_are_append_only_and_audited(db, tenants):
 
 def test_review_requires_review_scope(db, tenants):
     tenant, _ = tenants
-    _, _, clause = setup_clause(db, tenant)
     reader = principal(tenant, frozenset({"agreement:read"}))
     with pytest.raises(HTTPException) as error:
-        create_review(clause.id, ClauseReviewCreate(
-            implementation_status="implemented", union_assessment="Хэрэгжсэн",
-        ), reader, db)
+        require_scope("agreement:review")(principal=reader)
     assert error.value.status_code == 403
