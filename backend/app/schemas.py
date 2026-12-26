@@ -467,3 +467,50 @@ class AgreementClauseApprove(BaseModel):
     model_config = ConfigDict(extra="forbid")
     source_sha256: str = Field(min_length=64, max_length=64, pattern=r"^[a-fA-F0-9]{64}$")
     confirmation: Literal["I_VISUALLY_VERIFIED_AGAINST_SIGNED_MONGOLIAN_SOURCE"]
+
+
+class LegalCaseCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    case_number: str = Field(min_length=1, max_length=60)
+    member_id: uuid.UUID | None = None
+    category: Literal["labour_dispute", "workplace_safety", "collective_agreement", "harassment", "representation", "other"]
+    title: str = Field(min_length=1, max_length=240)
+    summary: str = Field(min_length=1, max_length=4000)
+    assigned_to: str | None = Field(default=None, max_length=255)
+
+
+class LegalCaseRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    member_id: uuid.UUID | None
+    case_number: str
+    category: str
+    title: str
+    summary: str
+    status: str
+    confidentiality: str
+    assigned_to: str | None
+    opened_by: str
+    opened_at: datetime
+    closed_at: datetime | None
+
+
+class LegalCaseEventCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    event_type: Literal["note", "document_received", "hearing", "deadline", "status_change", "other"]
+    note: str = Field(min_length=1, max_length=3000)
+
+
+class LegalCaseEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    case_id: uuid.UUID
+    event_type: str
+    note: str
+    created_by: str
+    created_at: datetime
+
+
+class LegalCaseStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    status: Literal["open", "in_progress", "pending", "closed"]
