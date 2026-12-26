@@ -1,0 +1,13 @@
+{
+  "agreement_title": "2025–2027 оны хамтын гэрээ",
+  "parties": ["“Оюу Толгой” ХХК", "“Оюу Толгой” ХХК-ийн Уул уурхайн ажилтны ҮЭХ", "Оюу Толгойн Орон нутгийн ажилчдын ҮЭХ"],
+  "signed_date": "2024-11-21",
+  "term": "2025–2027",
+  "source_file": "Hamtiin gereenii tovhimol 2025-2027 (1).pdf",
+  "source_sha256": "c922ac2da5268ae874d35fd4d14b5eac15b84b66e27e613d3aad56916bd3c5aa",
+  "source_language": "mn",
+  "translation_note": "10.7-д тайлбарын зөрүү гарвал Монгол эхийг баримтлахаар заасан.",
+  "count_audit": {"previous_project_count": 84, "extracted_mongolian_numbered_clauses": 85, "chapter_counts": {"1":2,"2":7,"3":7,"4":16,"5":12,"6":7,"7":8,"8":6,"9":13,"10":7}, "status":"needs_official_reconciliation"},
+  "extraction_note": "PDF-ээс программын аргаар салгасан текст. Албан ёсны импорт/нийтлэлээс өмнө бүх заалтыг PDF-ийн харагдах эхтэй визуал тулгах шаардлагатай.",
+  "clauses": []
+}
