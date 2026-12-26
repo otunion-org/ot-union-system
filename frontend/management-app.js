@@ -176,7 +176,7 @@ function bindNavigation() {
 bindNavigation();
 
 const sidebar = document.getElementById("sidebar");
-const menuToggle = document.getElementById("menuToggle");
+const menuToggle = document.getElementById("managementMenuToggle");
 const sidebarBackdrop = document.getElementById("sidebarBackdrop");
 
 function setMobileMenu(open) {
