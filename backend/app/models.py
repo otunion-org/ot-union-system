@@ -458,11 +458,10 @@ class LegalCase(Base):
         UniqueConstraint("tenant_id", "case_number", name="uq_legal_case_tenant_number"),
         UniqueConstraint("tenant_id", "id", name="uq_legal_case_tenant_id"),
         Index("ix_legal_case_tenant_status", "tenant_id", "status"),
-        ForeignKeyConstraint(["tenant_id", "member_id"], ["members.tenant_id", "members.id"], name="fk_legal_case_member"),
     )
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
-    member_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True, index=True)
+    member_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("members.id"), nullable=True, index=True)
     case_number: Mapped[str] = mapped_column(String(60), nullable=False)
     category: Mapped[str] = mapped_column(String(40), nullable=False)
     title: Mapped[str] = mapped_column(String(240), nullable=False)
