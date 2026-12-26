@@ -208,6 +208,22 @@ def create_obligation(
     return row
 
 
+@router.get("/clauses/{clause_id}/obligations", response_model=list[ClauseObligationRead])
+def list_obligations(
+    clause_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("agreement:read")),
+    db: Session = Depends(get_db),
+):
+    tenant_id = uuid.UUID(principal.tenant_id)
+    _clause(db, clause_id, tenant_id)
+    return list(db.scalars(
+        select(ClauseObligation).where(
+            ClauseObligation.tenant_id == tenant_id,
+            ClauseObligation.clause_id == clause_id,
+        ).order_by(ClauseObligation.created_at.desc()).limit(200)
+    ).all())
+
+
 @router.get("/clauses/{clause_id}/reviews", response_model=list[ClauseReviewRead])
 def list_reviews(
     clause_id: uuid.UUID,
