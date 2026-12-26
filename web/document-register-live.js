@@ -86,7 +86,7 @@ function renderDocuments() {
     const select = document.createElement("select");
     select.setAttribute("aria-label", "Баримтын төлөв өөрчлөх");
     select.dataset.id = doc.id;
-    for (const [value, label] of Object.entries(statusLabels)) {
+    for (const [value, label] of Object.entries(statusLabels).filter(([value]) => value !== "draft")) {
       const option = document.createElement("option");
       option.value = value;
       option.textContent = label;
@@ -135,7 +135,7 @@ function renderDocuments() {
                 link.href = url;
                 link.download = "ot-union-" + doc.document_number.replace(/[^a-zA-Z0-9_-]/g, "_") + "-v" + version.version_number + ".pdf";
                 link.click();
-                URL.revokeObjectURL(url);
+                window.setTimeout(() => URL.revokeObjectURL(url), 1500);
               } catch (error) { showMessage(error.message || "Файл татахад алдаа гарлаа.", "warning"); }
               finally { download.disabled = false; }
             });
