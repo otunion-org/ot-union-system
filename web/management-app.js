@@ -99,7 +99,7 @@ function renderCollectiveAgreementWorkspace(section) {
     if(rows.length&&!selected)await selectAgreement(rows[0].id);
   }
   async function selectAgreement(id){
-    selected=id; chapters=await req("/collective-agreements/"+id+"/chapters"); clauses=await req("/collective-agreements/"+id+"/clauses");
+    selected=id; [chapters,clauses]=await Promise.all([req("/collective-agreements/"+id+"/chapters"),req("/collective-agreements/"+id+"/clauses")]);
     $(".agreement-selected").textContent="Сонгосон гэрээ · "+id;
     $(".agreement-chapter-form").hidden=false; $(".agreement-clause-form").hidden=false;
     $(".agreement-clause-form select").innerHTML=chapters.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.chapter_number)+". "+esc(c.title_mn)+'</option>').join("");
@@ -112,18 +112,17 @@ function renderCollectiveAgreementWorkspace(section) {
     selectedClause=id;$(".agreement-followup").hidden=false;
     const clause=clauses.find(x=>x.id===id);$(".agreement-followup-title").textContent="Заалт "+(clause?.clause_number||"")+" · хэрэгжилтийн бүртгэл";
     try{
-      const obligations=await req("/collective-agreements/clauses/"+id+"/obligations");
+      const [obligations,rows]=await Promise.all([req("/collective-agreements/clauses/"+id+"/obligations"),req("/collective-agreements/clauses/"+id+"/reviews")]);
       $(".agreement-obligation-list").innerHTML=obligations.length
         ? "<h4>Бүртгэсэн үүргүүд</h4>"+obligations.map(x=>"<article><b>"+esc(x.responsible_party)+" · "+esc(x.responsible_unit||"Нэгж заагаагүй")+"</b><p>"+esc(x.obligation_summary)+"</p><small>Хугацаа: "+esc(x.due_date||x.deadline_type)+"</small></article>").join("")
         : "<p>Үүрэг хараахан бүртгээгүй.</p>";
-      const rows=await req("/collective-agreements/clauses/"+id+"/reviews");
       $(".agreement-review-list").innerHTML=rows.length
         ? rows.map(x=>"<article><b>"+esc(x.implementation_status)+"</b><p>"+esc(x.union_assessment)+"</p><small>"+esc(x.reviewed_at)+"</small></article>").join("")
         : "<p>Одоогоор үнэлгээ бүртгээгүй.</p>";
     }
     catch(e){$(".agreement-review-list").textContent="Үнэлгээний түүх татаж чадсангүй: "+e.message;}
   }
-  $(".agreement-obligation-form").addEventListener("submit",async e=>{e.preventDefault();if(!selectedClause)return;const d=Object.fromEntries(new FormData(e.currentTarget));if(!d.due_date)d.due_date=null;try{await req("/collective-agreements/clauses/"+selectedClause+"/obligations",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();status("Үүрэг, хариуцагч бүртгэгдлээ.");}catch(err){status("Үүрэг хадгалж чадсангүй: "+err.message,true);}});
+  $(".agreement-obligation-form").addEventListener("submit",async e=>{e.preventDefault();if(!selectedClause)return;const d=Object.fromEntries(new FormData(e.currentTarget));if(!d.due_date)d.due_date=null;try{await req("/collective-agreements/clauses/"+selectedClause+"/obligations",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();await selectClause(selectedClause);status("Үүрэг хадгалагдаж, жагсаалт шинэчлэгдлээ.");}catch(err){status("Үүрэг хадгалж чадсангүй: "+err.message,true);}});
   $(".agreement-review-form").addEventListener("submit",async e=>{e.preventDefault();if(!selectedClause)return;const d=Object.fromEntries(new FormData(e.currentTarget));for(const k of ["review_period_start","review_period_end","employer_response"])if(!d[k])d[k]=null;try{lastReview=await req("/collective-agreements/clauses/"+selectedClause+"/reviews",{method:"POST",body:JSON.stringify(d)});lastReviewClause=selectedClause;e.currentTarget.reset();await selectClause(selectedClause);status("Хэрэгжилтийн үнэлгээ бүртгэгдлээ.");}catch(err){status("Үнэлгээ хадгалж чадсангүй: "+err.message,true);}});
   $(".agreement-evidence-form").addEventListener("submit",async e=>{e.preventDefault();if(!lastReview||lastReviewClause!==selectedClause){status("Эхлээд сонгосон заалтад шинэ үнэлгээ бүртгэсний дараа нотлох баримт холбоно.",true);return;}const d=Object.fromEntries(new FormData(e.currentTarget));try{await req("/collective-agreements/reviews/"+lastReview.id+"/evidence",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();status("Нотлох баримт үнэлгээтэй холбогдлоо.");}catch(err){status("Нотлох баримт холбож чадсангүй: "+err.message,true);}});
   $(".agreement-connect").addEventListener("click",async()=>{
