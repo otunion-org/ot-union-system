@@ -4,6 +4,7 @@ const pageInfo = {
   circles: ["Тойргийн удирдлага", "15 тойргийн бүтэц, удирдлагын мэдээлэл. Гишүүний тойргийн харьяаллыг тусдаа гишүүнчлэлийн application удирдана."],
   finance: ["Санхүү, татвар", "Гишүүний татвар, орлого, зарлага, төсөв болон баталгаажуулалтын модуль."],
   documents: ["Албан бичиг, архив", "Албан бичиг, хурлын тэмдэглэл, шийдвэр, гэрээ болон цахим архив."],
+  meetings: ["Хурал, ирц, шийдвэр", "Хурлын тов, оролцогчдын ирц, тэмдэглэл, шийдвэр, даалгавар болон биелэлтийн тайлан."],
   agreements: ["Хамтын гэрээ", "Хамтын гэрээний заалт, хэрэгжилтийн төлөв, нотлох баримтын хяналт."],
   cases: ["Өргөдөл, гомдол", "Гишүүдийн хүсэлт, өргөдөл, гомдлын нууцлалтай бүртгэл, шийдвэрлэлтийн явц."],
   legal: ["Хууль зүйн туслалцаа, хэрэг", "Гишүүний хүсэлтээс хэрэг хаах хүртэлх 12 стандарт маягтын ажлын орчин."],
@@ -77,17 +78,50 @@ function openView(key) {
     return;
   }
 
-  // Replace the dashboard view with the selected module.
-  // Previously the module was appended below the dashboard, making it appear
-  // as if navigation did nothing on a phone.
-  content.innerHTML = "";
-  if (key === "members") { const memberSection=document.createElement("section"); memberSection.className="module-placeholder"; const memberTitle=document.createElement('h2'); memberTitle.textContent='Гишүүдийн мэдээлэл'; const memberIntro=document.createElement('p'); memberIntro.textContent='OT Union Hub-аас зөвшөөрөгдсөн хүрээнд гишүүний лавлах мэдээллийг хайх, харах, нэгтгэх орчин.'; memberSection.append(memberTitle,memberIntro); renderMembersWorkspace(memberSection); content.append(memberSection); animateWorkspace(); setMobileMenu(false); memberSection.scrollIntoView({behavior:"auto",block:"start"}); return; }
   const section = document.createElement("section");
   section.className = "module-placeholder";
   const heading = document.createElement("h2");
   heading.textContent = info[0];
   const description = document.createElement("p");
   description.textContent = info[1];
+
+  if (key === "meetings") {
+    const frame = document.createElement("iframe");
+    frame.className = "meetings-workspace-frame";
+    frame.title = "Хурал, ирц, шийдвэрийн удирдлага";
+    frame.src = "./meetings.html?embed=1";
+    frame.loading = "lazy";
+    frame.style.cssText = "display:block;width:100%;min-height:1100px;border:0;background:#fff;border-radius:12px";
+    section.append(heading, description, frame);
+    content.innerHTML = "";
+    content.append(section);
+    animateWorkspace();
+    setMobileMenu(false);
+    section.scrollIntoView({behavior:"auto",block:"start"});
+    return;
+  }
+
+  if (key === "documents") {
+    const frame = document.createElement("iframe");
+    frame.className = "documents-workspace-frame";
+    frame.title = "Албан бичиг, архивын удирдлага";
+    frame.src = "./document-register.html?embed=1";
+    frame.loading = "lazy";
+    frame.style.cssText = "display:block;width:100%;min-height:1250px;border:0;background:#fff;border-radius:12px";
+    section.append(heading, description, frame);
+    content.innerHTML = "";
+    content.append(section);
+    animateWorkspace();
+    setMobileMenu(false);
+    section.scrollIntoView({behavior:"auto",block:"start"});
+    return;
+  }
+
+  // Replace the dashboard view with the selected module.
+  // Previously the module was appended below the dashboard, making it appear
+  // as if navigation did nothing on a phone.
+  content.innerHTML = "";
+  if (key === "members") { const memberSection=document.createElement("section"); memberSection.className="module-placeholder"; const memberTitle=document.createElement('h2'); memberTitle.textContent='Гишүүдийн мэдээлэл'; const memberIntro=document.createElement('p'); memberIntro.textContent='OT Union Hub-аас зөвшөөрөгдсөн хүрээнд гишүүний лавлах мэдээллийг хайх, харах, нэгтгэх орчин.'; memberSection.append(memberTitle,memberIntro); renderMembersWorkspace(memberSection); content.append(memberSection); animateWorkspace(); setMobileMenu(false); memberSection.scrollIntoView({behavior:"auto",block:"start"}); return; }
   const state = document.createElement("span");
   state.className = "module-state";
   state.textContent = "Дараагийн хөгжүүлэлтийн шатанд API-тай холбогдоно";
