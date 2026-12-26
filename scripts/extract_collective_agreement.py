@@ -83,7 +83,7 @@ def main() -> int:
                 if (
                     value
                     and not PAGE_NUMBER.fullmatch(value)
-                    and not re.search(r"\\bБҮЛЭГ\\b", value, re.IGNORECASE)
+                    and not re.search(r"\bБҮЛЭГ\b", value, re.IGNORECASE)
                 ):
                     current_lines.append(value)
     flush()
