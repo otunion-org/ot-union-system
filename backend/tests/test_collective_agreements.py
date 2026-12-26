@@ -8,9 +8,9 @@ from app.database import Base
 from app.models import Tenant, ClauseReview, AuditEvent
 from app.routers.collective_agreements import (
     create_agreement, create_chapter, create_clause, create_review,
-    list_clauses, list_reviews,
+    list_clauses, list_reviews, approve_clause_source,
 )
-from app.schemas import AgreementVersionCreate, AgreementChapterCreate, AgreementClauseCreate, ClauseReviewCreate
+from app.schemas import AgreementVersionCreate, AgreementChapterCreate, AgreementClauseCreate, ClauseReviewCreate, AgreementClauseApprove
 from app.security import Principal, require_scope
 
 
@@ -86,4 +86,36 @@ def test_review_requires_review_scope(db, tenants):
     reader = principal(tenant, frozenset({"agreement:read"}))
     with pytest.raises(HTTPException) as error:
         require_scope("agreement:review")(principal=reader)
+    assert error.value.status_code == 403
+
+
+def test_clause_source_approval_requires_matching_registered_pdf_checksum(db, tenants):
+    tenant, _ = tenants
+    version, _, clause = setup_clause(db, tenant)
+    version.source_sha256 = "c922ac2da5268ae874d35fd4d14b5eac15b84b66e27e613d3aad56916bd3c5aa"
+    db.commit()
+    p = principal(tenant)
+    with pytest.raises(HTTPException) as error:
+        approve_clause_source(clause.id, AgreementClauseApprove(
+            source_sha256="0" * 64,
+            confirmation="I_VISUALLY_VERIFIED_AGAINST_SIGNED_MONGOLIAN_SOURCE",
+        ), p, db)
+    assert error.value.status_code == 409
+    approved = approve_clause_source(clause.id, AgreementClauseApprove(
+        source_sha256=version.source_sha256,
+        confirmation="I_VISUALLY_VERIFIED_AGAINST_SIGNED_MONGOLIAN_SOURCE",
+    ), p, db)
+    assert approved.source_review_status == "approved"
+    assert approved.approved_by == p.subject
+    assert db.scalar(select(func.count()).select_from(AuditEvent).where(
+        AuditEvent.action == "agreement.clause_source_approved"
+    )) == 1
+
+
+def test_clause_source_approval_is_not_granted_to_legal_officer(db, tenants):
+    tenant, _ = tenants
+    _, _, clause = setup_clause(db, tenant)
+    legal = principal(tenant, frozenset({"agreement:read", "agreement:review"}))
+    with pytest.raises(HTTPException) as error:
+        require_scope("agreement:approve")(principal=legal)
     assert error.value.status_code == 403
