@@ -73,3 +73,56 @@ def test_scope_dependency_allows_required_scope():
     )
 
     assert security.require_scope("documents:write")(principal=principal) is principal
+
+
+def test_union_chair_role_can_access_legal_workspace():
+    principal = security.Principal(
+        subject="union-chair",
+        tenant_id="00000000-0000-0000-0000-000000000001",
+        scopes=frozenset(),
+        roles=frozenset({"union_chair"}),
+    )
+
+    assert security.require_scope("legal:read")(principal=principal) is principal
+    assert security.require_scope("legal:write")(principal=principal) is principal
+
+
+def test_legal_officer_role_can_access_legal_workspace():
+    principal = security.Principal(
+        subject="legal-officer",
+        tenant_id="00000000-0000-0000-0000-000000000001",
+        scopes=frozenset(),
+        roles=frozenset({"legal_officer"}),
+    )
+
+    assert security.require_scope("legal:read")(principal=principal) is principal
+    assert security.require_scope("legal:write")(principal=principal) is principal
+
+
+def test_secretary_role_does_not_implicitly_gain_legal_write_access():
+    principal = security.Principal(
+        subject="secretary",
+        tenant_id="00000000-0000-0000-0000-000000000001",
+        scopes=frozenset(),
+        roles=frozenset({"secretary"}),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        security.require_scope("legal:write")(principal=principal)
+
+    assert error.value.status_code == 403
+
+
+def test_union_chair_role_can_access_collective_agreement_workspace():
+    principal = security.Principal(subject="chair", tenant_id="00000000-0000-0000-0000-000000000001", scopes=frozenset(), roles=frozenset({"union_chair"}))
+    for scope in ("agreement:read", "agreement:write", "agreement:review", "agreement:evidence:write"):
+        assert security.require_scope(scope)(principal=principal) is principal
+
+
+def test_legal_officer_can_review_agreement_but_secretary_cannot():
+    legal = security.Principal(subject="legal", tenant_id="00000000-0000-0000-0000-000000000001", scopes=frozenset(), roles=frozenset({"legal_officer"}))
+    secretary = security.Principal(subject="secretary", tenant_id="00000000-0000-0000-0000-000000000001", scopes=frozenset(), roles=frozenset({"secretary"}))
+    assert security.require_scope("agreement:review")(principal=legal) is legal
+    with pytest.raises(HTTPException) as error:
+        security.require_scope("agreement:review")(principal=secretary)
+    assert error.value.status_code == 403

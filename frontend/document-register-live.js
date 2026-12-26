@@ -1,6 +1,6 @@
 import {
   listDocuments, createDocument, updateDocumentStatus,
-  getDocumentSummary, getDocumentDueItems, DocumentApiError,
+  getDocumentSummary, getDocumentDueItems, listDocumentVersions, uploadDocumentPdf, downloadDocumentVersion, DocumentApiError,
 } from "./assets/document-register-api.js";
 
 const $ = id => document.getElementById(id);
@@ -86,7 +86,7 @@ function renderDocuments() {
     const select = document.createElement("select");
     select.setAttribute("aria-label", "Баримтын төлөв өөрчлөх");
     select.dataset.id = doc.id;
-    for (const [value, label] of Object.entries(statusLabels)) {
+    for (const [value, label] of Object.entries(statusLabels).filter(([value]) => value !== "draft")) {
       const option = document.createElement("option");
       option.value = value;
       option.textContent = label;
@@ -107,6 +107,73 @@ function renderDocuments() {
       meta.append(span);
     }
     card.append(top, meta);
+    const filePanel = document.createElement("div");
+    filePanel.className = "doc-file-tools";
+    const versionList = document.createElement("div");
+    versionList.className = "doc-versions";
+    const loadVersions = async () => {
+      versionList.replaceChildren();
+      try {
+        const versions = await listDocumentVersions(doc.id);
+        if (!versions.length) { versionList.textContent = "Файл хавсаргаагүй."; }
+        for (const version of versions) {
+          const line = document.createElement("div");
+          line.className = "doc-version";
+          const label = document.createElement("span");
+          label.textContent = "Хувилбар " + version.version_number + " · " + version.change_note;
+          line.append(label);
+          if (version.checksum_sha256) {
+            const download = document.createElement("button");
+            download.type = "button";
+            download.textContent = "PDF татах";
+            download.addEventListener("click", async () => {
+              download.disabled = true;
+              try {
+                const blob = await downloadDocumentVersion(doc.id, version.id);
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "ot-union-" + doc.document_number.replace(/[^a-zA-Z0-9_-]/g, "_") + "-v" + version.version_number + ".pdf";
+                link.click();
+                window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+              } catch (error) { showMessage(error.message || "Файл татахад алдаа гарлаа.", "warning"); }
+              finally { download.disabled = false; }
+            });
+            line.append(download);
+          }
+          versionList.append(line);
+        }
+      } catch (error) { versionList.textContent = "Хувилбар уншиж чадсангүй: " + (error.message || "алдаа"); }
+    };
+    const file = document.createElement("input");
+    file.type = "file";
+    file.accept = "application/pdf,.pdf";
+    file.setAttribute("aria-label", "PDF файл сонгох");
+    const note = document.createElement("input");
+    note.type = "text";
+    note.maxLength = 500;
+    note.placeholder = "Хувилбарын тайлбар";
+    const upload = document.createElement("button");
+    upload.type = "button";
+    upload.textContent = "PDF хавсаргах";
+    upload.addEventListener("click", async () => {
+      if (!file.files?.[0]) { showMessage("Эхлээд PDF файл сонгоно уу.", "warning"); return; }
+      if (!note.value.trim()) { showMessage("Хувилбарын тайлбар оруулна уу.", "warning"); return; }
+      if (file.files[0].type !== "application/pdf" || !file.files[0].name.toLowerCase().endsWith(".pdf")) {
+        showMessage("Зөвхөн PDF файл хавсаргана.", "warning"); return;
+      }
+      upload.disabled = true;
+      try {
+        await uploadDocumentPdf(doc.id, file.files[0], note.value.trim());
+        file.value = ""; note.value = "";
+        showMessage("PDF файлыг хамгаалалттай серверт хадгаллаа.", "success");
+        await loadVersions();
+      } catch (error) { showMessage(error.message || "PDF хадгалахад алдаа гарлаа.", "warning"); }
+      finally { upload.disabled = false; }
+    });
+    filePanel.append(file, note, upload, versionList);
+    card.append(filePanel);
+    loadVersions();
     if (doc.summary) {
       const note = document.createElement("small");
       note.textContent = doc.summary;

@@ -4,6 +4,7 @@ const pageInfo = {
   circles: ["Тойргийн удирдлага", "15 тойргийн бүтэц, удирдлагын мэдээлэл. Гишүүний тойргийн харьяаллыг тусдаа гишүүнчлэлийн application удирдана."],
   finance: ["Санхүү, татвар", "Гишүүний татвар, орлого, зарлага, төсөв болон баталгаажуулалтын модуль."],
   documents: ["Албан бичиг, архив", "Албан бичиг, хурлын тэмдэглэл, шийдвэр, гэрээ болон цахим архив."],
+  meetings: ["Хурал, ирц, шийдвэр", "Хурлын тов, оролцогчдын ирц, тэмдэглэл, шийдвэр, даалгавар болон биелэлтийн тайлан."],
   agreements: ["Хамтын гэрээ", "Хамтын гэрээний заалт, хэрэгжилтийн төлөв, нотлох баримтын хяналт."],
   cases: ["Өргөдөл, гомдол", "Гишүүдийн хүсэлт, өргөдөл, гомдлын нууцлалтай бүртгэл, шийдвэрлэлтийн явц."],
   legal: ["Хууль зүйн туслалцаа, хэрэг", "Гишүүний хүсэлтээс хэрэг хаах хүртэлх 12 стандарт маягтын ажлын орчин."],
@@ -61,6 +62,93 @@ function renderMembersWorkspace(section) {
   $('.members-connect').addEventListener('click',async()=>{const t=$('.members-token').value.trim();if(!api()||!t){message('API хаяг болон эрх бүхий токен шаардлагатай.',true);return;}token=t;$('.members-connect').disabled=true;try{await request('/status');connected=true;$('.members-state').textContent='API холболт амжилттай · members:read эрх жагсаалт татах үед шалгагдана';page=0;await load();}catch(e){connected=false;token='';$('.members-state').textContent='Холболт амжилтгүй';message('Серверийн холболт амжилтгүй: '+e.message,true);}finally{$('.members-connect').disabled=false;}});
   $('.members-search').addEventListener('click',()=>{page=0;load();});$('.members-query').addEventListener('keydown',e=>{if(e.key==='Enter'){page=0;load();}});$('.members-prev').addEventListener('click',()=>{if(page>0){page--;load();}});$('.members-next').addEventListener('click',()=>{page++;load();});$('.members-detail-close').addEventListener('click',()=>{$('.members-detail').hidden=true;});
 }
+
+function renderCollectiveAgreementWorkspace(section) {
+  const root=document.createElement("div"); root.className="agreement-workspace";
+  root.innerHTML=[
+    '<div class="notice"><span class="notice-symbol">i</span><div><strong>Хамтын гэрээний нэгдсэн бүртгэл</strong><p>Энэ модуль үндсэн системийн backend API-тай ажиллана. Эх PDF-ийн эх бичвэрийг баталгаажуулахаас өмнө заалтын агуулгыг албан ёсны гэж тэмдэглэхгүй.</p></div></div>',
+    '<section class="panel" style="margin:16px 0;padding:18px"><h3>Серверийн холболт</h3><label>API үндсэн хаяг<input class="agreement-api" type="url" autocomplete="url"></label><label>Нэвтрэх эрхийн токен<input class="agreement-token" type="password" autocomplete="off" placeholder="Зөвшөөрөгдсөн access token"></label><button type="button" class="agreement-connect">Холболт шалгах</button><span class="agreement-status" role="status">Холболт хийгдээгүй</span><small>Токен зөвхөн энэ дэлгэцийн санах ойд хадгалагдана. Чат болон бусад хүнд илгээж болохгүй.</small></section>',
+    '<section class="panel" style="margin:16px 0;padding:18px"><div class="panel-heading"><div><h3>Гэрээний хувилбар</h3><p>2025–2027 оны хамтын гэрээ</p></div></div><div class="agreement-version-list">Эхлээд API-д холбогдоно уу.</div><form class="agreement-version-form" hidden><label>Гэрээний нэр<input name="title" required maxlength="240" value="Оюу толгой компанийн 2025–2027 оны хамтын гэрээ"></label><label>Хүчинтэй эхлэх огноо<input name="term_start" type="date" required value="2025-01-01"></label><label>Хүчинтэй дуусах огноо<input name="term_end" type="date" required value="2027-12-31"></label><label>Байгуулсан огноо<input name="signed_at" type="date" value="2024-11-21"></label><label>Эх PDF SHA-256<input name="source_sha256" minlength="64" maxlength="64" value="c922ac2da5268ae874d35fd4d14b5eac15b84b66e27e613d3aad56916bd3c5aa" required></label><button type="submit">Гэрээний хувилбар бүртгэх</button></form></section>',
+    '<section class="panel" style="margin:16px 0;padding:18px"><div class="panel-heading"><div><h3>Бүлэг, заалтын бүртгэл</h3><p>Зөвхөн эх хувьтай тулгаж шалгасан мэдээллийг баталгаажуулна.</p></div></div><div class="agreement-selected">Гэрээ сонгоогүй</div><div class="agreement-chapter-list"></div><form class="agreement-chapter-form" hidden><h4>Бүлэг нэмэх</h4><label>Бүлгийн дугаар<input name="chapter_number" type="number" min="1" max="20" required></label><label>Бүлгийн нэр<input name="title_mn" required maxlength="300"></label><button type="submit">Бүлэг хадгалах</button></form><form class="agreement-clause-form" hidden><h4>Заалт нэмэх</h4><label>Бүлэг<select name="chapter_id" required></select></label><label>Заалтын дугаар<input name="clause_number" required pattern="[0-9]{1,2}\.[0-9]{1,3}" placeholder="Жишээ: 1.1"></label><label>Заалтын эх бичвэр<textarea name="text_mn" rows="5" required maxlength="12000"></textarea></label><label>Эх PDF хуудас — эхлэх<input name="source_page_start" type="number" min="1"></label><label>Эх PDF хуудас — дуусах<input name="source_page_end" type="number" min="1"></label><button type="submit">Заалт хадгалах</button></form><div class="agreement-clause-list"></div>
+<section class="agreement-followup" hidden style="margin-top:18px;border-top:1px solid #ddd;padding-top:16px">
+<h4 class="agreement-followup-title">Заалтын хэрэгжилтийн бүртгэл</h4>
+<form class="agreement-obligation-form"><h4>Үүрэг, хариуцагч</h4>
+<label>Хариуцах тал<select name="responsible_party"><option value="employer">Ажил олгогч</option><option value="union">ҮЭ</option><option value="joint">Хамтарсан</option><option value="employee">Ажилтан</option><option value="other">Бусад</option></select></label>
+<label>Хариуцах нэгж<input name="responsible_unit" maxlength="160"></label><label>Үүргийн агуулга<textarea name="obligation_summary" required maxlength="2000"></textarea></label>
+<label>Хугацаа<select name="deadline_type"><option value="none">Тодорхойгүй</option><option value="fixed_date">Тогтсон огноо</option><option value="recurring">Давтамжтай</option><option value="event_triggered">Үйл явдлаар эхлэх</option></select></label><label>Дуусах огноо<input name="due_date" type="date"></label><button type="submit">Үүрэг хадгалах</button></form>
+<form class="agreement-review-form"><h4>Хэрэгжилтийн үнэлгээ</h4><label>Төлөв<select name="implementation_status"><option value="not_assessed">Үнэлээгүй</option><option value="in_progress">Хэрэгжиж байгаа</option><option value="implemented">Бүрэн хэрэгжсэн</option><option value="partially_implemented">Хэсэгчлэн хэрэгжсэн</option><option value="not_implemented">Хэрэгжээгүй</option><option value="disputed">Маргаантай</option><option value="evidence_missing">Нотлох баримт дутуу</option></select></label>
+<label>Эхлэх огноо<input name="review_period_start" type="date"></label><label>Дуусах огноо<input name="review_period_end" type="date"></label><label>ҮЭ-ийн үнэлгээ<textarea name="union_assessment" required maxlength="5000"></textarea></label><label>Ажил олгогчийн тайлбар<textarea name="employer_response" maxlength="5000"></textarea></label><button type="submit">Үнэлгээ бүртгэх</button></form>
+<form class="agreement-evidence-form"><h4>Нотлох баримт холбох</h4><label>Баримтын бүртгэлийн UUID<input name="document_id" required></label><label>Төрөл<select name="evidence_type"><option value="letter">Албан бичиг</option><option value="minutes">Хурлын тэмдэглэл</option><option value="report">Тайлан</option><option value="decision">Шийдвэр</option><option value="other">Бусад</option></select></label><label>Тайлбар<input name="description" maxlength="1000"></label><button type="submit">Нотлох баримт холбох</button></form><div class="agreement-obligation-list"></div><div class="agreement-review-list"></div></section></section>'
+  ].join("");
+  section.append(root);
+  const $=s=>root.querySelector(s); let token="",selected=null,chapters=[],clauses=[];
+  const api=()=>($(".agreement-api").value.trim()||window.OT_UNION_CONFIG?.apiBase||"/api/v1").replace(/\/+$/,"");
+  const status=(s,bad=false)=>{$(".agreement-status").textContent=s;$(".agreement-status").style.color=bad?"#b42318":"#176b45";};
+  async function req(path,options={}) {
+    const headers={"Accept":"application/json",...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{}),Authorization:"Bearer "+token};
+    const response=await fetch(api()+path,{...options,headers});
+    if(!response.ok){let msg="API алдаа ("+response.status+")";try{const body=await response.json();msg=body.detail||msg;}catch{}throw new Error(msg);}
+    if(response.status===204)return null; return response.json();
+  }
+  function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  async function loadAgreements(){
+    const rows=await req("/collective-agreements");
+    $(".agreement-version-list").innerHTML=rows.length?rows.map(x=>'<button type="button" class="agreement-version" data-id="'+esc(x.id)+'">'+esc(x.title)+' · '+esc(x.term_start)+' — '+esc(x.term_end)+' · '+esc(x.source_review_status)+'</button>').join(""):"<p>Гэрээний хувилбар бүртгэгдээгүй байна.</p>";
+    $(".agreement-version-form").hidden=rows.length>0;
+    root.querySelectorAll(".agreement-version").forEach(b=>b.addEventListener("click",()=>selectAgreement(b.dataset.id)));
+    if(rows.length&&!selected)await selectAgreement(rows[0].id);
+  }
+  async function selectAgreement(id){
+    selected=id; chapters=await req("/collective-agreements/"+id+"/chapters"); clauses=await req("/collective-agreements/"+id+"/clauses");
+    $(".agreement-selected").textContent="Сонгосон гэрээ · "+id;
+    $(".agreement-chapter-form").hidden=false; $(".agreement-clause-form").hidden=false;
+    $(".agreement-clause-form select").innerHTML=chapters.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.chapter_number)+". "+esc(c.title_mn)+'</option>').join("");
+    $(".agreement-chapter-list").innerHTML=chapters.map(c=>'<button type="button" class="agreement-chapter" data-id="'+esc(c.id)+'">Бүлэг '+esc(c.chapter_number)+": "+esc(c.title_mn)+'</button>').join("")||"<p>Бүлэг бүртгээгүй байна.</p>";
+    $(".agreement-clause-list").innerHTML=clauses.map(c=>'<article class="agreement-clause" style="border-top:1px solid #ddd;padding:12px 0"><b>'+esc(c.clause_number)+' · '+esc(c.source_review_status)+'</b><p>'+esc(c.text_mn)+'</p><small>Эх PDF: '+esc(c.source_page_start||"—")+'–'+esc(c.source_page_end||"—")+'</small><p><button type="button" class="agreement-select-clause" data-id="'+esc(c.id)+'">Хэрэгжилт бүртгэх</button></p></article>').join("")||"<p>Заалтын эх бичвэр хараахан бүртгэгдээгүй байна.</p>";
+    root.querySelectorAll(".agreement-select-clause").forEach(b=>b.addEventListener("click",()=>selectClause(b.dataset.id)));
+  }
+  let selectedClause=null,lastReview=null,lastReviewClause=null;
+  async function selectClause(id){
+    selectedClause=id;$(".agreement-followup").hidden=false;
+    const clause=clauses.find(x=>x.id===id);$(".agreement-followup-title").textContent="Заалт "+(clause?.clause_number||"")+" · хэрэгжилтийн бүртгэл";
+    try{
+      const obligations=await req("/collective-agreements/clauses/"+id+"/obligations");
+      $(".agreement-obligation-list").innerHTML=obligations.length
+        ? "<h4>Бүртгэсэн үүргүүд</h4>"+obligations.map(x=>"<article><b>"+esc(x.responsible_party)+" · "+esc(x.responsible_unit||"Нэгж заагаагүй")+"</b><p>"+esc(x.obligation_summary)+"</p><small>Хугацаа: "+esc(x.due_date||x.deadline_type)+"</small></article>").join("")
+        : "<p>Үүрэг хараахан бүртгээгүй.</p>";
+      const rows=await req("/collective-agreements/clauses/"+id+"/reviews");
+      $(".agreement-review-list").innerHTML=rows.length
+        ? rows.map(x=>"<article><b>"+esc(x.implementation_status)+"</b><p>"+esc(x.union_assessment)+"</p><small>"+esc(x.reviewed_at)+"</small></article>").join("")
+        : "<p>Одоогоор үнэлгээ бүртгээгүй.</p>";
+    }
+    catch(e){$(".agreement-review-list").textContent="Үнэлгээний түүх татаж чадсангүй: "+e.message;}
+  }
+  $(".agreement-obligation-form").addEventListener("submit",async e=>{e.preventDefault();if(!selectedClause)return;const d=Object.fromEntries(new FormData(e.currentTarget));if(!d.due_date)d.due_date=null;try{await req("/collective-agreements/clauses/"+selectedClause+"/obligations",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();status("Үүрэг, хариуцагч бүртгэгдлээ.");}catch(err){status("Үүрэг хадгалж чадсангүй: "+err.message,true);}});
+  $(".agreement-review-form").addEventListener("submit",async e=>{e.preventDefault();if(!selectedClause)return;const d=Object.fromEntries(new FormData(e.currentTarget));for(const k of ["review_period_start","review_period_end","employer_response"])if(!d[k])d[k]=null;try{lastReview=await req("/collective-agreements/clauses/"+selectedClause+"/reviews",{method:"POST",body:JSON.stringify(d)});lastReviewClause=selectedClause;e.currentTarget.reset();await selectClause(selectedClause);status("Хэрэгжилтийн үнэлгээ бүртгэгдлээ.");}catch(err){status("Үнэлгээ хадгалж чадсангүй: "+err.message,true);}});
+  $(".agreement-evidence-form").addEventListener("submit",async e=>{e.preventDefault();if(!lastReview||lastReviewClause!==selectedClause){status("Эхлээд сонгосон заалтад шинэ үнэлгээ бүртгэсний дараа нотлох баримт холбоно.",true);return;}const d=Object.fromEntries(new FormData(e.currentTarget));try{await req("/collective-agreements/reviews/"+lastReview.id+"/evidence",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();status("Нотлох баримт үнэлгээтэй холбогдлоо.");}catch(err){status("Нотлох баримт холбож чадсангүй: "+err.message,true);}});
+  $(".agreement-connect").addEventListener("click",async()=>{
+    const supplied=$(".agreement-token").value.trim(); if(!supplied){status("Токен оруулна уу.",true);return;}
+    token=supplied; window.OT_UNION_CONFIG={...(window.OT_UNION_CONFIG||{}),apiBase:api()};
+    try{await loadAgreements();status("API холболт амжилттай · гэрээний өгөгдөл уншлаа.");}
+    catch(e){token="";status("Холболт амжилтгүй: "+e.message,true);}
+  });
+  $(".agreement-version-form").addEventListener("submit",async e=>{
+    e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));
+    try{const row=await req("/collective-agreements",{method:"POST",body:JSON.stringify({...d,signed_at:d.signed_at||null,source_document_id:null})});selected=row.id;await loadAgreements();status("Гэрээний хувилбар бүртгэгдлээ.");}
+    catch(err){status("Хадгалж чадсангүй: "+err.message,true);}
+  });
+  $(".agreement-chapter-form").addEventListener("submit",async e=>{
+    e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));d.chapter_number=Number(d.chapter_number);
+    try{await req("/collective-agreements/"+selected+"/chapters",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();await selectAgreement(selected);status("Бүлэг хадгалагдлаа.");}
+    catch(err){status("Бүлэг хадгалж чадсангүй: "+err.message,true);}
+  });
+  $(".agreement-clause-form").addEventListener("submit",async e=>{
+    e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));d.source_page_start=d.source_page_start?Number(d.source_page_start):null;d.source_page_end=d.source_page_end?Number(d.source_page_end):null;
+    try{await req("/collective-agreements/"+selected+"/clauses",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();await selectAgreement(selected);status("Заалт бүртгэгдлээ. Эх сурвалжийн төлөв: нягтлах шаардлагатай.");}
+    catch(err){status("Заалт хадгалж чадсангүй: "+err.message,true);}
+  });
+}
+
 function openView(key) {
   const info = pageInfo[key] || pageInfo.overview;
   navButtons.forEach(button => button.classList.toggle("active", button.dataset.view === key));
@@ -70,10 +158,61 @@ function openView(key) {
   if (pageTitle) pageTitle.textContent = info[0];
   if (pageDescription) pageDescription.textContent = info[1];
 
+  if (key === "compliance") key = "agreements";
+
   if (key === "overview") {
     content.innerHTML = initialContent;
     bindNavigation();
     animateWorkspace();
+    return;
+  }
+
+  const section = document.createElement("section");
+  section.className = "module-placeholder";
+  const heading = document.createElement("h2");
+  heading.textContent = info[0];
+  const description = document.createElement("p");
+  description.textContent = info[1];
+
+  if (key === "meetings") {
+    const frame = document.createElement("iframe");
+    frame.className = "meetings-workspace-frame";
+    frame.title = "Хурал, ирц, шийдвэрийн удирдлага";
+    frame.src = "./meetings.html?embed=1";
+    frame.loading = "lazy";
+    frame.style.cssText = "display:block;width:100%;min-height:1100px;border:0;background:#fff;border-radius:12px";
+    section.append(heading, description, frame);
+    content.innerHTML = "";
+    content.append(section);
+    animateWorkspace();
+    setMobileMenu(false);
+    section.scrollIntoView({behavior:"auto",block:"start"});
+    return;
+  }
+
+  if (key === "documents") {
+    const frame = document.createElement("iframe");
+    frame.className = "documents-workspace-frame";
+    frame.title = "Албан бичиг, архивын удирдлага";
+    frame.src = "./document-register.html?embed=1";
+    frame.loading = "lazy";
+    frame.style.cssText = "display:block;width:100%;min-height:1250px;border:0;background:#fff;border-radius:12px";
+    section.append(heading, description, frame);
+    content.innerHTML = "";
+    content.append(section);
+    animateWorkspace();
+    setMobileMenu(false);
+    section.scrollIntoView({behavior:"auto",block:"start"});
+    return;
+  }
+
+  if (key === "agreements") {
+    content.innerHTML = "";
+    renderCollectiveAgreementWorkspace(section);
+    content.append(section);
+    animateWorkspace();
+    setMobileMenu(false);
+    section.scrollIntoView({behavior:"auto",block:"start"});
     return;
   }
 
@@ -82,12 +221,6 @@ function openView(key) {
   // as if navigation did nothing on a phone.
   content.innerHTML = "";
   if (key === "members") { const memberSection=document.createElement("section"); memberSection.className="module-placeholder"; const memberTitle=document.createElement('h2'); memberTitle.textContent='Гишүүдийн мэдээлэл'; const memberIntro=document.createElement('p'); memberIntro.textContent='OT Union Hub-аас зөвшөөрөгдсөн хүрээнд гишүүний лавлах мэдээллийг хайх, харах, нэгтгэх орчин.'; memberSection.append(memberTitle,memberIntro); renderMembersWorkspace(memberSection); content.append(memberSection); animateWorkspace(); setMobileMenu(false); memberSection.scrollIntoView({behavior:"auto",block:"start"}); return; }
-  const section = document.createElement("section");
-  section.className = "module-placeholder";
-  const heading = document.createElement("h2");
-  heading.textContent = info[0];
-  const description = document.createElement("p");
-  description.textContent = info[1];
   const state = document.createElement("span");
   state.className = "module-state";
   state.textContent = "Дараагийн хөгжүүлэлтийн шатанд API-тай холбогдоно";

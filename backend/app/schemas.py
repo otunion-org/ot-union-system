@@ -338,3 +338,132 @@ class MeetingMinutesRead(BaseModel):
     change_note: str
     created_by: str
     created_at: datetime
+
+
+class AgreementVersionCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=240)
+    term_start: date
+    term_end: date
+    signed_at: date | None = None
+    source_document_id: uuid.UUID | None = None
+    source_sha256: str | None = Field(default=None, min_length=64, max_length=64, pattern=r"^[a-fA-F0-9]{64}$")
+
+
+class AgreementVersionRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    title: str
+    term_start: date
+    term_end: date
+    signed_at: date | None
+    source_document_id: uuid.UUID | None
+    source_sha256: str | None
+    source_review_status: str
+    created_by: str
+    created_at: datetime
+
+
+class AgreementChapterCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    chapter_number: int = Field(ge=1, le=20)
+    title_mn: str = Field(min_length=1, max_length=300)
+
+
+class AgreementChapterRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    agreement_version_id: uuid.UUID
+    chapter_number: int
+    title_mn: str
+
+
+class AgreementClauseCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    chapter_id: uuid.UUID
+    clause_number: str = Field(min_length=1, max_length=20, pattern=r"^\d{1,2}\.\d{1,3}$")
+    text_mn: str = Field(min_length=1, max_length=12000)
+    source_page_start: int | None = Field(default=None, ge=1)
+    source_page_end: int | None = Field(default=None, ge=1)
+
+
+class AgreementClauseRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    agreement_version_id: uuid.UUID
+    chapter_id: uuid.UUID
+    clause_number: str
+    text_mn: str
+    source_page_start: int | None
+    source_page_end: int | None
+    source_review_status: str
+    approved_at: datetime | None
+    approved_by: str | None
+
+
+class ClauseObligationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    responsible_party: Literal["employer", "union", "joint", "employee", "other"]
+    responsible_unit: str | None = Field(default=None, max_length=160)
+    obligation_summary: str = Field(min_length=1, max_length=2000)
+    deadline_type: Literal["fixed_date", "recurring", "event_triggered", "none"] = "none"
+    due_date: date | None = None
+
+
+class ClauseObligationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    clause_id: uuid.UUID
+    responsible_party: str
+    responsible_unit: str | None
+    obligation_summary: str
+    deadline_type: str
+    due_date: date | None
+    created_by: str
+    created_at: datetime
+
+
+class ClauseReviewCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    implementation_status: Literal["not_assessed", "in_progress", "implemented", "partially_implemented", "not_implemented", "disputed", "evidence_missing"]
+    review_period_start: date | None = None
+    review_period_end: date | None = None
+    union_assessment: str = Field(min_length=1, max_length=5000)
+    employer_response: str | None = Field(default=None, max_length=5000)
+
+
+class ClauseReviewRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    clause_id: uuid.UUID
+    implementation_status: str
+    review_period_start: date | None
+    review_period_end: date | None
+    union_assessment: str
+    employer_response: str | None
+    reviewed_by: str
+    reviewed_at: datetime
+
+
+class ClauseEvidenceCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    document_id: uuid.UUID
+    evidence_type: Literal["letter", "minutes", "report", "decision", "other"]
+    description: str | None = Field(default=None, max_length=1000)
+
+
+class ClauseEvidenceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    clause_review_id: uuid.UUID
+    document_id: uuid.UUID
+    evidence_type: str
+    description: str | None
+    added_by: str
+    added_at: datetime
+
+
+class AgreementClauseApprove(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_sha256: str = Field(min_length=64, max_length=64, pattern=r"^[a-fA-F0-9]{64}$")
+    confirmation: Literal["I_VISUALLY_VERIFIED_AGAINST_SIGNED_MONGOLIAN_SOURCE"]

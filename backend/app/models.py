@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -343,3 +343,109 @@ class MeetingMinutes(Base):
     change_note: Mapped[str] = mapped_column(String(500), nullable=False)
     created_by: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class AgreementVersion(Base):
+    """Tenant-scoped source agreement metadata; source text is not assumed approved."""
+    __tablename__ = "agreement_versions"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id", name="uq_agreement_version_tenant_id"),
+        UniqueConstraint("tenant_id", "title", "term_start", name="uq_agreement_version_tenant_title_start"),
+        ForeignKeyConstraint(["tenant_id", "source_document_id"], ["document_records.tenant_id", "document_records.id"], name="fk_agreement_source_document"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    term_start: Mapped[date] = mapped_column(Date, nullable=False)
+    term_end: Mapped[date] = mapped_column(Date, nullable=False)
+    signed_at: Mapped[date | None] = mapped_column(Date, nullable=True)
+    source_document_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+    source_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    source_review_status: Mapped[str] = mapped_column(String(32), default="needs_visual_verification", nullable=False)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class AgreementChapter(Base):
+    __tablename__ = "agreement_chapters"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "agreement_version_id", "chapter_number", name="uq_agreement_chapter_number"),
+        ForeignKeyConstraint(["tenant_id", "agreement_version_id"], ["agreement_versions.tenant_id", "agreement_versions.id"], name="fk_agreement_chapter_version"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    agreement_version_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    chapter_number: Mapped[int] = mapped_column(nullable=False)
+    title_mn: Mapped[str] = mapped_column(String(300), nullable=False)
+
+
+class AgreementClause(Base):
+    __tablename__ = "agreement_clauses"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "agreement_version_id", "clause_number", name="uq_agreement_clause_number"),
+        ForeignKeyConstraint(["tenant_id", "agreement_version_id"], ["agreement_versions.tenant_id", "agreement_versions.id"], name="fk_agreement_clause_version"),
+        ForeignKeyConstraint(["tenant_id", "chapter_id"], ["agreement_chapters.tenant_id", "agreement_chapters.id"], name="fk_agreement_clause_chapter"),
+        Index("ix_agreement_clauses_tenant_chapter", "tenant_id", "chapter_id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    agreement_version_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    chapter_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    clause_number: Mapped[str] = mapped_column(String(20), nullable=False)
+    text_mn: Mapped[str] = mapped_column(Text, nullable=False)
+    source_page_start: Mapped[int | None] = mapped_column(nullable=True)
+    source_page_end: Mapped[int | None] = mapped_column(nullable=True)
+    source_review_status: Mapped[str] = mapped_column(String(32), default="needs_visual_verification", nullable=False)
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    approved_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
+class ClauseObligation(Base):
+    __tablename__ = "clause_obligations"
+    __table_args__ = (ForeignKeyConstraint(["tenant_id", "clause_id"], ["agreement_clauses.tenant_id", "agreement_clauses.id"], name="fk_clause_obligation_clause"),)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    clause_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    responsible_party: Mapped[str] = mapped_column(String(24), nullable=False)
+    responsible_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    obligation_summary: Mapped[str] = mapped_column(String(2000), nullable=False)
+    deadline_type: Mapped[str] = mapped_column(String(24), default="none", nullable=False)
+    due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class ClauseReview(Base):
+    """Append-only implementation review; create a new row for each assessment."""
+    __tablename__ = "clause_reviews"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "clause_id"], ["agreement_clauses.tenant_id", "agreement_clauses.id"], name="fk_clause_review_clause"),
+        Index("ix_clause_reviews_tenant_clause_date", "tenant_id", "clause_id", "reviewed_at"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    clause_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    implementation_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    review_period_start: Mapped[date | None] = mapped_column(Date, nullable=True)
+    review_period_end: Mapped[date | None] = mapped_column(Date, nullable=True)
+    union_assessment: Mapped[str] = mapped_column(String(5000), nullable=False)
+    employer_response: Mapped[str | None] = mapped_column(String(5000), nullable=True)
+    reviewed_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class ClauseEvidenceLink(Base):
+    __tablename__ = "clause_evidence_links"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "clause_review_id"], ["clause_reviews.tenant_id", "clause_reviews.id"], name="fk_clause_evidence_review"),
+        ForeignKeyConstraint(["tenant_id", "document_id"], ["document_records.tenant_id", "document_records.id"], name="fk_clause_evidence_document"),
+        Index("ix_clause_evidence_tenant_review", "tenant_id", "clause_review_id"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    clause_review_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    evidence_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    added_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)

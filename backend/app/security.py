@@ -19,7 +19,7 @@ ROLE_SCOPES: dict[str, frozenset[str]] = {
         "members:read", "members:write", "circles:read", "circles:write",
         "documents:read", "documents:write", "documents:assign",
         "meetings:read", "meetings:write", "tasks:read", "tasks:write",
-        "audit:read", "access:manage",
+        "audit:read", "access:manage", "legal:read", "legal:write", "agreement:read", "agreement:write", "agreement:review", "agreement:approve", "agreement:evidence:read", "agreement:evidence:write",
     }),
     "secretary": frozenset({
         "circles:read", "documents:read", "documents:write", "documents:assign",
@@ -29,7 +29,7 @@ ROLE_SCOPES: dict[str, frozenset[str]] = {
         "members:read", "circles:read", "meetings:read", "tasks:read", "tasks:write",
     }),
     "finance_officer": frozenset({"finance:read", "finance:write"}),
-    "legal_officer": frozenset({"legal:read", "legal:write"}),
+    "legal_officer": frozenset({"legal:read", "legal:write", "agreement:read", "agreement:review", "agreement:evidence:read", "agreement:evidence:write"}),
     "member": frozenset({"profile:read", "profile:write"}),
     "public": frozenset({"public:read"}),
 }
