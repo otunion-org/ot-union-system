@@ -15,7 +15,7 @@ The committed extractor `scripts/extract_collective_agreement.py` was executed a
 
 ## Review status
 
-The generated review JSON is local extraction output and is **not yet approved for import**. Every clause remains marked `needs_visual_verification`. The earlier project record of 84 clauses conflicts with this extraction and remains `needs_official_reconciliation`.
+A clause-by-clause source review index is now committed at `docs/data/collective-agreement-source-review-index.json`. It contains all 85 extracted clause numbers, the first PDF page, chapter distribution, source SHA-256, and a `needs_visual_verification` status for every entry. It is an index only, not the full clause text, and is **not approved for import**. Every clause remains marked `needs_visual_verification`. The earlier project record of 84 clauses conflicts with this extraction and remains `needs_official_reconciliation`.
 
 The extractor records the first PDF page for each clause. A human reviewer must compare each extracted body with the visible Mongolian PDF text, including headings, subparagraphs, punctuation, and page continuations. In particular, extracted text must not be treated as legally authoritative until that review is complete.
 
@@ -26,4 +26,4 @@ The extractor records the first PDF page for each clause. A human reviewer must 
 3. Approve the source text and only then import it into the tenant-scoped agreement tables.
 4. Record approval actor, timestamp, source checksum, and any corrected transcription.
 
-No production database was changed, no migration was run against production, and no website was deployed by this extraction.
+No production database was changed, no migration was run against production, and no website was deployed by this extraction. The index addition is documentation-only and does not alter the live agreement module.
