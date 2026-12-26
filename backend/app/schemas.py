@@ -461,3 +461,9 @@ class ClauseEvidenceRead(BaseModel):
     description: str | None
     added_by: str
     added_at: datetime
+
+
+class AgreementClauseApprove(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_sha256: str = Field(min_length=64, max_length=64, pattern=r"^[a-fA-F0-9]{64}$")
+    confirmation: Literal["I_VISUALLY_VERIFIED_AGAINST_SIGNED_MONGOLIAN_SOURCE"]
