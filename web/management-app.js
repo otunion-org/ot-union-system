@@ -78,7 +78,7 @@ function renderCollectiveAgreementWorkspace(section) {
 <label>Хугацаа<select name="deadline_type"><option value="none">Тодорхойгүй</option><option value="fixed_date">Тогтсон огноо</option><option value="recurring">Давтамжтай</option><option value="event_triggered">Үйл явдлаар эхлэх</option></select></label><label>Дуусах огноо<input name="due_date" type="date"></label><button type="submit">Үүрэг хадгалах</button></form>
 <form class="agreement-review-form"><h4>Хэрэгжилтийн үнэлгээ</h4><label>Төлөв<select name="implementation_status"><option value="not_assessed">Үнэлээгүй</option><option value="in_progress">Хэрэгжиж байгаа</option><option value="implemented">Бүрэн хэрэгжсэн</option><option value="partially_implemented">Хэсэгчлэн хэрэгжсэн</option><option value="not_implemented">Хэрэгжээгүй</option><option value="disputed">Маргаантай</option><option value="evidence_missing">Нотлох баримт дутуу</option></select></label>
 <label>Эхлэх огноо<input name="review_period_start" type="date"></label><label>Дуусах огноо<input name="review_period_end" type="date"></label><label>ҮЭ-ийн үнэлгээ<textarea name="union_assessment" required maxlength="5000"></textarea></label><label>Ажил олгогчийн тайлбар<textarea name="employer_response" maxlength="5000"></textarea></label><button type="submit">Үнэлгээ бүртгэх</button></form>
-<form class="agreement-evidence-form"><h4>Нотлох баримт холбох</h4><label>Баримтын бүртгэлийн UUID<input name="document_id" required></label><label>Төрөл<select name="evidence_type"><option value="letter">Албан бичиг</option><option value="minutes">Хурлын тэмдэглэл</option><option value="report">Тайлан</option><option value="decision">Шийдвэр</option><option value="other">Бусад</option></select></label><label>Тайлбар<input name="description" maxlength="1000"></label><button type="submit">Нотлох баримт холбох</button></form><div class="agreement-review-list"></div></section></section>'
+<form class="agreement-evidence-form"><h4>Нотлох баримт холбох</h4><label>Баримтын бүртгэлийн UUID<input name="document_id" required></label><label>Төрөл<select name="evidence_type"><option value="letter">Албан бичиг</option><option value="minutes">Хурлын тэмдэглэл</option><option value="report">Тайлан</option><option value="decision">Шийдвэр</option><option value="other">Бусад</option></select></label><label>Тайлбар<input name="description" maxlength="1000"></label><button type="submit">Нотлох баримт холбох</button></form><div class="agreement-obligation-list"></div><div class="agreement-review-list"></div></section></section>'
   ].join("");
   section.append(root);
   const $=s=>root.querySelector(s); let token="",selected=null,chapters=[],clauses=[];
@@ -111,7 +111,16 @@ function renderCollectiveAgreementWorkspace(section) {
   async function selectClause(id){
     selectedClause=id;$(".agreement-followup").hidden=false;
     const clause=clauses.find(x=>x.id===id);$(".agreement-followup-title").textContent="Заалт "+(clause?.clause_number||"")+" · хэрэгжилтийн бүртгэл";
-    try{const rows=await req("/collective-agreements/clauses/"+id+"/reviews");$(".agreement-review-list").innerHTML=rows.length?rows.map(x=>'<article><b>'+esc(x.implementation_status)+'</b><p>'+esc(x.union_assessment)+'</p><small>'+esc(x.reviewed_at)+'</small></article>').join(""):"<p>Одоогоор үнэлгээ бүртгээгүй.</p>";}
+    try{
+      const obligations=await req("/collective-agreements/clauses/"+id+"/obligations");
+      $(".agreement-obligation-list").innerHTML=obligations.length
+        ? "<h4>Бүртгэсэн үүргүүд</h4>"+obligations.map(x=>"<article><b>"+esc(x.responsible_party)+" · "+esc(x.responsible_unit||"Нэгж заагаагүй")+"</b><p>"+esc(x.obligation_summary)+"</p><small>Хугацаа: "+esc(x.due_date||x.deadline_type)+"</small></article>").join("")
+        : "<p>Үүрэг хараахан бүртгээгүй.</p>";
+      const rows=await req("/collective-agreements/clauses/"+id+"/reviews");
+      $(".agreement-review-list").innerHTML=rows.length
+        ? rows.map(x=>"<article><b>"+esc(x.implementation_status)+"</b><p>"+esc(x.union_assessment)+"</p><small>"+esc(x.reviewed_at)+"</small></article>").join("")
+        : "<p>Одоогоор үнэлгээ бүртгээгүй.</p>";
+    }
     catch(e){$(".agreement-review-list").textContent="Үнэлгээний түүх татаж чадсангүй: "+e.message;}
   }
   $(".agreement-obligation-form").addEventListener("submit",async e=>{e.preventDefault();if(!selectedClause)return;const d=Object.fromEntries(new FormData(e.currentTarget));if(!d.due_date)d.due_date=null;try{await req("/collective-agreements/clauses/"+selectedClause+"/obligations",{method:"POST",body:JSON.stringify(d)});e.currentTarget.reset();status("Үүрэг, хариуцагч бүртгэгдлээ.");}catch(err){status("Үүрэг хадгалж чадсангүй: "+err.message,true);}});
