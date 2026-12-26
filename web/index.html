@@ -87,7 +87,7 @@
           <a class="module" href="./modules.html#legal" aria-label="Хууль зүйн нийцлийн хяналтыг нээх"><span class="module-no">02</span><div class="module-icon">⚖</div><h3>Хууль зүйн нийцлийн хяналт</h3><p>Хууль, дүрэм, хамтын гэрээний шаардлагаар урьдчилан шалгах, анхааруулга.</p><span class="module-arrow">↗</span></a>
           <a class="module" href="./members.html" aria-label="Гишүүн ба тойргийн удирдлагыг нээх"><span class="module-no">03</span><div class="module-icon">◎</div><h3>Гишүүн ба тойргийн удирдлага</h3><p>Гишүүний эрх, тойргийн бүтэц, төлөөлөл, хүсэлт, оролцооны бүртгэл.</p><span class="module-arrow">↗</span></a>
           <a class="module" href="./meetings.html" aria-label="Хурал, шийдвэрийн бүртгэлийг нээх"><span class="module-no">04</span><div class="module-icon">▦</div><h3>Хурал, шийдвэрийн бүртгэл</h3><p>Хурлын тов, хэлэлцэх асуудал, тэмдэглэл, шийдвэр, үүрэг даалгаврын явц.</p><span class="module-arrow">↗</span></a>
-          <a class="module" href="./collective-agreement.html"><span class="module-no">05</span><div class="module-icon">◷</div><h3>Хамтын гэрээний хяналт</h3><p>Заалт тус бүрийн хэрэгжилт, нотлох баримт, хугацаа, хариуцагчийн хяналт.</p><span class="module-arrow">↗</span></a>
+          <a class="module" href="#workspace/agreements"><span class="module-no">05</span><div class="module-icon">◷</div><h3>Хамтын гэрээний хяналт</h3><p>Заалт тус бүрийн хэрэгжилт, нотлох баримт, хугацаа, хариуцагчийн хяналт.</p><span class="module-arrow">↗</span></a>
           <a class="module" href="./modules.html#finance" aria-label="Санхүү ба тайлагналыг нээх"><span class="module-no">06</span><div class="module-icon">▥</div><h3>Санхүү ба тайлагнал</h3><p>Орлого, зарлага, гишүүний татвар, төсөв, тайлан, аудитын мөр.</p><span class="module-arrow">↗</span></a>
           <a class="module" href="./modules.html#notifications" aria-label="Мэдээлэл ба харилцааг нээх"><span class="module-no">07</span><div class="module-icon">✉</div><h3>Мэдээлэл ба харилцаа</h3><p>Мэдээ, мэдэгдэл, мэдэгдлийн тохиргоо, OT Union Hub болон evlel.mn-тэй уялдаа.</p><span class="module-arrow">↗</span></a>
           <a class="module" href="./modules.html#ai" aria-label="AI туслах ба тайланг нээх"><span class="module-no">08</span><div class="module-icon">✧</div><h3>AI туслах ба тайлан</h3><p>Баримт боловсруулах, нэгтгэл, сануулга, хүний хяналттай ухаалаг туслалцаа.</p><span class="module-arrow">↗</span></a>
@@ -248,12 +248,13 @@
   (()=>{const app=document.getElementById("managementApp"),css=document.getElementById("managementStylesheet");
   const publicNodes=[document.querySelector(".skip-link"),document.querySelector(".site-header"),document.querySelector("body > main"),document.querySelector("body > .site-footer")].filter(Boolean);
   const open=()=>{publicNodes.forEach(n=>n.hidden=true);css.disabled=false;app.hidden=false;document.body.classList.add("management-mode");window.scrollTo(0,0);history.replaceState(null,"","#workspace");};
+  const openAgreements=()=>{open();document.querySelector('[data-view="agreements"]')?.click();};
   const close=()=>{app.hidden=true;css.disabled=true;document.body.classList.remove("management-mode");publicNodes.forEach(n=>n.hidden=false);window.scrollTo(0,0);history.replaceState(null,"","#top");};
   document.getElementById("openManagement")?.addEventListener("click",e=>{e.preventDefault();open();});
-  document.getElementById("openAgreementsWorkspace")?.addEventListener("click",e=>{e.preventDefault();open();document.querySelector('[data-view="agreements"]')?.click();});
+  document.getElementById("openAgreementsWorkspace")?.addEventListener("click",e=>{e.preventDefault();openAgreements();});
   document.getElementById("returnPublic")?.addEventListener("click",e=>{e.preventDefault();close();});
-  if(location.hash==="#workspace")open();
-  window.addEventListener("hashchange",()=>{if(location.hash==="#workspace")open();else if(location.hash==="#top"&&!app.hidden)close();});
+  if(location.hash==="#workspace/agreements")openAgreements();else if(location.hash==="#workspace")open();
+  window.addEventListener("hashchange",()=>{if(location.hash==="#workspace/agreements")openAgreements();else if(location.hash==="#workspace")open();else if(location.hash==="#top"&&!app.hidden)close();});
   })();
   </script>
 </body>
