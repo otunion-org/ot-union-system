@@ -4,6 +4,7 @@ from sqlalchemy import text
 from app.database import engine
 
 from app.routers.collective_agreements import router as collective_agreements_router
+from app.routers.legal_cases import router as legal_cases_router
 from app.routers.audit import router as audit_router
 from app.routers.auth import router as auth_router
 from app.routers.circles import router as circles_router
@@ -28,6 +29,7 @@ app.include_router(circles_router, prefix=settings.api_prefix)
 app.include_router(documents_router, prefix=settings.api_prefix)
 app.include_router(audit_router, prefix=settings.api_prefix)
 app.include_router(collective_agreements_router, prefix=settings.api_prefix)
+app.include_router(legal_cases_router, prefix=settings.api_prefix)
 app.include_router(meetings_router, prefix=settings.api_prefix)
 app.include_router(meeting_attendance_router, prefix=settings.api_prefix)
 app.include_router(meeting_minutes_router, prefix=settings.api_prefix)

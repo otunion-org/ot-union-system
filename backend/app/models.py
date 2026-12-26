@@ -449,3 +449,42 @@ class ClauseEvidenceLink(Base):
     description: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     added_by: Mapped[str] = mapped_column(String(255), nullable=False)
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class LegalCase(Base):
+    """Tenant-scoped legal assistance case. Store only necessary case metadata."""
+    __tablename__ = "legal_cases"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "case_number", name="uq_legal_case_tenant_number"),
+        UniqueConstraint("tenant_id", "id", name="uq_legal_case_tenant_id"),
+        Index("ix_legal_case_tenant_status", "tenant_id", "status"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    member_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("members.id"), nullable=True, index=True)
+    case_number: Mapped[str] = mapped_column(String(60), nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(240), nullable=False)
+    summary: Mapped[str] = mapped_column(String(4000), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="open", nullable=False)
+    confidentiality: Mapped[str] = mapped_column(String(20), default="restricted", nullable=False)
+    assigned_to: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    opened_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class LegalCaseEvent(Base):
+    """Append-only case timeline; event details must avoid unnecessary sensitive data."""
+    __tablename__ = "legal_case_events"
+    __table_args__ = (
+        ForeignKeyConstraint(["tenant_id", "case_id"], ["legal_cases.tenant_id", "legal_cases.id"], name="fk_legal_event_case"),
+        Index("ix_legal_case_events_tenant_case_date", "tenant_id", "case_id", "created_at"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tenants.id"), nullable=False, index=True)
+    case_id: Mapped[uuid.UUID] = mapped_column(nullable=False, index=True)
+    event_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    note: Mapped[str] = mapped_column(String(3000), nullable=False)
+    created_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
