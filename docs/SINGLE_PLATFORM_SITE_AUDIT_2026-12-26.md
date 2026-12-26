@@ -60,7 +60,20 @@
 - Хуучин preview HTML болон integration салбаруудыг эх кодын түүх, сэргээх боломж болгон хадгална. Эдгээр нь production сайт биш. Эдгээрийг үндсэн нүүр рүү буцаан оруулах эрсдэлийг хаахын тулд давхардсан UI бүхий PR #16, #24, #25, #29-ийг merge хийхгүйгээр хаасан; эх салбаруудыг устгаагүй.
 - Давхардсан UI агуулсан хуучин Pull Request-уудыг merge хийхгүй, superseded гэж хааж болно; салбаруудыг устгахгүй.
 
-## 5. Дараагийн техникийн ажил
+
+## 6. Backend integration branch-ийн эхний аудит
+
+`integration/combined-platform` салбар нь зөвхөн нүүрний хувилбар биш. `main`-д хараахан байхгүй дараах backend боломжуудын код агуулж байна: маргаан/комисс, ХАБЭА ослын бүртгэл, цахим гарын үсэг, тойргийн томилгоо, гишүүнчлэлээс гарах хүсэлт, гишүүдийн оролцоо, OT UNION Hub интеграц, AI, өргөтгөсөн эрхийн удирдлага.
+
+Гэхдээ шууд бүхлээр нь нэгтгэх боломжгүй шалтгаан:
+- `main`-ийн model-ууд `DocumentRecord`, `Meeting`, `Task` зэрэг нэршилтэй; интеграцийн салбар `Document`, `GovernanceMeeting`, `GovernanceTask` зэрэг өөр загвар ашиглаж байна. Ижил домэйнд давхар хүснэгт/модель үүсгэх эрсдэлтэй.
+- Хоёр салбарын migration chain болон schema нь өөр. Интеграцийн салбарт 20 migration байгаа ч production PostgreSQL дээр үндсэн салбарын одоогийн schema-тай нийцэж, upgrade/downgrade баталгаажсан гэж үзэх боломжгүй.
+- Интеграцийн салбарын хамгийн сүүлийн шалгалтад Frontend CI амжилттай, demo deployment бүтэлгүй байсан; backend production баталгаажуулалт гэж үзэхгүй.
+- Тус салбарын README өөрөө OIDC provider/MFA тохируулаагүй, role assignment scope issuance-тэй холбогдоогүй, database RLS, secure document storage, append-only audit, rate limiting, monitoring, backup/restore болон security review дутуу гэж анхааруулсан.
+
+**Сонгон нэгтгэх дараалал:** маргаан/комисс, ХАБЭА, гарын үсэг, тойргийн томилгоо, membership lifecycle, engagement, AI, Hub integration-ийг тус бүрээр нь main-ийн model/schema/migration/API permission-тэй тулгаж, давхардалгүйгээр шилжүүлэх. Эхлээд тест, PostgreSQL migration lifecycle, tenant/circle authorization баталгаажна. Одоогийн аудитын хүрээнд эдгээрийг production backend-д нэгтгэсэн гэж зарлахгүй.
+
+## 7. Дараагийн техникийн ажил
 
 1. Backend integration салбаруудын давхардалгүй router/model/schema/migration-ийг тус бүрээр аудитлах.
 2. OIDC/MFA, role/scope, тойргийн өгөгдлийн тусгаарлалт, audit trail-ийг бодит сервер дээр шалгах.
