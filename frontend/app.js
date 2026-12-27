@@ -73,8 +73,6 @@ function openView(key) {
   if (key === "overview") {
     content.innerHTML = initialContent;
     bindNavigation();
-const requestedView = new URLSearchParams(window.location.search).get("view");
-if (requestedView) { const requestedButton = navButtons.find(button => button.dataset.view === requestedView); if (requestedButton) requestedButton.click(); }
     animateWorkspace();
     return;
   }
@@ -176,6 +174,13 @@ function bindNavigation() {
   });
 }
 bindNavigation();
+
+// Open a requested module once after navigation handlers are registered.
+const requestedView = new URLSearchParams(window.location.search).get("view");
+if (requestedView) {
+  const requestedButton = navButtons.find(button => button.dataset.view === requestedView);
+  if (requestedButton) requestedButton.click();
+}
 
 const sidebar = document.getElementById("sidebar");
 const menuToggle = document.getElementById("menuToggle");
