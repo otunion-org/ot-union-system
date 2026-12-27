@@ -126,3 +126,76 @@ def test_legal_officer_can_review_agreement_but_secretary_cannot():
     with pytest.raises(HTTPException) as error:
         security.require_scope("agreement:review")(principal=secretary)
     assert error.value.status_code == 403
+
+
+
+def test_circle_leader_scope_is_forced_to_assigned_circle():
+    import uuid
+
+    assigned = uuid.UUID("00000000-0000-0000-0000-000000000015")
+    other = uuid.UUID("00000000-0000-0000-0000-000000000014")
+    principal = security.Principal(
+        subject="circle-leader",
+        tenant_id="00000000-0000-0000-0000-000000000001",
+        scopes=frozenset({"members:read"}),
+        roles=frozenset({"circle_leader"}),
+        circle_id=str(assigned),
+    )
+
+    assert security.enforce_circle_scope(principal) == assigned
+    assert security.enforce_circle_scope(principal, assigned) == assigned
+    with pytest.raises(HTTPException) as error:
+        security.enforce_circle_scope(principal, other)
+    assert error.value.status_code == 403
+
+
+def test_circle_leader_without_assignment_is_denied():
+    principal = security.Principal(
+        subject="unassigned-circle-leader",
+        tenant_id="00000000-0000-0000-0000-000000000001",
+        scopes=frozenset({"members:read"}),
+        roles=frozenset({"circle_leader"}),
+    )
+
+    with pytest.raises(HTTPException) as error:
+        security.enforce_circle_scope(principal)
+    assert error.value.status_code == 403
+
+
+def test_circle_leader_cannot_read_member_from_another_circle():
+    import uuid
+
+    principal = security.Principal(
+        subject="circle-leader",
+        tenant_id="00000000-0000-0000-0000-000000000001",
+        scopes=frozenset({"members:read"}),
+        roles=frozenset({"circle_leader"}),
+        circle_id="00000000-0000-0000-0000-000000000015",
+    )
+
+    security.enforce_circle_access(
+        principal, uuid.UUID("00000000-0000-0000-0000-000000000015")
+    )
+    with pytest.raises(HTTPException) as error:
+        security.enforce_circle_access(
+            principal, uuid.UUID("00000000-0000-0000-0000-000000000014")
+        )
+    assert error.value.status_code == 404
+
+
+def test_non_circle_leader_is_not_restricted_by_circle_assignment():
+    import uuid
+
+    principal = security.Principal(
+        subject="union-chair",
+        tenant_id="00000000-0000-0000-0000-000000000001",
+        scopes=frozenset({"members:read"}),
+        roles=frozenset({"union_chair"}),
+    )
+
+    assert security.enforce_circle_scope(
+        principal, uuid.UUID("00000000-0000-0000-0000-000000000014")
+    ) == uuid.UUID("00000000-0000-0000-0000-000000000014")
+    security.enforce_circle_access(
+        principal, uuid.UUID("00000000-0000-0000-0000-000000000014")
+    )
