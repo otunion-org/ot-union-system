@@ -48,3 +48,29 @@
  .quick-access{padding:18px 0 28px}.quick-access-inner{width:calc(100% - 36px);grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.quick-tile{min-height:92px;border-radius:14px;font-size:10px;gap:8px;padding:8px 3px;text-align:center}.quick-icon{font-size:24px}
  .section-pad{padding:54px 0}.container{width:calc(100% - 36px)}
 }
+
+/* Homepage visual refresh — OT UNION mobile-first hero */
+.hero-copy h1{font-size:clamp(54px,7vw,88px);letter-spacing:-2.5px;margin:24px 0 18px}
+.hero-copy .eyebrow{font-size:11px;letter-spacing:2.8px}
+.hero-visual{isolation:isolate}
+.hero-visual:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,26,51,.18),transparent 45%),linear-gradient(0deg,rgba(7,26,51,.5),transparent 55%);pointer-events:none;z-index:0}
+.truck,.mountain,.sun-disc,.orbit,.haul-road,.visual-caption,.floating-card{z-index:1}
+.quick-access{border-top:1px solid rgba(216,182,106,.12)}
+.quick-tile{box-shadow:inset 0 1px rgba(255,255,255,.04),0 10px 24px rgba(0,0,0,.12)}
+@media(max-width:680px){
+ .hero{background:radial-gradient(ellipse at 78% 56%,#15395a 0%,#0a2340 38%,#06182f 76%)}
+ .hero-inner{padding:0 16px}
+ .hero-copy{padding:36px 14px 0}
+ .hero-copy .eyebrow{font-size:10px;letter-spacing:2px}
+ .hero-copy h1{font-size:48px;line-height:1.04;letter-spacing:-1.8px;margin:18px 0 10px}
+ .hero-lead{font-size:14px;line-height:1.65;max-width:290px}
+ .hero-visual{height:225px;margin-top:-2px}
+ .sun-disc{width:120px;height:120px;right:42px;top:18px;opacity:.55}
+ .mountain-back{height:170px;bottom:26px}
+ .mountain-front{height:125px;bottom:24px}
+ .truck{left:35%;bottom:50px;transform:scale(.82);transform-origin:left bottom}
+ .card-top,.card-bottom{display:none}
+ .visual-caption{bottom:5px;left:4px;right:4px;font-size:7px}
+ .hero-bottom{height:40px;font-size:6px}
+ .quick-access{padding:18px 0 26px}
+}
