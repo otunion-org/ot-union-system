@@ -486,3 +486,10 @@ function renderAiCenter(section) {
   copy.addEventListener("click",async()=>{if(!output.value){status.textContent="Хуулах AI хариу алга байна.";return;}try{await navigator.clipboard.writeText(output.value);status.textContent="AI хариуг хууллаа.";}catch(_){output.focus();output.select();status.textContent="Текстийг сонголоо. Copy командыг ашиглана уу."; }});
   panel.append(h,select,taskLabel,contextLabel,tokenLabel,actions,output,status);section.append(panel);
 }
+
+// Open a requested module when arriving from a public homepage card.
+// The destination is restricted to modules already present in the management sidebar.
+const requestedModule = new URLSearchParams(window.location.search).get("view");
+if (requestedModule && navButtons.some(button => button.dataset.view === requestedModule)) {
+  openView(requestedModule);
+}
