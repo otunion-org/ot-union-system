@@ -55,7 +55,6 @@ def create_legal_record(
     return record
 
 
-
 @router.post("/information-requests", response_model=LegalRecordRead, status_code=status.HTTP_201_CREATED)
 def create_information_request(
     payload: dict,
@@ -121,6 +120,9 @@ def approve_deadline(
     record.deadline_approval = "approved"
     record.approved_by = principal.subject
     record.approved_at = datetime.now(timezone.utc)
+    approval_payload = dict(record.payload or {})
+    approval_payload["deadline_approval_note"] = payload.note
+    record.payload = approval_payload
     _audit(db, tenant_id, principal.subject, "legal_deadline.approved", record.id)
     db.commit()
     db.refresh(record)
