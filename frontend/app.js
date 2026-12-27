@@ -36,8 +36,6 @@ Object.assign(pageInfo, {
 });
 
 const navButtons = [...document.querySelectorAll("[data-view]")];
-const requestedView = new URLSearchParams(window.location.search).get("view");
-if (requestedView) { const requestedButton = navButtons.find(button => button.dataset.view === requestedView); if (requestedButton) requestedButton.click(); }
 const content = document.querySelector(".content");
 const initialContent = content.innerHTML;
 
@@ -75,6 +73,8 @@ function openView(key) {
   if (key === "overview") {
     content.innerHTML = initialContent;
     bindNavigation();
+const requestedView = new URLSearchParams(window.location.search).get("view");
+if (requestedView) { const requestedButton = navButtons.find(button => button.dataset.view === requestedView); if (requestedButton) requestedButton.click(); }
     animateWorkspace();
     return;
   }
