@@ -83,7 +83,7 @@ function renderCollectiveAgreementWorkspace(section) {
   ].join("");
   section.append(root);
   const $=s=>root.querySelector(s); let token="",selected=null,chapters=[],clauses=[];
-  const api=()=>($(".agreement-api").value.trim()||window.OT_UNION_CONFIG?.apiBase||"https://ot-union-system.onrender.com/api/v1").replace(/\/+$/,"");
+  const api=()=>{const value=($(".agreement-api").value.trim()||window.OT_UNION_CONFIG?.apiBase||"").trim();if(!value)throw new Error("Нэг origin-ийн хамгаалагдсан API/BFF холболт хараахан тохируулагдаагүй байна.");if(!value.startsWith("/")||value.startsWith("//")||value.includes("\\\\"))throw new Error("API хаяг нь зөвхөн үндсэн вебийн same-origin зам байх ёстой (жишээ: /api/v1).");return value.replace(/\\/+$/,"");};
   const status=(s,bad=false)=>{$(".agreement-status").textContent=s;$(".agreement-status").style.color=bad?"#b42318":"#176b45";};
   async function req(path,options={}) {
     const headers={"Accept":"application/json",...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{}),Authorization:"Bearer "+token};
