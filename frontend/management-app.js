@@ -619,7 +619,7 @@ function renderAiCenter(section) {
   send.addEventListener("click",async()=>{
     if(!task.value.trim()){status.textContent="Эхлээд даалгавраа бичнэ үү.";return;}
     const token=tokenInput.value.trim();if(!token){status.textContent="AI ашиглахын тулд эрх бүхий access token оруулна уу.";return;}
-    const apiBase=(window.OT_UNION_CONFIG?.apiBase||"").trim().replace(/\/$/,"");if(!apiBase||!apiBase.startsWith("/")||apiBase.startsWith("//"))throw new Error("Хамгаалагдсан same-origin API/BFF хараахан тохируулагдаагүй байна.");
+    const apiBase=(window.OT_UNION_CONFIG?.apiBase||"").trim().replace(/\/$/,"");if(!apiBase||!apiBase.startsWith("/")||apiBase.startsWith("//")){status.textContent="Хамгаалагдсан same-origin API/BFF хараахан тохируулагдаагүй байна.";return;}
     send.disabled=true;send.textContent="AI боловсруулж байна...";status.textContent="Сервертэй холбогдож байна...";
     try{
       const response=await fetch(apiBase+"/ai/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({assistant:select.value,task:task.value.trim(),context:context.value.trim()})});
