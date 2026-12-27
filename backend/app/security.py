@@ -99,6 +99,18 @@ def get_current_principal(
         raise HTTPException(status_code=401, detail="Invalid access token") from exc
 
 
+def enforce_circle_scope(principal: Principal, requested_circle_id: uuid.UUID | None = None) -> uuid.UUID | None:
+    """Restrict circle leaders to the circle assigned in their signed identity token."""
+    if "circle_leader" not in principal.roles:
+        return requested_circle_id
+    if principal.circle_id is None:
+        raise HTTPException(status_code=403, detail="Circle leader token is missing its assigned circle")
+    assigned_circle_id = uuid.UUID(principal.circle_id)
+    if requested_circle_id is not None and requested_circle_id != assigned_circle_id:
+        raise HTTPException(status_code=403, detail="Access is limited to the assigned circle")
+    return assigned_circle_id
+
+
 def require_scope(required_scope: str):
     def dependency(principal: Principal = Depends(get_current_principal)) -> Principal:
         role_scopes = frozenset().union(*(ROLE_SCOPES.get(role, frozenset()) for role in principal.roles))
