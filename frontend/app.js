@@ -200,6 +200,13 @@ document.querySelectorAll("#sidebar [data-view]").forEach(button => {
   button.addEventListener("click", () => setMobileMenu(false));
 });
 
+// Open a requested module once after navigation handlers are registered.
+const requestedView = new URLSearchParams(window.location.search).get("view");
+if (requestedView) {
+  const requestedButton = navButtons.find(button => button.dataset.view === requestedView);
+  if (requestedButton) requestedButton.click();
+}
+
 const legalForms = [
   {code:"LEG-MEM-001",name:"Гишүүний хууль зүйн туслалцаа хүсэх маягт",group:"Гишүүний хүсэлт",fields:[["Гишүүний ID","memberId","text"],["Холбоо барих утас","phone","tel"],["Асуудлын төрөл","issueType","select","Ажлаас чөлөөлөлт|Цалин хөлс|Үйлдвэрлэлийн осол|Хөдөлмөрийн нөхцөл|Дарамт, ялгаварлан гадуурхалт|Хамтын гэрээ|Бусад"],["Үйл явдал болсон огноо","eventDate","date"],["Асуудлын тайлбар","description","textarea"],["Хүсэж буй туслалцаа","requestedHelp","textarea"]]},
   {code:"LEG-MEM-002",name:"Төлөөлүүлэх зөвшөөрөл",group:"Гишүүний хүсэлт",fields:[["Гишүүний ID","memberId","text"],["Төлөөлөгчийн нэр","representative","text"],["Холбогдох хэрэг","caseId","text"],["Төлөөллийн хүрээ","scope","textarea"],["Хүчинтэй хугацаа хүртэл","validUntil","date"],["Зөвшөөрлийн тэмдэглэл","consentNote","textarea"]]},
