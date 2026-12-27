@@ -18,11 +18,11 @@ ROLE_SCOPES: dict[str, frozenset[str]] = {
     "union_chair": frozenset({
         "members:read", "members:write", "circles:read", "circles:write",
         "documents:read", "documents:write", "documents:assign",
-        "meetings:read", "meetings:write", "tasks:read", "tasks:write",
-        "audit:read", "access:manage", "legal:read", "legal:write", "agreement:read", "agreement:write", "agreement:review", "agreement:approve", "agreement:evidence:read", "agreement:evidence:write",
+        "meetings:read", "meetings:write", "tasks:read", "tasks:write", "innovation:read", "innovation:write",
+        "audit:read", "access:manage", "legal:read", "legal:write", "agreement:read", "agreement:write", "agreement:review", "agreement:approve", "agreement:evidence:read", "agreement:evidence:write", "legal:deadline:approve", "innovation:read", "innovation:write",
     }),
     "secretary": frozenset({
-        "circles:read", "documents:read", "documents:write", "documents:assign",
+        "circles:read", "documents:read", "documents:write", "documents:assign", "innovation:read",
         "meetings:read", "meetings:write", "tasks:read", "tasks:write",
     }),
     "circle_leader": frozenset({
