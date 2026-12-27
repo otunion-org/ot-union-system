@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: ot-union-system
+    runtime: docker
+    repo: https://github.com/otunion-org/ot-union-system
+    branch: main
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ot-union-db
+          property: connectionString
+
+databases:
+  - name: ot-union-db
+    databaseName: otunion
+    user: otunion_admin
+    plan: free
+    region: singapore
