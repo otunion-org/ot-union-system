@@ -1,5 +1,5 @@
 /** OT UNION meetings API adapter. Same-origin BFF session; never stores bearer tokens. */
-const API_BASE = document.querySelector('meta[name="ot-union-api-base"]')?.content?.trim().replace(/\/$/, "") || "";
+import { API_BASE } from "./api-config.js";
 export class MeetingsApiError extends Error {
   constructor(message, status=0, code="network_error"){ super(message); this.name="MeetingsApiError"; this.status=status; this.code=code; }
 }
