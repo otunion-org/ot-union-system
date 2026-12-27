@@ -1,4 +1,7 @@
+import os
+
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.database import engine
@@ -16,10 +19,26 @@ from app.routers.tasks import router as tasks_router
 from app.routers.task_reports import router as task_reports_router
 from app.settings import settings
 
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "https://www.otunion.org,https://otunion.org,http://localhost:3000,http://127.0.0.1:5500",
+    ).split(",")
+    if origin.strip()
+]
+
 app = FastAPI(
     title=settings.app_name,
     version="0.4.0",
     description="OT UNION platform API foundation.",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Accept", "Authorization", "Content-Type"],
 )
 
 app.include_router(auth_router, prefix=settings.api_prefix)

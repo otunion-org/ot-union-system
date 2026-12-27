@@ -235,3 +235,9 @@ h1{font-size:30px;letter-spacing:-1.1px;margin:0;color:var(--navy);font-weight:7
 .return-public:hover{border-color:var(--gold);color:var(--ink)}
 
 body.management-mode .skip-link,body.management-mode .site-header[hidden],body.management-mode>main[hidden],body.management-mode>.site-footer[hidden]{display:none!important}
+
+/* Authenticated source-bound collective agreement draft import */
+.agreement-import-warning{margin:8px 0 12px;padding:10px 12px;border-radius:9px;background:#fff8e9;color:#765c2e;font-size:11px;line-height:1.6}
+.agreement-import-draft{border:0;border-radius:9px;padding:10px 14px;background:#0b2b4b;color:#fff;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.agreement-import-draft:disabled{opacity:.55;cursor:wait}
+.agreement-import-result{display:block;margin-top:9px;font-size:11px;line-height:1.5;color:#176b45}

@@ -467,3 +467,23 @@ class AgreementClauseApprove(BaseModel):
     model_config = ConfigDict(extra="forbid")
     source_sha256: str = Field(min_length=64, max_length=64, pattern=r"^[a-fA-F0-9]{64}$")
     confirmation: Literal["I_VISUALLY_VERIFIED_AGAINST_SIGNED_MONGOLIAN_SOURCE"]
+
+
+class AgreementDraftClauseImport(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    number: str = Field(min_length=3, max_length=20, pattern=r"^\d{1,2}\.\d{1,3}$")
+    chapter: int = Field(ge=1, le=10)
+    text_mn: str = Field(min_length=1, max_length=12000)
+    source_page_start: int = Field(ge=1, le=500)
+    source_page_end: int = Field(ge=1, le=500)
+
+
+class AgreementDraftImport(BaseModel):
+    """Unapproved, source-checksum-bound bulk import of a Mongolian CBA draft."""
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=240)
+    term_start: date
+    term_end: date
+    signed_at: date | None = None
+    source_sha256: str = Field(min_length=64, max_length=64, pattern=r"^[a-fA-F0-9]{64}$")
+    clauses: list[AgreementDraftClauseImport] = Field(min_length=1, max_length=100)

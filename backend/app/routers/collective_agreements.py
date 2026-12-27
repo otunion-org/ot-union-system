@@ -1,4 +1,5 @@
 import uuid
+from collections import Counter
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -14,6 +15,7 @@ from app.schemas import (
     AgreementChapterRead, AgreementClauseCreate, AgreementClauseRead,
     ClauseObligationCreate, ClauseObligationRead, ClauseReviewCreate,
     ClauseReviewRead, ClauseEvidenceCreate, ClauseEvidenceRead, AgreementClauseApprove,
+    AgreementDraftImport,
 )
 from app.security import Principal, require_scope
 
@@ -37,6 +39,99 @@ def _clause(db: Session, clause_id: uuid.UUID, tenant_id: uuid.UUID) -> Agreemen
         raise HTTPException(status_code=404, detail="Agreement clause not found")
     return row
 
+
+
+
+@router.post("/import-draft", status_code=status.HTTP_200_OK)
+def import_agreement_draft(
+    payload: AgreementDraftImport,
+    principal: Principal = Depends(require_scope("agreement:write")),
+    db: Session = Depends(get_db),
+):
+    """Idempotently stage the 2025–2027 source-bound draft; never approves clause text."""
+    tenant_id = uuid.UUID(principal.tenant_id)
+    if payload.term_end < payload.term_start:
+        raise HTTPException(status_code=422, detail="Agreement term end must not precede start")
+
+    numbers = [item.number for item in payload.clauses]
+    counts = Counter(item.chapter for item in payload.clauses)
+    expected_counts = {1: 2, 2: 7, 3: 7, 4: 16, 5: 12, 6: 7, 7: 8, 8: 6, 9: 13, 10: 7}
+    if len(numbers) != 85 or len(set(numbers)) != 85:
+        raise HTTPException(status_code=422, detail="Draft must contain exactly 85 unique clause numbers")
+    if dict(counts) != expected_counts:
+        raise HTTPException(status_code=422, detail="Chapter clause distribution does not match the source audit")
+    for item in payload.clauses:
+        if int(item.number.split(".", 1)[0]) != item.chapter:
+            raise HTTPException(status_code=422, detail=f"Clause {item.number} does not belong to chapter {item.chapter}")
+        if item.source_page_end < item.source_page_start:
+            raise HTTPException(status_code=422, detail=f"Invalid source page range for clause {item.number}")
+
+    existing = db.scalar(select(AgreementVersion).where(
+        AgreementVersion.tenant_id == tenant_id,
+        AgreementVersion.title == payload.title,
+        AgreementVersion.term_start == payload.term_start,
+    ))
+    if existing is not None:
+        if (existing.source_sha256 or "").lower() != payload.source_sha256.lower():
+            raise HTTPException(status_code=409, detail="An agreement with this title and term exists with a different source checksum")
+        existing_chapters = list(db.scalars(select(AgreementChapter).where(
+            AgreementChapter.tenant_id == tenant_id,
+            AgreementChapter.agreement_version_id == existing.id,
+        )).all())
+        existing_clauses = list(db.scalars(select(AgreementClause).where(
+            AgreementClause.tenant_id == tenant_id,
+            AgreementClause.agreement_version_id == existing.id,
+        )).all())
+        if len(existing_chapters) != 10 or len(existing_clauses) != 85:
+            raise HTTPException(status_code=409, detail="A partial draft already exists; manual reconciliation is required")
+        return {
+            "agreement_id": str(existing.id), "chapter_count": 10, "clause_count": 85,
+            "source_review_status": existing.source_review_status, "already_imported": True,
+            "implementation_status": "not_assessed",
+        }
+
+    version = AgreementVersion(
+        tenant_id=tenant_id, title=payload.title, term_start=payload.term_start,
+        term_end=payload.term_end, signed_at=payload.signed_at,
+        source_sha256=payload.source_sha256.lower(),
+        source_review_status="needs_visual_verification", created_by=principal.subject,
+    )
+    db.add(version)
+    db.flush()
+    chapter_rows = {}
+    roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+    for number, numeral in enumerate(roman, start=1):
+        chapter = AgreementChapter(
+            tenant_id=tenant_id, agreement_version_id=version.id,
+            chapter_number=number, title_mn=f"{numeral} БҮЛЭГ",
+        )
+        db.add(chapter)
+        chapter_rows[number] = chapter
+    db.flush()
+    for item in payload.clauses:
+        db.add(AgreementClause(
+            tenant_id=tenant_id, agreement_version_id=version.id,
+            chapter_id=chapter_rows[item.chapter].id, clause_number=item.number,
+            text_mn=item.text_mn, source_page_start=item.source_page_start,
+            source_page_end=item.source_page_end,
+            source_review_status="needs_visual_verification",
+        ))
+    db.add(AuditEvent(
+        tenant_id=tenant_id, actor_subject=principal.subject,
+        action="agreement.draft_imported", target_type="agreement_version",
+        target_id=str(version.id),
+    ))
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Agreement draft conflicts with an existing record") from exc
+    db.refresh(version)
+    return {
+        "agreement_id": str(version.id), "chapter_count": 10, "clause_count": 85,
+        "source_review_status": version.source_review_status, "already_imported": False,
+        "implementation_status": "not_assessed",
+    }
 
 @router.get("", response_model=list[AgreementVersionRead])
 def list_agreements(
