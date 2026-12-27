@@ -10,7 +10,8 @@ class Settings(BaseSettings):
     oidc_issuer: str | None = None
     oidc_audience: str | None = None
     oidc_jwks_url: str | None = None
-    # OT Union Hub integration is disabled until Alpha Fox supplies an API contract.
+
+    # Existing optional OT UNION Hub and AI integrations.
     ot_union_hub_api_base_url: str | None = None
     ot_union_hub_read_token: str | None = None
     ot_union_hub_timeout_seconds: float = 10.0
@@ -18,10 +19,20 @@ class Settings(BaseSettings):
     ai_model: str = "gpt-4.1-mini"
     ai_base_url: str | None = None
 
+    # Private document storage and malware scanning settings.
+    document_storage_backend: str = "disabled"
+    document_storage_root: str = "/var/lib/ot-union/private-documents"
+    document_storage_max_bytes: int = 20 * 1024 * 1024
+    document_storage_bucket: str | None = None
+    document_storage_region: str | None = None
+    document_storage_endpoint_url: str | None = None
+    clamav_host: str | None = None
+    clamav_port: int = 3310
+    clamav_timeout_seconds: int = 30
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     def normalized_database_url(self) -> str:
-        """Normalize Render's PostgreSQL URL for the installed psycopg 3 driver."""
         url = self.database_url
         if url.startswith("postgres://"):
             return "postgresql+psycopg://" + url.removeprefix("postgres://")
