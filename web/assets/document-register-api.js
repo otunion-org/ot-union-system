@@ -1,5 +1,5 @@
 /** OT UNION document register API adapter. Uses same-origin secure session only. */
-const API_BASE = document.querySelector('meta[name="ot-union-api-base"]')?.content?.trim().replace(/\/$/, "") || "";
+import { API_BASE } from "./api-config.js";
 
 export class DocumentApiError extends Error {
   constructor(message, status = 0, code = "network_error") {
