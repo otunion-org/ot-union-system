@@ -26,7 +26,7 @@ ROLE_SCOPES: dict[str, frozenset[str]] = {
         "meetings:read", "meetings:write", "tasks:read", "tasks:write",
     }),
     "circle_leader": frozenset({
-        "members:read", "circles:read", "meetings:read", "tasks:read", "tasks:write",
+        "members:read", "circles:read", "meetings:read", "tasks:read", "tasks:write", "innovation:read",
     }),
     "finance_officer": frozenset({"finance:read", "finance:write"}),
     "legal_officer": frozenset({"legal:read", "legal:write", "legal:deadline:approve", "agreement:read", "agreement:review", "agreement:evidence:read", "agreement:evidence:write"}),
