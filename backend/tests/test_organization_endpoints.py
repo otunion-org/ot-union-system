@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.database import Base
-from app.models import AuditEvent, Circle, Member, Tenant
+from app.models import AuditEvent, Circle, Member, MemberStatusHistory, Tenant
 from app.routers.circles import create_circle, list_circles, update_circle
-from app.routers.members import create_member, get_member, update_member_circle, update_member_status
+from app.routers.members import create_member, get_member, list_member_status_history, update_member_circle, update_member_status
 from app.schemas import CircleCreate, CircleUpdate, MemberCircleUpdate, MemberCreate, MemberStatusUpdate
 from app.security import Principal
 
@@ -84,6 +84,12 @@ def test_circle_and_member_changes_create_tenant_audit_events(db, tenants):
     update_circle(circle.id, CircleUpdate(name="Шинэ нэр"), principal(first.id), db)
     update_member_circle(member.id, MemberCircleUpdate(circle_id=circle.id), principal(first.id), db)
     update_member_status(member.id, MemberStatusUpdate(status="active"), principal(first.id), db)
+
+    history = list_member_status_history(member.id, principal(first.id), db)
+    assert [(item.previous_status, item.new_status) for item in history] == [
+        (None, "pending"), ("pending", "active")
+    ]
+    assert all(item.changed_by == "organization-test-user" for item in history)
 
     events = list(db.scalars(select(AuditEvent).where(AuditEvent.tenant_id == first.id)).all())
     assert {event.action for event in events} == {

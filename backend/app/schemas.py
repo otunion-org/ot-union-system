@@ -14,6 +14,17 @@ class MemberStatusUpdate(BaseModel):
     status: Literal["pending", "active", "suspended", "resigned"]
 
 
+class MemberStatusHistoryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    previous_status: str | None
+    new_status: str
+    changed_by: str
+    note: str | None
+    changed_at: datetime
+
+
 class MemberCircleUpdate(BaseModel):
     circle_id: uuid.UUID | None
 
