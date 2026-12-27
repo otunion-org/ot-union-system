@@ -40,16 +40,13 @@ Expected token claims:
 - `tenant_id`: tenant UUID
 - `scope`: space-separated scopes, including `members:read` or `members:write`
 
-## Membership API
+## Member directory API
 
-- `GET /api/v1/members` — requires `members:read`; returns at most 200 minimal records for the token tenant.
-- `GET /api/v1/members/{member_id}` — requires `members:read`; returns one minimal record only when it belongs to the token tenant.
-- `POST /api/v1/members` — requires `members:write`; creates a pending membership record and an audit event.
-- `PATCH /api/v1/members/{member_id}/status` — requires `members:write`; changes status to `pending`, `active`, `suspended`, or `resigned`, and records an audit event.
-- `PATCH /api/v1/members/{member_id}/circle` — requires `members:write`; assigns an active same-tenant circle, or clears the assignment with `circle_id: null`, and records an audit event.
-- Optional `circle_id` must refer to an active circle in the same tenant.
+The main OT UNION management system consumes a read-only member directory synchronized from the separate OT Union Hub membership-registration application. Membership enrollment, status changes, and circle assignment are not performed through this API.
 
-Only membership number, status, circle, ID, and creation time are exposed. No names, contact details, health information, or payroll data are collected by these starter endpoints.
+- `GET /api/v1/members` — requires `members:read`; returns tenant-scoped minimal records with optional membership-number search, status/circle filters, and pagination (maximum 200 records per page).
+- `GET /api/v1/members/{member_id}` — requires `members:read`; returns one record only when it belongs to the caller's tenant and, for circle leaders, their assigned circle.
+- No `POST` or `PATCH` member-management endpoints are exposed by the main system. Synchronization from OT Union Hub must use a separately authorized integration contract; public/admin clients must not mutate the source membership registry.
 
 ## Circle and audit APIs
 
