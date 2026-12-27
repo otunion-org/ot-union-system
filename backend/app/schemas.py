@@ -471,7 +471,7 @@ class AgreementClauseApprove(BaseModel):
 
 class AgreementDraftClauseImport(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    number: str = Field(min_length=3, max_length=20, pattern=r"^\\d{1,2}\\.\\d{1,3}$")
+    number: str = Field(min_length=3, max_length=20, pattern=r"^\d{1,2}\.\d{1,3}$")
     chapter: int = Field(ge=1, le=10)
     text_mn: str = Field(min_length=1, max_length=12000)
     source_page_start: int = Field(ge=1, le=500)
