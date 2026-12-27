@@ -19,17 +19,17 @@ ROLE_SCOPES: dict[str, frozenset[str]] = {
         "members:read", "members:write", "circles:read", "circles:write",
         "documents:read", "documents:write", "documents:assign",
         "meetings:read", "meetings:write", "tasks:read", "tasks:write",
-        "audit:read", "access:manage", "legal:read", "legal:write", "agreement:read", "agreement:write", "agreement:review", "agreement:approve", "agreement:evidence:read", "agreement:evidence:write",
+        "audit:read", "access:manage", "legal:read", "legal:write", "agreement:read", "agreement:write", "agreement:review", "agreement:approve", "agreement:evidence:read", "agreement:evidence:write", "legal:deadline:approve", "innovation:read", "innovation:write",
     }),
     "secretary": frozenset({
-        "circles:read", "documents:read", "documents:write", "documents:assign",
+        "circles:read", "documents:read", "documents:write", "documents:assign", "innovation:read",
         "meetings:read", "meetings:write", "tasks:read", "tasks:write",
     }),
     "circle_leader": frozenset({
-        "members:read", "circles:read", "meetings:read", "tasks:read", "tasks:write",
+        "members:read", "circles:read", "meetings:read", "tasks:read", "tasks:write", "innovation:read",
     }),
     "finance_officer": frozenset({"finance:read", "finance:write"}),
-    "legal_officer": frozenset({"legal:read", "legal:write", "agreement:read", "agreement:review", "agreement:evidence:read", "agreement:evidence:write"}),
+    "legal_officer": frozenset({"legal:read", "legal:write", "legal:deadline:approve", "agreement:read", "agreement:review", "agreement:evidence:read", "agreement:evidence:write"}),
     "member": frozenset({"profile:read", "profile:write"}),
     "public": frozenset({"public:read"}),
 }
@@ -97,6 +97,18 @@ def get_current_principal(
         )
     except (PyJWTError, ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=401, detail="Invalid access token") from exc
+
+
+def enforce_circle_scope(principal: Principal, requested_circle_id: uuid.UUID | None = None) -> uuid.UUID | None:
+    """Restrict circle leaders to the circle assigned in their signed identity token."""
+    if "circle_leader" not in principal.roles:
+        return requested_circle_id
+    if principal.circle_id is None:
+        raise HTTPException(status_code=403, detail="Circle leader token is missing its assigned circle")
+    assigned_circle_id = uuid.UUID(principal.circle_id)
+    if requested_circle_id is not None and requested_circle_id != assigned_circle_id:
+        raise HTTPException(status_code=403, detail="Access is limited to the assigned circle")
+    return assigned_circle_id
 
 
 def require_scope(required_scope: str):
