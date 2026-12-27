@@ -6,8 +6,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AuditEvent, Circle, Member
-from app.schemas import MemberCircleUpdate, MemberCreate, MemberRead, MemberStatusUpdate
+from app.models import AuditEvent, Circle, Member, MemberStatusHistory
+from app.schemas import MemberCircleUpdate, MemberCreate, MemberRead, MemberStatusHistoryRead, MemberStatusUpdate
 from app.security import Principal, enforce_circle_access, require_scope
 
 router = APIRouter(prefix="/members", tags=["members"])
@@ -37,6 +37,21 @@ def list_members(
         statement = statement.where(Member.circle_id == uuid.UUID(principal.circle_id))
     return list(db.scalars(
         statement.order_by(Member.created_at.desc()).limit(200)
+    ).all())
+
+
+@router.get("/{member_id}/status-history", response_model=list[MemberStatusHistoryRead])
+def list_member_status_history(
+    member_id: uuid.UUID,
+    principal: Principal = Depends(require_scope("members:read")),
+    db: Session = Depends(get_db),
+) -> list[MemberStatusHistory]:
+    member = _member_for_tenant(db, member_id, principal)
+    return list(db.scalars(
+        select(MemberStatusHistory).where(
+            MemberStatusHistory.tenant_id == uuid.UUID(principal.tenant_id),
+            MemberStatusHistory.member_id == member.id,
+        ).order_by(MemberStatusHistory.changed_at.asc(), MemberStatusHistory.id.asc()).limit(200)
     ).all())
 
 
@@ -75,6 +90,10 @@ def create_member(
     db.add(member)
     try:
         db.flush()
+        db.add(MemberStatusHistory(
+            tenant_id=tenant_id, member_id=member.id, previous_status=None,
+            new_status="pending", changed_by=principal.subject, note="Initial membership record",
+        ))
         db.add(AuditEvent(
             tenant_id=tenant_id, actor_subject=principal.subject,
             action="member.created", target_type="member", target_id=str(member.id),
@@ -100,7 +119,12 @@ def update_member_status(
         raise HTTPException(status_code=403, detail="Circle leaders cannot change membership status")
     if member.status == payload.status:
         return member
+    previous_status = member.status
     member.status = payload.status
+    db.add(MemberStatusHistory(
+        tenant_id=tenant_id, member_id=member.id, previous_status=previous_status,
+        new_status=payload.status, changed_by=principal.subject,
+    ))
     db.add(AuditEvent(
         tenant_id=tenant_id, actor_subject=principal.subject,
         action="member.status_changed", target_type="member", target_id=str(member.id),
