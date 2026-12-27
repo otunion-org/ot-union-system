@@ -253,7 +253,13 @@
   document.getElementById("openManagement")?.addEventListener("click",e=>{e.preventDefault();open();});
   document.getElementById("openAgreementsWorkspace")?.addEventListener("click",e=>{e.preventDefault();openAgreements();});
   document.getElementById("returnPublic")?.addEventListener("click",e=>{e.preventDefault();close();});
-  if(location.hash==="#workspace/agreements")openAgreements();else if(location.hash==="#workspace")open();
+  const requestedView=new URLSearchParams(location.search).get("view");
+  if(requestedView){
+    open();
+    const target=[...app.querySelectorAll("#sidebar [data-view]")].find(button=>button.dataset.view===requestedView);
+    if(target)target.click();
+    history.replaceState(null,"","#workspace");
+  }else if(location.hash==="#workspace/agreements")openAgreements();else if(location.hash==="#workspace")open();
   window.addEventListener("hashchange",()=>{if(location.hash==="#workspace/agreements")openAgreements();else if(location.hash==="#workspace")open();else if(location.hash==="#top"&&!app.hidden)close();});
   })();
   </script>
