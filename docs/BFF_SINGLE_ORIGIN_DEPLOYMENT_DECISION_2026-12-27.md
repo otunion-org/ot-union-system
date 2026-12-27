@@ -65,3 +65,12 @@ Proxy нь `/`-ийг static hosting руу, `/api/*` ба `/auth/*`-ийг BFF/
 3. Cookie/session/CSRF-ийн unit test ба integration test.
 4. OIDC provider-ийн сонголт, үнэ, Монгол хэрэглэгчдэд тохирох ажиллагааг харьцуулах.
 5. Эзэмшигчийн зөвшөөрөл авсны дараа л production шилжилтийн төлөвлөгөө гаргах.
+## Render service-ийн бодит зураглал (2026-12-27)
+
+Read-only шалгалтаар гурван service илэрсэн:
+
+- `ot-union-frontend`: static site, root directory `frontend`, branch `feature/mobile-admin-web`.
+- `ot-union-system`: web service, root directory `backend/`, Dockerfile runtime, branch `feature/mobile-admin-web`.
+- `ot-union-system-1`: web service, repository root Dockerfile, branch `feature/mobile-admin-web`.
+
+Одоогоор эдгээрийн аль нь ч `main` branch дээр биш. `ot-union-system-1` нь backend service-тэй төстэй Docker service тул зориулалт/ашиглалтыг эзэмшигч баталгаажуулах шаардлагатай; одоогоор устгах, өөрчлөхгүй. Илэрсэн service-үүдээс staging гэж баталгаажсан тусдаа service алга. Иймээс staging spike эхлэхээс өмнө service ownership болон зорилгыг тогтоох ёстой.
