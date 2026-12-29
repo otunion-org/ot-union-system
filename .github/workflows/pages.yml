@@ -2,7 +2,7 @@ name: Deploy OT UNION web preview
 
 on:
   push:
-    branches: [main, feature/mobile-admin-web]
+    branches: [main]
     paths:
       - "frontend/**"
       - ".github/workflows/pages.yml"
@@ -28,7 +28,7 @@ jobs:
   deploy:
     needs: runner-check
     environment:
-      name: ${{ github.ref_name == 'main' && 'github-pages' || 'github-pages-preview' }}
+      name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
